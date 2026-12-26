@@ -2,6 +2,9 @@
 
 ## Nulla Glass · Unreleased
 
+- Donate preview only. Reuse edge geometry buffers, skip identical hue
+  paths and add opt-in Android return rehearsal and local frame readings.
+
 - Exercise both stretch directions on the Android Donate rehearsal double.
   Add optional long-frame diagnostics to the local tab profile.
 

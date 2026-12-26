@@ -73,6 +73,7 @@ const server = createServer((req,res)=>{
             else if (build.revision !== '${revision}') location.reload();
           };
           document.documentElement.dataset.nullaGlass = '${revision}';
+          ${url.searchParams.get('frames') === '1' ? read('scripts/donate/phone.js') : ''}
         </script></head>`));
     }
     if (key === '__changes') {

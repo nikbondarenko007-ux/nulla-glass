@@ -19,6 +19,8 @@ glass.rim = (button,width,height,radius) => {
     change('m.removedNodes.forEach', "if (m.target.localName === 'lg-layer' || m.target.namespaceURI === 'http://www.w3.org/2000/svg') return; m.removedNodes.forEach");
   }
   if (name === 'tabs.js') {
+    source += "\nimport { pocket } from './base.js'; import { prepareReturn } from '../scripts/donate/launch.js';";
+    change('this.read(); this.go(this.marked(), true);', 'this.read(); this.go(this.marked(), true); if (pocket && !calm()) prepareReturn(this);');
     change('read() {', `read() {
       this.layoutWidth = this.el.offsetWidth;
       this.drop.layoutBox = {clientWidth:this.el.clientWidth, clientHeight:this.el.clientHeight};`);
@@ -87,6 +89,18 @@ glass.rim = (button,width,height,radius) => {
       change('this.el.setAttribute(k, a[k].toFixed(4))', 'svgWrite(this.el,k,a[k].toFixed(4))');
       change("el.setAttribute('scale', (scale * pull", "svgWrite(el,'scale', (scale * pull");
     }
+  }
+  if (name === 'edge.js') {
+    // Keep the same Float64 math and exact SVG commands. Only the populated
+    // prefix is read. A panel owns its scratch space until it is destroyed.
+    change('const P = new Float64Array(n * 2), D = new Float64Array(n);', `if (!this.depths || this.depths.length < n) {
+      const capacity = Math.ceil(n / 64) * 64;
+      this.points = new Float64Array(capacity * 2);
+      this.depths = new Float64Array(capacity);
+    }
+    const P = this.points, D = this.depths;`);
+    change("this.hues.forEach((e, i) => e.setAttribute('d', paths[i]));",
+      "this.hues.forEach((e, i) => { if (e.getAttribute('d') !== paths[i]) e.setAttribute('d', paths[i]); });");
   }
   if (name === 'pane.js') {
     change('this.paint(); this.o = this.resolve(); this.refresh();','this.refresh();');

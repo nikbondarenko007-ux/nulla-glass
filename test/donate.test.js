@@ -5,6 +5,81 @@ import { basename } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { adapt } from '../scripts/donate/compat.mjs';
+import { Edge } from '../src/edge.js';
+
+test('return rehearsal is opt-in, requires full cover and restores springs before paint',()=>{
+  const src=readFileSync('scripts/donate/launch.js','utf8').replace('export function','function');
+  const store={inert:true,style:{removeProperty(k){delete this[k]}}};
+  const body={},cover={isConnected:true,parentElement:body,classList:{contains:()=>true},
+    getBoundingClientRect:()=>({left:0,top:0,right:384,bottom:751})};
+  let frame,changed,opacity='0.9';
+  const scope={document:{body,getElementById:()=>cover},URLSearchParams,location:{search:''},
+    innerWidth:384,innerHeight:751,requestAnimationFrame:f=>{frame=f},cancelAnimationFrame(){},
+    MutationObserver:class {constructor(f){changed=f}observe(){}disconnect(){}},
+    getComputedStyle:e=>e===cover?{opacity,visibility:'visible',backgroundColor:'rgb(17, 17, 17)'}:{visibility:'hidden'}};
+  const prepare=runInNewContext(src+'\nprepareReturn',scope);
+  const axis=x=>({x,to:x,v:0,jump(n){this.x=this.to=n}});
+  const drop={placed:true,pane:{b:{}},w:axis(95),up:axis(0),m:{ex:axis(0),ey:axis(0)},draw(){}};
+  const tabs={el:{matches:()=>true,closest:()=>store,isConnected:true},drop,way:'live',on:0,live(){},settle(){}};
+  const before=JSON.stringify(drop);
+  prepare(tabs);assert.equal(frame,undefined);
+  scope.location.search='?warm=1';
+  prepare(tabs);frame();assert.equal(store.style.visibility,undefined);
+  opacity='1';
+  prepare(tabs);frame();assert.equal(drop.up.x,.92);
+  cover.isConnected=false;changed();
+  assert.equal(store.style.visibility,undefined);
+  assert.equal(JSON.stringify(drop),before);
+});
+
+test('Donate reuses edge buffers with identical SVG paths across width changes',async()=>{
+  const src=readFileSync('src/edge.js','utf8').replaceAll('\r\n','\n');
+  const result=await build({stdin:{contents:adapt('edge.js',src),resolveDir:process.cwd()+'/src'},
+    bundle:true,write:false,format:'iife',globalName:'api'});
+  const scope={};
+  runInNewContext(result.outputFiles[0].text,scope);
+  const line=()=>({getAttribute(){return this.d},setAttribute(k,v){this[k]=v}});
+  const make=C=>Object.assign(Object.create(C.prototype),{fit(){},X:[],Y:[],N:[],M:[],
+    hair:line(),thin:line(),at:.75,skin:{style:{}},strokes:[line()],hues:Array.from({length:4},line)});
+  const ref=make(Edge), actual=make(scope.api.Edge), buffers=new Set();
+  for(let i=0;i<60;i++){
+    const f=(1-Math.cos(i*Math.PI/30))/2;
+    const draw=e=>{
+      e.draw({b:{w:340,h:41,r:20}},{x:3+94*f,y:-4,w:110+70*f,h:49,rx:24,ry:24},
+        {W:126,H:48,R:24,z:1,pull:d=>d*.1},1,.92,i%8?1.1:0);
+      return [e.skin.style.clipPath,...[e.hair,e.thin,...e.strokes,...e.hues].map(l=>l.d)];
+    };
+    assert.deepEqual(draw(actual),draw(ref));
+    buffers.add(actual.points);
+  }
+  assert.ok(buffers.size<5);
+});
+
+test('local phone profile reports only after four completed tab switches',()=>{
+  let down,now=0,panel;
+  const frames=[];
+  const element=()=>({style:{},children:[],append(...items){this.children.push(...items)}});
+  const scope={
+    addEventListener(type,fn){assert.equal(type,'pointerdown');down=fn},
+    removeEventListener(){down=null},
+    document:{createElement:element,body:{append(el){panel=el;el.showModal=()=>{el.open=true}}}},
+    requestAnimationFrame:fn=>frames.push(fn),performance:{now:()=>now}
+  };
+  runInNewContext(readFileSync('scripts/donate/phone.js','utf8'),scope);
+  for(let i=0;i<4;i++){
+    let selected=false;
+    const bar={isConnected:true,querySelector:()=>({textContent:'Stars'})};
+    const item={textContent:'Steam',hasAttribute:()=>selected,closest:()=>bar};
+    down({isPrimary:true,target:{closest:()=>item}});
+    selected=true;
+    for(let n=0;n<90;n++){now+=10;frames.shift()()}
+    if(i<3) assert.equal(panel,undefined);
+  }
+  assert.ok(panel.open);
+  assert.match(panel.children[2].textContent,/Stars → Steam +10 \/ 10 мс/);
+  assert.equal(down,null);
+  assert.equal(frames.length,0);
+});
 
 test('Android tab warmup stretches only the double and removes it after two frames',()=>{
   const src=adapt('drop.js',readFileSync('src/drop.js','utf8').replaceAll('\r\n','\n'));
