@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Local-only Donate development preview. Rebuild the browser library from
+  source and reload demo clients on successful changes. Retain nd2 behavior
+  without replacing the storefront's vendored release.
+
 - Bound mirrored slider and switch input to the existing padded track in
   copy mode. Add isolated first-touch traces and frame comparisons for knobs.
 

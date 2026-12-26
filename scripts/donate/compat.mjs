@@ -1,0 +1,111 @@
+// Development-only port of Nulla Donate's 1.4.1-nd2 local changes (see its NOTICE).
+// Only touch known source anchors. A conflict must leave the last good build running.
+export function adapt(name, source) {
+  function change(from, to) {
+    if (source.split(from).length !== 2) throw Error(name + ': review Donate integration at ' + from);
+    source = source.replace(from, () => to);
+  }
+  if (name === 'index.js') {
+    source += `
+import { boxLight } from './paint.js';
+import { setLight } from './base.js';
+import { dpr } from './drop.js';
+glass.rim = (button,width,height,radius) => {
+  const span = document.createElement('span');
+  setLight(span,boxLight(width,height,radius,button.o,dpr()));
+  return span.style;
+};`;
+    change('n.nodeType === 1 ?', "n.nodeType === 1 && n.localName !== 'lg-layer' && n.namespaceURI !== 'http://www.w3.org/2000/svg' ?");
+    change('m.removedNodes.forEach', "if (m.target.localName === 'lg-layer' || m.target.namespaceURI === 'http://www.w3.org/2000/svg') return; m.removedNodes.forEach");
+  }
+  if (name === 'tabs.js') {
+    change('read() {', `read() {
+      this.layoutWidth = this.el.offsetWidth;
+      this.drop.layoutBox = {clientWidth:this.el.clientWidth, clientHeight:this.el.clientHeight};`);
+    change('el.offsetWidth * 0.026) * up.x) / el.offsetWidth', 'this.tabs.layoutWidth * 0.026) * up.x) / this.tabs.layoutWidth');
+    change('  wire() {', `  clear() {
+    this.on = -1; this.landing = 0; this.drop.rest.style.display = 'none';
+    this.items.forEach(item => item.el.removeAttribute('data-lg-on'));
+    if (this.drop.lifted) this.drop.lift(false);
+    else if (!this.drop.busy) this.settle();
+  }
+  wire() {`);
+    change('      this.grab();', `      const strip = el.parentElement, press = this.p;
+      if (e.pointerType !== 'touch' || !strip?.hasAttribute('data-glass-scroll') || strip.scrollWidth <= strip.clientWidth) return this.grab();
+      press.timer = setTimeout(() => {
+        if (!this.dead && this.p === press && !press.moved) this.grab();
+      }, 100);`);
+    change('this.p = null; this.give?.to(false, p.moved);', `if (p.timer) { clearTimeout(p.timer); if (!p.on && !p.moved) this.grab(); }
+      this.p = null; this.give?.to(false, p.moved);`);
+    change('this.p = null; this.give?.to(false); if (p.on) this.go(this.on);', 'clearTimeout(p.timer); this.p = null; this.give?.to(false); if (p.on) this.on < 0 ? this.clear() : this.go(this.on);');
+    change('this.dead = true;', 'this.dead = true; clearTimeout(this.p?.timer);');
+    change('if (this.items[i] && this.marked()', 'if (!this.dead && this.on === i && this.items[i] && this.marked()');
+  }
+  if (name === 'drop.js') {
+    source += "\nimport { pocket } from './base.js'; import { piecesAtRest } from './rest.js';";
+    change("drop.way !== 'live' || calm()", "drop.way !== 'live' || calm() || (pocket && (!ink || !drop.host.isConnected || !drop.pane?.b))");
+    change('const kind = [o.rainbow', "const kind = pocket ? 'android-tabs' : [o.rainbow");
+    change('atRest(() => {', '(pocket ? requestAnimationFrame : atRest)(() => { if (pocket && !host.isConnected) { flown.delete(kind); return; }');
+    change('d.aim(at, drop.radius ?? 20); d.lift(true);', `d.aim(at, drop.radius ?? 20);
+    if (pocket) {
+      d.up.jump(.7); d.draw(); stage.style.transform = 'scale(1.012)';
+      requestAnimationFrame(() => {
+        const width = Math.max(...Array.from(host.querySelectorAll('[data-lg-item]'), item => item.offsetWidth), w);
+        d.w.jump(width); d.m.x.jump(width/2+4); d.up.jump(1); d.draw();
+        requestAnimationFrame(() => { d.destroy(); bar?.destroy(); stage.remove(); });
+      });
+      return;
+    }
+    d.lift(true);`);
+    change('s.print?.draw(box, this.host,', 's.print?.draw(box, this.layoutBox || this.host,');
+    change('clearTimeout(this.later);\n    const next = () => { const t = performance.now(); while (list.length && performance.now() - t < 6) this.lensFor(...list.shift()); if (list.length) this.later = setTimeout(next, 30); };\n    this.later = setTimeout(next, 120);', `this.pendingShapes = list;
+    piecesAtRest(() => {
+      if (this.pendingShapes !== list || !list.length) return false;
+      const start = performance.now();
+      do { this.lensFor(...list.shift()); } while (list.length && performance.now()-start < 6);
+      return list.length > 0;
+    });`);
+    change('stop(this); clearTimeout(this.later);', 'stop(this); this.pendingShapes = null; clearTimeout(this.later);');
+  }
+  if (name === 'spring.js') change("export const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;", "const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)'); export const calm = () => reduced && reduced.matches;");
+  if (name === 'moves.js') change('function lookOn() {', "function lookOn(event) { if (/^(color|background-color|border-.*-color|box-shadow)$/.test(event?.propertyName)) return;");
+  if (name === 'base.js') change('const all = () => requestAnimationFrame(() => themed.forEach((f) => f()));', `let scheduled = false;
+    const theme = () => document.documentElement.style.cssText.replace(/--(?:tg-(?:viewport|safe-area|content-safe-area|controls)|home-controls|ios-(?:safe|content|status|obscured)|desktop-tg)[^:]*:[^;]*;?/g,'').trim();
+    let previous = theme();
+    const all = records => {
+      if (scheduled || (Array.isArray(records) && records.every(r => r.attributeName === 'style') && theme() === previous)) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; previous = theme(); themed.forEach(f => f()); });
+    };`);
+  if (name === 'print.js' || name === 'lens.js') {
+    source += '\nfunction svgWrite(el,k,v) { if (el.getAttribute(k) !== v) el.setAttribute(k,v); }';
+    change('el.setAttribute(k, a[k].toFixed(3))', 'svgWrite(el,k,a[k].toFixed(3))');
+    if (name === 'print.js') {
+      change('this.el.setAttribute(k, a[k].toFixed(4))', 'svgWrite(this.el,k,a[k].toFixed(4))');
+      change("el.setAttribute('scale', (scale * pull", "svgWrite(el,'scale', (scale * pull");
+    }
+  }
+  if (name === 'pane.js') {
+    change('this.paint(); this.o = this.resolve(); this.refresh();','this.refresh();');
+    change("this.way === 'live' ? new Lens()","this.way === 'live' && !this.measureButton ? new Lens()");
+    change('resized() {','resized() { this.measureButton?.();');
+    change('const was = this.o, o =','const was = this.o || {}, o =');
+    change('this.glass = [b, o, dpr];', 'this.glass = [b, o, dpr]; this.pendingBend = this.covers && this.full === 1; if (this.pendingBend) return;');
+    change('this.lens?.strength(k * z);', `if (this.pendingBend && (k !== 1 || !this.covers)) {
+      this.pendingBend = false; this.grind(this.lens ||= new Lens(this.way === 'copy'));
+    }
+    this.lens?.strength(k * z);`);
+    change("this.covers && (k === 1 || this.way === 'copy')", "this.covers && (k === 1 || (this.way === 'copy' && this.solid))");
+  }
+  if (name === 'button.js') {
+    source += "\nimport { motion } from '../scripts/donate/motion.js'; Object.assign(Button.prototype,motion);";
+    change('this.down = (e)', 'this.measureButton(); this.down = (e)');
+    change('this.move(e); animate(this);', 'this.move(e);');
+    change('10); animate(this);', "10); this.runButton(e, e.type === 'pointerdown');");
+    change('this.unhook(); animate(this);', 'this.unhook(); this.runButton(e,true);');
+    change('return this.solid && this.full', 'return this.full === 1 || this.solid && this.full');
+    change('const w = el.offsetWidth, h = el.offsetHeight', 'const w = this.layoutW || el.offsetWidth, h = this.layoutH || el.offsetHeight');
+    change('destroy() { stop(this);', 'destroy() { this.stopButton(); stop(this);');
+  }
+  return source;
+}

@@ -1,5 +1,9 @@
 # Nulla Glass · аудит 1.4.1
 
+Локальная интеграция с тестовой витриной описана в scripts/donate/README.md.
+Магазин и его встроенная библиотека остаются без изменений. Не отправлять
+локальный адаптер Donate в публичный репозиторий без согласования.
+
 Эталон b707f7e5c877f9b871b76874a35d83ed52630fe9 совпал с HEAD origin и
 [millkivey/liquid-glass](https://github.com/millkivey/liquid-glass).
 Локальный тег nulla-baseline-1.4.1. Проверено 48 исходных тестов.
