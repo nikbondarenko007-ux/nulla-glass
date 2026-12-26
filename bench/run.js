@@ -31,12 +31,16 @@ function film() {
 }
 const els = [...stage.querySelectorAll('[data-glass]')];
 const buttons = [...stage.querySelectorAll('nav button')];
-const controllers = glass(els, { source: '#bg' });
+const knobs = params.has('knobs');
+const subset = knobs ? ['slider','switch'] : params.get('only')?.split('+');
+const partial = subset && !subset.includes('all');
+const targets = partial ? els.filter(el => subset.includes(el.id || el.dataset.glass)) : els;
+const controllers = [].concat(glass(targets, { source: '#bg' }));
 const get = type => els.find(el => el.dataset.glass === type);
 const loupe = glass.get($('#loupe')), menu = glass.get(get('menu'));
-const meta = { version, engine: config.engine, path: loupe.way, width: innerWidth, height: innerHeight,
+const meta = { version, engine: config.engine, path: loupe?.way ?? config.engine, width: innerWidth, height: innerHeight,
   dpr: devicePixelRatio, components: controllers.length, video: !!video, probe: !!counter };
-$('#info').textContent = [version, loupe.way, innerWidth + ' × ' + innerHeight, 'DPR ' + devicePixelRatio].join(' · ');
+$('#info').textContent = [version, meta.path, innerWidth + ' × ' + innerHeight, 'DPR ' + devicePixelRatio].join(' · ');
 params.set('v', version === 'original' ? 'fork' : 'original');
 $('#other').textContent = 'Switch to ' + params.get('v'); $('#other').href = '?' + params;
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -66,30 +70,33 @@ async function drag(el, change) {
   }
   pointer(el, 'up', .87);
 }
+let phase = 'idle';
 async function cycle() {
+  phase = 'press';
   await press(get('button')); await press(get('clear'));
   for (let i = 0; i < 4; i++) await press(get('button'), 42);
-  await press(get('switch')); await press(buttons[4]);
-  await press(buttons[2], 145);
+  phase = 'switch+water'; await press(get('switch')); await press(buttons[4]);
+  phase = 'loupe'; await press(buttons[2], 145);
   await drag($('#loupe')); await press(buttons[0], 115);
-  menu.open(); await wait(320); menu.close(); await wait(230);
-  const slider = get('slider').querySelector('input');
+  phase = 'menu'; menu.open(); await wait(320); menu.close(); await wait(230);
+  phase = 'slider'; const slider = get('slider').querySelector('input');
   await drag(slider, x => { slider.value = x * 100; slider.dispatchEvent(new Event('input', { bubbles: true })); });
-  await drag(get('scrubber')); await drag(get('text'));
+  phase = 'scrubber'; await drag(get('scrubber')); phase = 'text'; await drag(get('text'));
+  phase = 'scroll';
   for (let i = 0; i <= 16; i++) { scrollTo(0, Math.round(140 * Math.sin(i * Math.PI / 16))); await wait(16); }
-  await wait(450);
+  phase = 'settle'; await wait(450);
 }
 const pct = (a, p) => a.length ? a.slice().sort((x,y) => x-y)[Math.ceil(a.length * p) - 1] : null;
 async function measure(work) {
-  const frames = [], before = heap();
+  const timeline = [], frames = [], before = heap();
   latency.length = 0; counter?.reset();
   let last = await frame(), first = last, id;
-  function sample(t) { frames.push(t - last); last = t; id = requestAnimationFrame(sample); }
+  function sample(t) { if (params.has('timeline')) timeline.push([phase, +(t-last).toFixed(2)]); frames.push(t - last); last = t; id = requestAnimationFrame(sample); }
   id = requestAnimationFrame(sample);
   await work(); await frame(); cancelAnimationFrame(id);
   const span = last - first, hz = Number(params.get('hz')) || Math.round(1000 / pct(frames, .2));
   const tasks = long.filter(e => e.startTime >= first && e.startTime < last);
-  return { span, hz, fps: frames.length * 1000 / span, mean: span / frames.length,
+  return { timeline, span, hz, fps: frames.length * 1000 / span, mean: span / frames.length,
     p95: pct(frames, .95), p99: pct(frames, .99),
     missed: frames.reduce((n, t) => n + Math.max(0, Math.round(t * hz / 1000) - 1), 0),
     downToRafP95: pct(latency, .95), longTasks: supported ? tasks.length : null,
@@ -116,9 +123,9 @@ async function dispose() {
   return { failures, alive: els.filter(el => glass.get(el)).length, calls: counter?.read() };
 }
 window.lab = { run, dispose, meta, pointer, cycle, counter, glass, loupe, menu, get };
-$('#start').disabled = false;
+$('#start').disabled = !!partial;
 $('#start').onclick = async () => {
   $('#start').disabled = true;
   try { $('pre').textContent = JSON.stringify(await run(), null, 2); }
-  finally { $('#start').disabled = false; }
+  finally { $('#start').disabled = !!partial; }
 };

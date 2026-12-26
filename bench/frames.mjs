@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-export async function capture(page, dir, version) {
+export async function capture(page, dir, version, knobs) {
   const results = [];
   await page.evaluate(() => lab.counter?.reset());
   const take = async ms => {
@@ -19,24 +19,40 @@ export async function capture(page, dir, version) {
     results.push({hash:createHash('sha256').update(data).digest('hex'),pose});
   };
   await take(160);
-  await page.evaluate(() => {
-    lab.pointer(lab.get('button'),'down');
-    lab.pointer(document.querySelector('#loupe'),'down',.17);
-  });
-  for (let i = 0; i < 8; i++) {
-    await page.evaluate(i => lab.pointer(document.querySelector('#loupe'),'move',.17+i*.09),i);
-    await take(16);
+  if (!knobs) {
+    await page.evaluate(() => {
+      lab.pointer(lab.get('button'),'down');
+      lab.pointer(document.querySelector('#loupe'),'down',.17);
+    });
+    for (let i = 0; i < 8; i++) {
+      await page.evaluate(i => lab.pointer(document.querySelector('#loupe'),'move',.17+i*.09),i);
+      await take(16);
+    }
+    await page.evaluate(() => {
+      lab.pointer(document.querySelector('#loupe'),'up',.8);
+      lab.pointer(lab.get('button'),'up');
+      lab.loupe.select(2);
+    });
+    for (const dt of [16,16,16,32,64,128,320]) await take(dt);
+    await page.evaluate(() => { lab.menu.open(); lab.get('switch').querySelector('input').click(); });
+    for (const dt of [32,64,128,240]) await take(dt);
+    await page.evaluate(() => { lab.menu.close(); lab.get('slider').querySelector('input').value = 80; });
+    for (const dt of [32,64,128,480]) await take(dt);
+  } else {
+    await page.evaluate(() => {
+      const input = lab.get('slider').querySelector('input');
+      lab.pointer(input,'down');
+      lab.pointer(lab.get('switch'),'down');
+    });
+    for (const dt of [16,16,16,16,32,64,96]) await take(dt);
+    await page.evaluate(() => {
+      const input = lab.get('slider').querySelector('input');
+      input.value = 30;
+      lab.pointer(input,'up');
+      lab.pointer(lab.get('switch'),'up');
+    });
+    for (const dt of [16,48,96,240]) await take(dt);
   }
-  await page.evaluate(() => {
-    lab.pointer(document.querySelector('#loupe'),'up',.8);
-    lab.pointer(lab.get('button'),'up');
-    lab.loupe.select(2);
-  });
-  for (const dt of [16,16,16,32,64,128,320]) await take(dt);
-  await page.evaluate(() => { lab.menu.open(); lab.get('switch').querySelector('input').click(); });
-  for (const dt of [32,64,128,240]) await take(dt);
-  await page.evaluate(() => { lab.menu.close(); lab.get('slider').querySelector('input').value = 80; });
-  for (const dt of [32,64,128,480]) await take(dt);
   const calls = await page.evaluate(() => lab.counter?.read());
   if (calls) {
     writeFileSync(dir + '/' + version + '-calls.json', JSON.stringify(calls));

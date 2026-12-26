@@ -43,7 +43,24 @@ node bench/compare.mjs android-ua 'hz=120' trace
 node bench/compare.mjs android-ua 'hz=120&loops=10' warm
 node bench/compare.mjs chrome 'hz=120' frames
 node bench/compare.mjs webkit 'hz=60' profile
+node bench/compare.mjs webkit 'hz=60&timeline' phases
+node bench/compare.mjs webkit 'hz=60&knobs' frames
+node bench/first.mjs webkit fork slider switch
+node bench/first.mjs chrome fork button
 ```
+
+timeline записывает интервалы и название действия на момент callback.
+Инерция от прошлого жеста может продолжаться в следующем действии. Для
+изоляции first.mjs монтирует только указанные компоненты по одному на
+страницу. Вариант button+slider оставляет оба, касание получает первый.
+Для холодного замера запускайте новый процесс на каждый вариант. Вместо
+fork можно указать original. После трёх секунд ожидания выполняются две
+синтетические попытки. Первые три числа обозначают количество lg-bed,
+SVG-фильтров и lg-stage. Затем для каждого нажатия выводятся время
+синхронной отправки события в мс, число кадров за окно около 900 мс,
+первые пять интервалов и максимум. Chrome дополнительно показывает
+самые длинные события CDP. Вложенные интервалы нельзя суммировать.
+knobs в режиме frames отдельно проверяет 12 снимков двух бегунков.
 
 android-ua — настольный Chrome с UA Android и мобильным viewport 390×844 DPR 2.
 chrome и edge оставляют родной UA. WebKit на ПК не заменяет iOS. Результаты в

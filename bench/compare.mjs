@@ -40,12 +40,12 @@ async function test(version, round) {
     await page.clock.runFor(2600); await page.waitForTimeout(700); await page.clock.runFor(1500);
   } else await page.waitForTimeout(3000);
   const meta = await page.evaluate(() => lab.meta);
-  assert.equal(meta.components, 10);
+  assert.equal(meta.components, options.includes('knobs') ? 2 : 10);
   assert.equal(meta.width, 390);
   if (android || options.includes('engine=copy')) assert.equal(meta.path, 'copy');
   if (mode === 'frames') {
     const { capture } = await import('./frames.mjs');
-    const result = await capture(page, dir, version);
+    const result = await capture(page, dir, version, options.includes('knobs'));
     assert.deepEqual(errors, []);
     await context.close();
     return result;
