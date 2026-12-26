@@ -41,11 +41,22 @@ try {
     await p.waitForTimeout(900);
   }
   await p.evaluate(()=>{
-    window.stats = {frames:[], downs:[], paint:[], maps:0};
+    window.stats = {frames:[], downs:[], paint:[], maps:0, gaps:[]};
     const proto = HTMLCanvasElement.prototype, save=proto.toDataURL;
     proto.toDataURL=function(...args){stats.maps++;return save.apply(this,args)};
     let last;
-    function tick(t){if(last)stats.frames.push(t-last);last=t;requestAnimationFrame(tick)}
+    function tick(t){
+      if(last) {
+        stats.frames.push(t-last);
+        if(t-last>40){
+          const bar=document.querySelector('.nd-tabs.lg-tabs');
+          const drop=bar && LiquidGlass.glass.get(bar)?.drop;
+          stats.gaps.push({frame:stats.frames.length,ms:Math.round(t-last),
+            width:drop?.now?.W,lift:drop && +drop.up.x.toFixed(2)});
+        }
+      }
+      last=t;requestAnimationFrame(tick);
+    }
     requestAnimationFrame(tick);
     addEventListener('pointerdown',()=>{
       const a=performance.now();
@@ -56,11 +67,12 @@ try {
   await c.send('Tracing.start',{categories:'gpu,cc,devtools.timeline,disabled-by-default-gpu.service'});
   for(const i of [1,0,1,0]){
     const el = p.locator('.nd-tabs.lg-tabs [data-lg-item]').nth(i);
-    await p.evaluate(()=>{stats.frames=[]; stats.maps=0});
+    await p.evaluate(()=>{stats.frames=[]; stats.maps=0; stats.gaps=[]});
     if(process.argv.includes('--glass-only'))
       await el.evaluate((item,i)=>LiquidGlass.glass.get(item.closest('.lg-tabs')).go(i),i);
     else await el.tap({timeout:4000});
     await p.waitForTimeout(760);
+    if(process.argv.includes('--gaps')) console.log('after long frames',await p.evaluate(()=>stats.gaps));
     console.log(await p.evaluate(()=>{
       const f=stats.frames.sort((a,b)=>a-b);
       return [document.querySelector('.nd-tabs [data-lg-on]')?.innerText,stats.maps,stats.downs.at(-1),stats.paint.at(-1),f.length,f[Math.floor(.95*f.length)],f.at(-1)].map(n=>typeof n==='number'?+n.toFixed(1):n);

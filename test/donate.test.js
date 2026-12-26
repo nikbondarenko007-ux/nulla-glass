@@ -6,6 +6,35 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { adapt } from '../scripts/donate/compat.mjs';
 
+test('Android tab warmup stretches only the double and removes it after two frames',()=>{
+  const src=adapt('drop.js',readFileSync('src/drop.js','utf8').replaceAll('\r\n','\n'));
+  const body=src.slice(src.indexOf('const flown ='),src.indexOf('class Room'));
+  const frames=[], poses=[];
+  const axis=()=>({jump(x){this.x=x}});
+  class Double {
+    m={x:axis(),ex:axis(),ey:axis()};
+    up=axis();w=axis();
+    lie(){} print(){} aim(){}
+    draw(){poses.push([this.m.ex.x,this.m.ey.x]);}
+    destroy(){this.dead=true;}
+  }
+  const stage={style:{},setAttribute(){},remove(){this.removed=true}};
+  const rehearse=runInNewContext(body.replace('export function','function')+'\nrehearse',{
+    pocket:true,calm:()=>false,document:{},make:()=>stage,requestAnimationFrame:f=>frames.push(f)
+  });
+  const drop={constructor:Double,o:{},way:'live',host:{isConnected:true,querySelectorAll:()=>[]},
+    pane:{b:{r:16},constructor:class {destroy(){}}},w:{to:95},h:{to:32},m:{x:{to:50},y:{to:20}}};
+  const before=JSON.stringify(drop);
+  const ink={cloneNode:()=>({style:{}})};
+  rehearse(drop,ink);rehearse(drop,ink);
+  assert.equal(frames.length,1);
+  frames.shift()();frames.shift()();frames.shift()();
+  assert.equal(frames.length,0);
+  assert.equal(stage.removed,true);
+  assert.deepEqual(poses.map(p=>p.map(Math.sign)),[[1,-1],[-1,1]]);
+  assert.equal(JSON.stringify(drop),before);
+});
+
 test('Donate development build keeps its API without changing the packaged library',async()=>{
   const result = await build({
     entryPoints:['src/browser.js'],write:false,bundle:true,format:'iife',globalName:'LiquidGlass',

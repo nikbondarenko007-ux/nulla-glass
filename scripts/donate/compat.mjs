@@ -48,10 +48,13 @@ glass.rim = (button,width,height,radius) => {
     change('atRest(() => {', '(pocket ? requestAnimationFrame : atRest)(() => { if (pocket && !host.isConnected) { flown.delete(kind); return; }');
     change('d.aim(at, drop.radius ?? 20); d.lift(true);', `d.aim(at, drop.radius ?? 20);
     if (pocket) {
-      d.up.jump(.7); d.draw(); stage.style.transform = 'scale(1.012)';
+      // Exercise both scale directions on the rehearsal double only.
+      // Uniform scaling misses the stretched light and compressed print.
+      d.up.jump(.25); d.m.ex.jump(.06); d.m.ey.jump(-.09); d.draw();
       requestAnimationFrame(() => {
         const width = Math.max(...Array.from(host.querySelectorAll('[data-lg-item]'), item => item.offsetWidth), w);
-        d.w.jump(width); d.m.x.jump(width/2+4); d.up.jump(1); d.draw();
+        d.w.jump(width); d.m.x.jump(width/2+4);
+        d.up.jump(.96); d.m.ex.jump(-.16); d.m.ey.jump(.14); d.draw();
         requestAnimationFrame(() => { d.destroy(); bar?.destroy(); stage.remove(); });
       });
       return;

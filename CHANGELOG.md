@@ -2,6 +2,9 @@
 
 ## Nulla Glass · Unreleased
 
+- Exercise both stretch directions on the Android Donate rehearsal double.
+  Add optional long-frame diagnostics to the local tab profile.
+
 - Donate preview only. Prepare centered Android button presses at rest and
   keep browser playback on touch drift with unchanged spring targets.
   Add a local Chrome touch and raster diagnostic.
