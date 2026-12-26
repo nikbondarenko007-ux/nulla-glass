@@ -8,7 +8,7 @@ export async function capture(page, dir, version, knobs) {
   const take = async ms => {
     await page.clock.runFor(ms);
     // Let the compositor present while the simulation clock stays frozen.
-    await page.waitForTimeout(80);
+    await page.waitForTimeout(350);
     const data = await page.screenshot({clip: {x:0,y:0,width:390,height:500}});
     writeFileSync(dir + '/' + version + '-' + results.length + '.png', data);
     const pose = await page.evaluate(() => [...document.querySelectorAll('main [data-glass], main .lg-drop, main .lg-pill')]
