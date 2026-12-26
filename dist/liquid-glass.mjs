@@ -1,4 +1,242 @@
-/*! liquid-glass 1.4.1 | MIT | github.com/millkivey/liquid-glass | The loupe is after AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0 */
+/*! Nulla Glass | Modified from Liquid Glass 1.4.1 by the Nulla Glass project
+ * https://github.com/millkivey/liquid-glass | MIT AND Apache-2.0
+MIT License
+
+Copyright (c) 2026 millkivey
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Liquid Glass for websites
+Copyright (c) 2026 millkivey
+MIT License, see LICENSE
+
+One part of it is made after the work of somebody else and stays under his licence: the loupe, the second kind of
+drop for tab bars (`--glass-drop-kind: loupe`), together with the clear bar it lies on.
+
+  AndroidLiquidGlass (Backdrop)
+  https://github.com/Kyant0/AndroidLiquidGlass
+  Copyright 2025 Kyant
+  Apache License 2.0, see licenses/Apache-2.0.txt
+
+Taken from there: that the loupe is one lens over the page, the bar and the labels, how large it gets, and how the
+colours part in seven readings, as they are in its example of bottom tabs. And the profile `dome`, which bends along a
+quarter of a circle.
+
+Changed: the original is written in Kotlin and AGSL for Jetpack Compose. Here it is written anew in JavaScript, as an
+SVG filter for Chromium and as a WebGL shader for Safari, Firefox and Android telephones. The bar is clear over a
+picture. The loupe looks outwards in a ring along its rim, and the labels lie still in the middle of it.
+
+The files this is about: src/loupe.js, src/eyepiece.js, boxLoupe in src/paint.js, the profile `dome` in src/optics.js,
+and the files in dist/ that are built from them.
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   Copyright 2025 Kyant
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+*/
 
 // src/optics.js
 var profiles = {
@@ -1006,14 +1244,14 @@ function shoot(video, pen2, x, y, w, h) {
 
 // src/moves.js
 var lookers = /* @__PURE__ */ new Set();
-var queued = false;
-var wired = false;
+var queued = null;
+var unwire;
 var until = 0;
 var rounds = 0;
 var LONG = 900;
 var AFTER = 250;
 function look() {
-  queued = false;
+  queued = null;
   let moved2 = false;
   lookers.forEach((fn) => {
     if (fn()) moved2 = true;
@@ -1022,10 +1260,7 @@ function look() {
   if (performance.now() < until) lookSoon();
 }
 function lookSoon() {
-  if (!queued) {
-    queued = true;
-    requestAnimationFrame(look);
-  }
+  if (lookers.size && queued === null) queued = requestAnimationFrame(look);
 }
 var stay = (ms) => {
   until = Math.max(until, performance.now() + ms);
@@ -1043,25 +1278,43 @@ function patrol() {
 }
 function onMove(fn) {
   lookers.add(fn);
-  wire();
-  return () => lookers.delete(fn);
+  if (!unwire) {
+    unwire = wire();
+    patrol();
+  }
+  return () => {
+    if (!lookers.delete(fn) || lookers.size) return;
+    unwire();
+    unwire = null;
+    clearTimeout(rounds);
+    if (queued !== null) cancelAnimationFrame(queued);
+    queued = null;
+    until = 0;
+  };
 }
 function wire() {
-  if (wired) return;
-  wired = true;
-  addEventListener("scroll", lookSoon, { capture: true, passive: true });
-  addEventListener("resize", lookSoon, { passive: true });
-  addEventListener("pointermove", (e) => {
+  const off = [];
+  const listen = (type, fn, options) => {
+    addEventListener(type, fn, options);
+    off.push(() => removeEventListener(type, fn, options));
+  };
+  listen("scroll", lookSoon, { capture: true, passive: true });
+  listen("resize", lookSoon, { passive: true });
+  listen("pointermove", (e) => {
     if (e.buttons) lookSoon();
   }, { capture: true, passive: true });
-  for (const n2 of ["transitionrun", "transitionstart", "animationstart"]) addEventListener(n2, lookOn, { capture: true, passive: true });
-  for (const n2 of ["click", "keydown"]) addEventListener(n2, lookSoon, { capture: true, passive: true });
+  for (const n2 of ["transitionrun", "transitionstart", "animationstart"]) listen(n2, lookOn, { capture: true, passive: true });
+  for (const n2 of ["click", "keydown"]) listen(n2, lookSoon, { capture: true, passive: true });
   document.addEventListener("visibilitychange", patrol);
-  patrol();
+  return () => {
+    document.removeEventListener("visibilitychange", patrol);
+    off.forEach((remove) => remove());
+  };
 }
 
 // src/mirror.js
 var live = /* @__PURE__ */ new Set();
+var stopLooking;
 var afloat = /* @__PURE__ */ new Set();
 function syncAll() {
   let moved2 = false;
@@ -1112,7 +1365,7 @@ var Mirror = class {
     this.more = more;
     this.over = /* @__PURE__ */ new Map();
     this.zoom = 1;
-    onMove(syncAll);
+    stopLooking ||= onMove(syncAll);
     this.size = new ResizeObserver(() => this.sync());
     this.nest = new MutationObserver(() => {
       const s = find == null ? void 0 : find();
@@ -1244,6 +1497,10 @@ var Mirror = class {
     clearTimeout(this.later);
     this.leave();
     this.el.remove();
+    if (!live.size) {
+      stopLooking == null ? void 0 : stopLooking();
+      stopLooking = null;
+    }
   }
 };
 
@@ -1298,7 +1555,7 @@ var Shader = class {
     });
     gl.linkProgram(p);
     for (const n2 of textures) if (!this.tex[n2]) this.blank(this.tex[n2] = { unit: this.units++ });
-    const it = { p, textures, at: {}, ok: false };
+    const it = { p, textures, at: {}, saved: /* @__PURE__ */ Object.create(null), ok: false };
     if (!later2) this.all.push(it);
     return it;
   }
@@ -1402,13 +1659,29 @@ var Shader = class {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
-  set({ at }, values) {
+  // Uniforms survive useProgram. Each linked program (also after context
+  // restoration) owns its own snapshots. Callers may reuse and mutate arrays.
+  set({ at, saved }, values) {
     const { gl } = this;
     for (const n2 in values) {
-      const v = [].concat(values[n2]);
-      if (!at[n2]) continue;
-      if (v.length === 16) gl.uniformMatrix4fv(at[n2], false, v);
-      else gl[`uniform${v.length}fv`](at[n2], v);
+      const loc = at[n2];
+      if (!loc) continue;
+      const v = values[n2], last2 = saved[n2];
+      if (typeof v === "number") {
+        if (!Object.is(last2, v)) {
+          gl.uniform1f(loc, v);
+          saved[n2] = v;
+        }
+        continue;
+      }
+      let i = 0;
+      if (last2 && last2.length === v.length) {
+        while (i < v.length && Object.is(last2[i], v[i])) i++;
+        if (i === v.length) continue;
+      } else saved[n2] = new Array(v.length);
+      for (; i < v.length; i++) saved[n2][i] = v[i];
+      if (v.length === 16) gl.uniformMatrix4fv(loc, false, v);
+      else gl[`uniform${v.length}fv`](loc, v);
     }
   }
 };
@@ -1604,8 +1877,19 @@ void main(){
 var EYE_TEXTURES = ["A", "T", "L"];
 var rad = Math.PI / 180;
 function drawEye(sheet2, eye, g, values) {
-  const { gl } = sheet2, { sight: s } = g, l = s.light, x = g.w / 2 * g.sx + 1, y = g.h / 2 * g.sy + 1, tabs = s.tabs.slice(0, ITEMS), list = new Float32Array(ITEMS * 4);
-  tabs.forEach((t, i) => list.set([t.x, t.y, t.w / 2, t.h / 2], i * 4));
+  const { gl } = sheet2, { sight: s } = g, l = s.light, x = g.w / 2 * g.sx + 1, y = g.h / 2 * g.sy + 1, count2 = Math.min(s.tabs.length, ITEMS);
+  const list = eye.tabs ||= new Float32Array(ITEMS * 4);
+  let changed = false;
+  for (let i = 0; i < count2; i++) {
+    const t = s.tabs[i], j = i * 4;
+    const x2 = Math.fround(t.x), y2 = Math.fround(t.y), w = Math.fround(t.w / 2), h = Math.fround(t.h / 2);
+    if (list[j] === x2 && list[j + 1] === y2 && list[j + 2] === w && list[j + 3] === h) continue;
+    list[j] = x2;
+    list[j + 1] = y2;
+    list[j + 2] = w;
+    list[j + 3] = h;
+    changed = true;
+  }
   stamped(sheet2, s.ink);
   gl.useProgram(eye.p);
   sheet2.set(eye, values);
@@ -1620,9 +1904,9 @@ function drawEye(sheet2, eye, g, values) {
     lit: [Math.min(1, l.shine), Math.min(1, l.glow), l.rim, l.shade],
     lamp: [l.back, l.side, -Math.sin(l.light * rad), Math.cos(l.light * rad)],
     ink: [s.ink.x, s.ink.y, s.ink.w, s.ink.h],
-    big: [s.big, s.ink.canvas ? tabs.length : 0, s.fine, s.ring]
+    big: [s.big, s.ink.canvas ? count2 : 0, s.fine, s.ring]
   });
-  gl.uniform4fv(eye.at["tab[0]"], list);
+  if (changed) gl.uniform4fv(eye.at["tab[0]"], list);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1641,6 +1925,13 @@ function stamped(sheet2, { canvas: canvas2 }) {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.generateMipmap(gl.TEXTURE_2D);
+}
+function unstamp(sheet2) {
+  const { L } = sheet2.tex;
+  if (L == null ? void 0 : L.holds) {
+    L.holds = null;
+    sheet2.blank(L);
+  }
 }
 var MOST = 2;
 var PLAIN = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -1724,6 +2015,7 @@ var Eyepiece = class {
     if (!s) return;
     s.user = null;
     s.el.remove();
+    unstamp(s);
     idle.push(s);
   }
 };
@@ -2058,6 +2350,7 @@ function warm() {
     return warming = false;
   });
 }
+var stopLooking2;
 var lookAll = () => {
   let moved2 = false;
   for (const b of all) if (b.look()) moved2 = true;
@@ -2101,7 +2394,7 @@ var Bed = class {
   open() {
     const { source: s } = this;
     all.add(this);
-    onMove(lookAll);
+    stopLooking2 ||= onMove(lookAll);
     clearTimeout(this.spare);
     this.off = [];
     const on = (o, ...a) => {
@@ -2142,6 +2435,14 @@ var Bed = class {
     all.delete(this);
     beds.delete(this.source);
     this.going.clear();
+    cancelAnimationFrame(this.wait);
+    this.wait = 0;
+    clearTimeout(this.retry);
+    clearTimeout(this.spare);
+    if (!all.size) {
+      stopLooking2 == null ? void 0 : stopLooking2();
+      stopLooking2 = null;
+    }
   }
   /** No graphics card, none to spare, or a picture from another site, which no shader may look at. Then the glass has to do with a copy. */
   fail() {
@@ -2176,7 +2477,7 @@ var Bed = class {
       this.asked = false;
       this.drawn = true;
       this.soon();
-    } else setTimeout(() => this.foresee(n2 + 1), 50);
+    } else this.retry = setTimeout(() => this.foresee(n2 + 1), 50);
   }
   /** Somebody has moved or changed. Everything that happens now is drawn together, and still in this frame. */
   soon() {
@@ -2524,6 +2825,7 @@ var Bed = class {
     sheet2.el.remove();
     sheet2.el.bed = null;
     if (idle2.length < 2) {
+      unstamp(sheet2);
       sheet2.empty();
       idle2.push(sheet2);
     } else (_b = sheet2.gl.getExtension("WEBGL_lose_context")) == null ? void 0 : _b.loseContext();
@@ -3055,9 +3357,9 @@ var Pane = class {
     var _a, _b;
     const [x, y, sx, sy] = this.push || [0, 0, 1, 1], k = this.larger ?? 1;
     if (!this.push && k === 1) {
-      (_a = this.hand) == null ? void 0 : _a.end();
-      this.hand = null;
-    } else (this.hand ||= nudge(this.el)).put(x, y, sx * k, sy * k);
+      (_a = this.poseHandle) == null ? void 0 : _a.end();
+      this.poseHandle = null;
+    } else (this.poseHandle ||= nudge(this.el)).put(x, y, sx * k, sy * k);
     if (this.bed) this.bed.soon();
     else if (this.way === "copy") (_b = this.mirror) == null ? void 0 : _b.sync();
   }
@@ -3065,7 +3367,7 @@ var Pane = class {
     var _a, _b, _c, _d, _e;
     this.dead = true;
     (_a = this.come) == null ? void 0 : _a.destroy();
-    (_b = this.hand) == null ? void 0 : _b.end();
+    (_b = this.poseHandle) == null ? void 0 : _b.end();
     this.size.disconnect();
     this.keep.disconnect();
     this.offTheme();
@@ -4494,13 +4796,13 @@ var master = null;
 var tub = null;
 var voices = 0;
 var rest = 0;
-var wired2 = false;
+var wired = false;
 var early = [];
 Object.defineProperty(config, "sound", { enumerable: true, get: () => level, set(v) {
   level = Math.max(0, Math.min(1, +v || 0));
   master == null ? void 0 : master.gain.setTargetAtTime(level * TOP, deck.currentTime, 0.03);
-  if (!level || wired2 || typeof window === "undefined") return;
-  wired2 = true;
+  if (!level || wired || typeof window === "undefined") return;
+  wired = true;
   for (const n2 of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(n2, wake, { capture: true, passive: true });
   if (config.engine === "live") atRest(() => {
     if (level) open2(true);
@@ -5273,6 +5575,7 @@ var Control = class {
    */
   look() {
     const source = sourceOf(this.el, this.o.source), p = source && paneUnder(this.el), { rainbow, blur } = this.drop.o, alone = (!source || !!p) && !rainbow && !blur && this.groove.able;
+    this.drop.room.el.style.overflow = source && !rainbow && !blur ? "hidden" : "";
     if (!alone) this.groove.rest();
     this.drop.lend(alone);
     if (!alone) this.soak(source, p);

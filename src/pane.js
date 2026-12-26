@@ -212,12 +212,12 @@ export class Pane {
   /** Moves and stretches the element the way its springs want it, on top of what the page does with it. */
   pose() {
     const [x, y, sx, sy] = this.push || [0, 0, 1, 1], k = this.larger ?? 1;
-    if (!this.push && k === 1) { this.hand?.end(); this.hand = null; } else (this.hand ||= nudge(this.el)).put(x, y, sx * k, sy * k);
+    if (!this.push && k === 1) { this.poseHandle?.end(); this.poseHandle = null; } else (this.poseHandle ||= nudge(this.el)).put(x, y, sx * k, sy * k);
     if (this.bed) this.bed.soon(); else if (this.way === 'copy') this.mirror?.sync();
   }
 
   destroy() {
-    this.dead = true; this.come?.destroy(); this.hand?.end(); this.size.disconnect(); this.keep.disconnect(); this.offTheme(); clearTimeout(this.later);
+    this.dead = true; this.come?.destroy(); this.poseHandle?.end(); this.size.disconnect(); this.keep.disconnect(); this.offTheme(); clearTimeout(this.later);
     this.bed?.leave(this); this.mirror?.destroy(); this.lens?.destroy(); this.pane.remove();
     this.el.classList.remove('lg-host'); delete this.el.dataset.lgBare; delete this.el.dataset.lgCast; panes.delete(this.el);
     this.restore();

@@ -4,7 +4,7 @@
 // other way, a filter on a copy of the page (mirror.js), is worked out by the processor, pixel by pixel and again for
 // every frame: on a telephone a film under glass turns into a slide show.
 import { Shader, HEAD, LENS, QUAD, grid, px, smaller, unpack } from './shader.js';
-import { EYE, EYE_TEXTURES, drawEye, moved, stamped } from './eyepiece.js';
+import { EYE, EYE_TEXTURES, drawEye, moved, stamped, unstamp } from './eyepiece.js';
 import { PICTURES, fitted, follow, shownOf } from './film.js';
 import { dyeOf } from './dye.js';
 import { lookOn, onMove } from './moves.js';
@@ -180,6 +180,7 @@ function warm() {
   });
 }
 /** Has anything moved? */
+let stopLooking;
 const lookAll = () => { let moved = false; for (const b of all) if (b.look()) moved = true; return moved; };
 
 const ease = (t) => t * t * (3 - 2 * t), round = (v, k) => Math.round(v * k);
@@ -204,7 +205,7 @@ export class Bed {
   get wanted() { return [...this.panes].some((p) => p.now); }
 
   open() {
-    const { source: s } = this; all.add(this); onMove(lookAll); clearTimeout(this.spare);
+    const { source: s } = this; all.add(this); stopLooking ||= onMove(lookAll); clearTimeout(this.spare);
     this.off = [];
     const on = (o, ...a) => { o.observe(...a); this.off.push(() => o.disconnect()); }, hear = (n, fn) => { s.addEventListener(n, fn); this.off.push(() => s.removeEventListener(n, fn)); };
     on(new ResizeObserver(() => this.soon()), s); on(new MutationObserver(() => this.soon()), s, { attributes: true, attributeFilter: ['class', 'style', 'src', 'srcset', 'hidden'] });
@@ -218,6 +219,8 @@ export class Bed {
   close() {
     stop(this); cancelAnimationFrame(this.later); clearTimeout(this.echo); this.later = 0; this.off?.forEach((f) => f()); this.off = null; this.give();
     all.delete(this); beds.delete(this.source); this.going.clear();
+    cancelAnimationFrame(this.wait); this.wait = 0; clearTimeout(this.retry); clearTimeout(this.spare);
+    if (!all.size) { stopLooking?.(); stopLooking = null; }
   }
   /** No graphics card, none to spare, or a picture from another site, which no shader may look at. Then the glass has to do with a copy. */
   fail() { barred.add(this.source); const list = [...this.panes]; this.panes.clear(); this.close(); list.forEach((p) => p.refresh(true)); }
@@ -231,7 +234,7 @@ export class Bed {
   }
 
   /** Somebody may take hold of a loupe here. Its program is built and tried before that, while nothing moves. */
-  foresee(n = 0) { if (!this.sheet || n > 99) this.asked = false; else if (this.sees) { this.asked = false; this.drawn = true; this.soon(); } else setTimeout(() => this.foresee(n + 1), 50); }
+  foresee(n = 0) { if (!this.sheet || n > 99) this.asked = false; else if (this.sees) { this.asked = false; this.drawn = true; this.soon(); } else this.retry = setTimeout(() => this.foresee(n + 1), 50); }
 
   /** Somebody has moved or changed. Everything that happens now is drawn together, and still in this frame. */
   soon() { if (!this.due) { this.due = true; queueMicrotask(() => { this.due = false; if (all.has(this)) this.look(); }); } }
@@ -404,6 +407,6 @@ export class Bed {
   give() {
     const { sheet } = this; this.sleep(); this.coming?.off(); this.sheet = this.have = this.was = this.coming = null; awake.delete(this); if (!sheet) return;
     sheet.el.remove(); sheet.el.bed = null;
-    if (idle.length < 2) { sheet.empty(); idle.push(sheet); } else sheet.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    if (idle.length < 2) { unstamp(sheet); sheet.empty(); idle.push(sheet); } else sheet.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

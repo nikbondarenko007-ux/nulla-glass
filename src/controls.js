@@ -54,6 +54,10 @@ class Control {
    */
   look() {
     const source = sourceOf(this.el, this.o.source), p = source && paneUnder(this.el), { rainbow, blur } = this.drop.o, alone = (!source || !!p) && !rainbow && !blur && this.groove.able;
+    // WebKit otherwise rasterizes the overflowing page copy for every knob frame.
+    // Keep Room's original 80px margin around the whole track and full input
+    // for custom blur and colour separation, which can sample further away.
+    this.drop.room.el.style.overflow = source && !rainbow && !blur ? 'hidden' : '';
     if (!alone) this.groove.rest();
     this.drop.lend(alone); if (!alone) this.soak(source, p);
   }

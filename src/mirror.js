@@ -7,6 +7,7 @@ import { lookSoon, onMove } from './moves.js';
 import { make } from './base.js';
 
 const live = new Set();
+let stopLooking;
 /** Letters that are drawn by a shader, see below. */
 export const afloat = new Set();
 
@@ -48,7 +49,7 @@ export class Mirror {
    */
   constructor(source, frame, look = '', find = null, more = 0) {
     this.frame = frame; this.look = look; this.more = more; this.over = new Map(); this.zoom = 1;
-    onMove(syncAll);
+    stopLooking ||= onMove(syncAll);
     this.size = new ResizeObserver(() => this.sync());
     this.nest = new MutationObserver(() => {
       const s = find?.(); if (!s || s === this.source) return;
@@ -120,5 +121,6 @@ export class Mirror {
   forget(it) { this.over.get(it)?.remove(); this.over.delete(it); }
   destroy() {
     this.over.forEach((c) => c.remove()); this.films.forEach((f) => f.end()); live.delete(this); clearTimeout(this.later); this.leave(); this.el.remove();
+    if (!live.size) { stopLooking?.(); stopLooking = null; }
   }
 }

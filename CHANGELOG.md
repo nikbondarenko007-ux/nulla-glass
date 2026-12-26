@@ -1,5 +1,22 @@
 # Changes
 
+## Nulla Glass · Unreleased
+
+- Bound mirrored slider and switch input to the existing padded track in
+  copy mode. Add isolated first-touch traces and frame comparisons for knobs.
+
+- Forked from Liquid Glass 1.4.1. The public imports, attributes, optical
+  formulas, shaders, spring parameters and frame rate policy are unchanged.
+- Reuse unchanged WebGL uniform values per linked program and the loupe's tab
+  buffer. Release pooled label textures when returning a canvas.
+- Fix an inherited name collision during text removal. Stop movement polling
+  and listeners after the last bed or mirror closes.
+- Add a local comparison harness, lifecycle and API tests, license and package
+  checks, and read-only CI. Update the existing esbuild tool to 0.28.1.
+  Include both licenses and NOTICE in the built library. Block publication
+  and upstream demo export pending review.
+- Device validation is pending. See [AUDIT.md](AUDIT.md).
+
 ## 1.4.1
 
 - **The page no longer sways in glass that is carried about.** It looked like jelly. The middle of every piece of glass now stands still, whatever the glass does, and `--glass-sway` is gone.

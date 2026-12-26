@@ -1,3 +1,5 @@
+// Modified by Nulla Glass: reuse tab data per linked program and release pooled label textures.
+// AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0. See NOTICE.
 // The loupe in Safari and Firefox, see loupe.js. There a shader draws all that lies under it, once, the way it is seen through
 // the lens: the page, the bar with its edge, and the labels, which are a picture here, see stamp.js.
 //
@@ -89,16 +91,24 @@ const rad = Math.PI / 180;
  *   ink: { x, y, w, h, canvas }, tabs: [{ x, y, w, h }], big, fine, ring }. Everything in px of the canvas.
  */
 export function drawEye(sheet, eye, g, values) {
-  const { gl } = sheet, { sight: s } = g, l = s.light, x = (g.w / 2) * g.sx + 1, y = (g.h / 2) * g.sy + 1, tabs = s.tabs.slice(0, ITEMS), list = new Float32Array(ITEMS * 4);
-  tabs.forEach((t, i) => list.set([t.x, t.y, t.w / 2, t.h / 2], i * 4));
+  const { gl } = sheet, { sight: s } = g, l = s.light, x = (g.w / 2) * g.sx + 1, y = (g.h / 2) * g.sy + 1, count = Math.min(s.tabs.length, ITEMS);
+  const list = eye.tabs ||= new Float32Array(ITEMS * 4);
+  let changed = false;
+  for (let i = 0; i < count; i++) {
+    const t = s.tabs[i], j = i * 4;
+    const x = Math.fround(t.x), y = Math.fround(t.y), w = Math.fround(t.w / 2), h = Math.fround(t.h / 2);
+    if (list[j] === x && list[j+1] === y && list[j+2] === w && list[j+3] === h) continue;
+    list[j] = x; list[j+1] = y; list[j+2] = w; list[j+3] = h; changed = true;
+  }
   stamped(sheet, s.ink);
   gl.useProgram(eye.p); sheet.set(eye, values); sheet.glass(eye, 'g', g); sheet.glass(eye, 'b', s.bar);
   sheet.set(eye, {
     box: [g.x - x, g.y - y, g.x + x, g.y + y], look: [s.blur, s.saturate, s.bright, g.seen], even: s.contrast, tint: s.tint, pill: s.pill,
     lit: [Math.min(1, l.shine), Math.min(1, l.glow), l.rim, l.shade], lamp: [l.back, l.side, -Math.sin(l.light * rad), Math.cos(l.light * rad)],
-    ink: [s.ink.x, s.ink.y, s.ink.w, s.ink.h], big: [s.big, s.ink.canvas ? tabs.length : 0, s.fine, s.ring],
+    ink: [s.ink.x, s.ink.y, s.ink.w, s.ink.h], big: [s.big, s.ink.canvas ? count : 0, s.fine, s.ring],
   });
-  gl.uniform4fv(eye.at['tab[0]'], list);
+  // big.y bounds the loop. Slots beyond count are never sampled.
+  if (changed) gl.uniform4fv(eye.at['tab[0]'], list);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
@@ -114,6 +124,12 @@ export function stamped(sheet, { canvas }) {
   gl.activeTexture(gl.TEXTURE0 + L.unit); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
+}
+
+/** An idle sheet must not retain the previous bar's canvas or mip chain. */
+export function unstamp(sheet) {
+  const { L } = sheet.tex;
+  if (L?.holds) { L.holds = null; sheet.blank(L); }
 }
 
 /* ---- a bar with no picture behind it ---- */
@@ -159,7 +175,7 @@ export class Eyepiece {
   }
   hide() { if (this.sheet) this.sheet.el.style.display = 'none'; }
   /** Another one may have the canvas. */
-  rest() { cancelAnimationFrame(this.later); this.later = 0; const s = this.sheet; this.sheet = this.at = null; if (!s) return; s.user = null; s.el.remove(); idle.push(s); }
+  rest() { cancelAnimationFrame(this.later); this.later = 0; const s = this.sheet; this.sheet = this.at = null; if (!s) return; s.user = null; s.el.remove(); unstamp(s); idle.push(s); }
 }
 
 /** One lies ready before anybody takes hold of a loupe. */
