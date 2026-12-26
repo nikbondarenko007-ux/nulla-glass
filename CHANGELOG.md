@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Donate preview only. Prepare centered Android button presses at rest and
+  keep browser playback on touch drift with unchanged spring targets.
+  Add a local Chrome touch and raster diagnostic.
+
 - Local-only Donate development preview. Rebuild the browser library from
   source and reload demo clients on successful changes. Retain nd2 behavior
   without replacing the storefront's vendored release.
