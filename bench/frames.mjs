@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 export async function capture(page, dir, version) {
   const results = [];
+  await page.evaluate(() => lab.counter?.reset());
   const take = async ms => {
     await page.clock.runFor(ms);
     // Let the compositor present while the simulation clock stays frozen.
@@ -36,6 +37,11 @@ export async function capture(page, dir, version) {
   for (const dt of [32,64,128,240]) await take(dt);
   await page.evaluate(() => { lab.menu.close(); lab.get('slider').querySelector('input').value = 80; });
   for (const dt of [32,64,128,480]) await take(dt);
+  const calls = await page.evaluate(() => lab.counter?.read());
+  if (calls) {
+    writeFileSync(dir + '/' + version + '-calls.json', JSON.stringify(calls));
+    console.log(version,'draws',calls.draw,'uniforms',calls.uniform,'eye',calls.eyeDraw,calls.eyeUniform,'tabs',calls.tabData);
+  }
   writeFileSync(dir + '/' + version + '.json', JSON.stringify(results));
   console.log(version, results.length, 'samples, distinct images', new Set(results.map(x=>x.hash)).size);
   assert.ok(new Set(results.map(x => x.hash)).size > 10);

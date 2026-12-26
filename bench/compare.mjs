@@ -50,11 +50,31 @@ async function test(version, round) {
     await context.close();
     return result;
   }
+  if (mode === 'warm') {
+    await page.evaluate(() => lab.cycle());
+    await page.waitForTimeout(1600);
+  }
+  const events = [];
+  if (session && mode === 'trace') {
+    session.on('Tracing.dataCollected', ({value}) => {
+      for (const e of value) if (e.ph === 'X' && ['Paint','Layout','CompositeLayers','Layerize','UpdateLayoutTree','RasterTask'].includes(e.name)) events.push(e);
+    });
+    await session.send('Tracing.start', {categories:'devtools.timeline,disabled-by-default-devtools.timeline'});
+  }
   const before = session && await metrics(session);
   const result = await page.evaluate(() => lab.run());
   if (session) {
     const after = await metrics(session);
     result.cpu = Object.fromEntries(Object.keys(after).map(k => [k,after[k]-before[k]]));
+  }
+  if (session && mode === 'trace') {
+    const done = new Promise(resolve => session.once('Tracing.tracingComplete',resolve));
+    await session.send('Tracing.end'); await done;
+    result.trace = {};
+    for (const e of events) {
+      const bucket = result.trace[e.name] ||= { count:0, ms:0 };
+      bucket.count++; bucket.ms += e.dur / 1000;
+    }
   }
   result.after = await page.evaluate(() => lab.dispose());
   result.browser = browser.version();
@@ -65,6 +85,10 @@ async function test(version, round) {
     long:a.longTasks, cpu:cpu?.TaskDuration, layouts:cpu?.LayoutCount, idle:i.calls?.draw,
     ...a.calls, eyeGpuMs:a.calls?.eyeGpuMs?.length, after:after.calls?.raf, failures:after.failures, errors},
     (k,v) => typeof v === 'number' ? +v.toFixed(3) : v));
+  if (version === 'fork') {
+    assert.deepEqual(after.failures, []);
+    if (after.calls) assert.equal(after.calls.raf, 0);
+  }
   assert.equal(after.alive, 0); assert.deepEqual(errors, []);
   await context.close();
 }

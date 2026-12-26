@@ -38,6 +38,9 @@ node bench/compare.mjs android-ua 'hz=120' profile 3
 node bench/compare.mjs android-ua 'hz=120&probe' diagnostic
 node bench/compare.mjs android-ua 'hz=120&film&loops=100' endurance
 node bench/compare.mjs android-ua 'hz=120' frames
+node bench/compare.mjs android-ua 'hz=120&probe' frames
+node bench/compare.mjs android-ua 'hz=120' trace
+node bench/compare.mjs android-ua 'hz=120&loops=10' warm
 node bench/compare.mjs chrome 'hz=120' frames
 node bench/compare.mjs webkit 'hz=60' profile
 ```
@@ -48,6 +51,11 @@ _lab, включая сбои удаления и активность посл�
 геометрию при одинаковом виртуальном времени, без измерения производительности.
 Снимки охватывают перетаскивание, отпускание, переключение, меню и слайдер.
 Прогон профиля дополнительно включает повторные нажатия, scrubber, текст и скролл.
+Режим warm выполняет дополнительный цикл перед замером, trace агрегирует
+доступные события CDP. Не сравнивайте первый холодный запуск с прогретым.
+В frames проверка останавливается при любом несовпадении координат, разнице
+больше 1/255 по каналу или более 78 отличающихся пикселях на снимке 780×1000.
+Это допуск для шума композитора. Точные отклонения остаются в diff.json.
 
 ## Физические устройства
 
@@ -69,3 +77,7 @@ _lab, включая сбои удаления и активность посл�
 4. Проверьте покадрово блики, цветные края, преломление сетки, геометрию и
    время успокоения. Сохраните локально только измерения без содержимого
    аккаунта. Удалите проброс командой adb reverse --remove tcp:4174.
+
+Документация по [пробросу порта](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server),
+[отладке WebView](https://developer.chrome.com/docs/devtools/remote-debugging/webviews)
+и [FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline).
