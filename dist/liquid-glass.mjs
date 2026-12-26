@@ -5575,6 +5575,7 @@ var Control = class {
    */
   look() {
     const source = sourceOf(this.el, this.o.source), p = source && paneUnder(this.el), { rainbow, blur } = this.drop.o, alone = (!source || !!p) && !rainbow && !blur && this.groove.able;
+    this.drop.room.el.style.overflow = source && !rainbow && !blur ? "hidden" : "";
     if (!alone) this.groove.rest();
     this.drop.lend(alone);
     if (!alone) this.soak(source, p);

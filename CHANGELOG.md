@@ -2,6 +2,9 @@
 
 ## Nulla Glass · Unreleased
 
+- Bound mirrored slider and switch input to the existing padded track in
+  copy mode. Add isolated first-touch traces and frame comparisons for knobs.
+
 - Forked from Liquid Glass 1.4.1. The public imports, attributes, optical
   formulas, shaders, spring parameters and frame rate policy are unchanged.
 - Reuse unchanged WebGL uniform values per linked program and the loupe's tab
