@@ -1,7 +1,7 @@
 {
   "name": "@millkivey/liquid-glass",
   "version": "1.4.1",
-  "description": "Liquid glass for websites: real refraction, a drop that moves like water, glass letters. One attribute, no dependencies.",
+  "description": "Nulla Glass • independent development fork of Liquid Glass 1.4.1",
   "type": "module",
   "main": "dist/liquid-glass.mjs",
   "module": "dist/liquid-glass.mjs",
@@ -9,24 +9,57 @@
   "jsdelivr": "dist/liquid-glass.min.js",
   "types": "dist/liquid-glass.d.ts",
   "exports": {
-    ".": { "types": "./dist/liquid-glass.d.ts", "default": "./dist/liquid-glass.mjs" },
+    ".": {
+      "types": "./dist/liquid-glass.d.ts",
+      "default": "./dist/liquid-glass.mjs"
+    },
     "./script": "./dist/liquid-glass.min.js",
     "./optics": "./src/optics.js",
     "./water": "./src/water.js",
     "./package.json": "./package.json"
   },
-  "files": ["dist", "src", "NOTICE", "licenses"],
-  "sideEffects": ["dist/liquid-glass.min.js"],
+  "files": [
+    "dist",
+    "src",
+    "NOTICE",
+    "licenses"
+  ],
+  "sideEffects": [
+    "dist/liquid-glass.min.js"
+  ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node scripts/check.mjs",
+    "prepack": "npm run check",
+    "bench": "node bench/server.mjs"
   },
-  "keywords": ["liquid-glass", "glass", "glassmorphism", "refraction", "backdrop-filter", "svg-filter", "displacement-map", "css", "ui", "tabs", "menu", "switch", "slider"],
+  "keywords": [
+    "liquid-glass",
+    "glass",
+    "glassmorphism",
+    "refraction",
+    "backdrop-filter",
+    "svg-filter",
+    "displacement-map",
+    "css",
+    "ui",
+    "tabs",
+    "menu",
+    "switch",
+    "slider"
+  ],
   "author": "millkivey (https://github.com/millkivey)",
   "license": "MIT AND Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/millkivey/liquid-glass.git" },
-  "homepage": "https://duskyr.com/glass/",
-  "bugs": "https://github.com/millkivey/liquid-glass/issues",
-  "devDependencies": { "esbuild": "^0.27.0" }
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nikbondarenko007-ux/nulla-glass.git"
+  },
+  "homepage": "https://github.com/nikbondarenko007-ux/nulla-glass",
+  "bugs": "https://github.com/nikbondarenko007-ux/nulla-glass/issues",
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  },
+  "private": true
 }
