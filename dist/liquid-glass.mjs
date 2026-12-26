@@ -1244,14 +1244,14 @@ function shoot(video, pen2, x, y, w, h) {
 
 // src/moves.js
 var lookers = /* @__PURE__ */ new Set();
-var queued = false;
-var wired = false;
+var queued = null;
+var unwire;
 var until = 0;
 var rounds = 0;
 var LONG = 900;
 var AFTER = 250;
 function look() {
-  queued = false;
+  queued = null;
   let moved2 = false;
   lookers.forEach((fn) => {
     if (fn()) moved2 = true;
@@ -1260,10 +1260,7 @@ function look() {
   if (performance.now() < until) lookSoon();
 }
 function lookSoon() {
-  if (!queued) {
-    queued = true;
-    requestAnimationFrame(look);
-  }
+  if (lookers.size && queued === null) queued = requestAnimationFrame(look);
 }
 var stay = (ms) => {
   until = Math.max(until, performance.now() + ms);
@@ -1281,25 +1278,43 @@ function patrol() {
 }
 function onMove(fn) {
   lookers.add(fn);
-  wire();
-  return () => lookers.delete(fn);
+  if (!unwire) {
+    unwire = wire();
+    patrol();
+  }
+  return () => {
+    if (!lookers.delete(fn) || lookers.size) return;
+    unwire();
+    unwire = null;
+    clearTimeout(rounds);
+    if (queued !== null) cancelAnimationFrame(queued);
+    queued = null;
+    until = 0;
+  };
 }
 function wire() {
-  if (wired) return;
-  wired = true;
-  addEventListener("scroll", lookSoon, { capture: true, passive: true });
-  addEventListener("resize", lookSoon, { passive: true });
-  addEventListener("pointermove", (e) => {
+  const off = [];
+  const listen = (type, fn, options) => {
+    addEventListener(type, fn, options);
+    off.push(() => removeEventListener(type, fn, options));
+  };
+  listen("scroll", lookSoon, { capture: true, passive: true });
+  listen("resize", lookSoon, { passive: true });
+  listen("pointermove", (e) => {
     if (e.buttons) lookSoon();
   }, { capture: true, passive: true });
-  for (const n2 of ["transitionrun", "transitionstart", "animationstart"]) addEventListener(n2, lookOn, { capture: true, passive: true });
-  for (const n2 of ["click", "keydown"]) addEventListener(n2, lookSoon, { capture: true, passive: true });
+  for (const n2 of ["transitionrun", "transitionstart", "animationstart"]) listen(n2, lookOn, { capture: true, passive: true });
+  for (const n2 of ["click", "keydown"]) listen(n2, lookSoon, { capture: true, passive: true });
   document.addEventListener("visibilitychange", patrol);
-  patrol();
+  return () => {
+    document.removeEventListener("visibilitychange", patrol);
+    off.forEach((remove) => remove());
+  };
 }
 
 // src/mirror.js
 var live = /* @__PURE__ */ new Set();
+var stopLooking;
 var afloat = /* @__PURE__ */ new Set();
 function syncAll() {
   let moved2 = false;
@@ -1350,7 +1365,7 @@ var Mirror = class {
     this.more = more;
     this.over = /* @__PURE__ */ new Map();
     this.zoom = 1;
-    onMove(syncAll);
+    stopLooking ||= onMove(syncAll);
     this.size = new ResizeObserver(() => this.sync());
     this.nest = new MutationObserver(() => {
       const s = find == null ? void 0 : find();
@@ -1482,6 +1497,10 @@ var Mirror = class {
     clearTimeout(this.later);
     this.leave();
     this.el.remove();
+    if (!live.size) {
+      stopLooking == null ? void 0 : stopLooking();
+      stopLooking = null;
+    }
   }
 };
 
@@ -2331,6 +2350,7 @@ function warm() {
     return warming = false;
   });
 }
+var stopLooking2;
 var lookAll = () => {
   let moved2 = false;
   for (const b of all) if (b.look()) moved2 = true;
@@ -2374,7 +2394,7 @@ var Bed = class {
   open() {
     const { source: s } = this;
     all.add(this);
-    onMove(lookAll);
+    stopLooking2 ||= onMove(lookAll);
     clearTimeout(this.spare);
     this.off = [];
     const on = (o, ...a) => {
@@ -2415,6 +2435,14 @@ var Bed = class {
     all.delete(this);
     beds.delete(this.source);
     this.going.clear();
+    cancelAnimationFrame(this.wait);
+    this.wait = 0;
+    clearTimeout(this.retry);
+    clearTimeout(this.spare);
+    if (!all.size) {
+      stopLooking2 == null ? void 0 : stopLooking2();
+      stopLooking2 = null;
+    }
   }
   /** No graphics card, none to spare, or a picture from another site, which no shader may look at. Then the glass has to do with a copy. */
   fail() {
@@ -2449,7 +2477,7 @@ var Bed = class {
       this.asked = false;
       this.drawn = true;
       this.soon();
-    } else setTimeout(() => this.foresee(n2 + 1), 50);
+    } else this.retry = setTimeout(() => this.foresee(n2 + 1), 50);
   }
   /** Somebody has moved or changed. Everything that happens now is drawn together, and still in this frame. */
   soon() {
@@ -3329,9 +3357,9 @@ var Pane = class {
     var _a, _b;
     const [x, y, sx, sy] = this.push || [0, 0, 1, 1], k = this.larger ?? 1;
     if (!this.push && k === 1) {
-      (_a = this.hand) == null ? void 0 : _a.end();
-      this.hand = null;
-    } else (this.hand ||= nudge(this.el)).put(x, y, sx * k, sy * k);
+      (_a = this.poseHandle) == null ? void 0 : _a.end();
+      this.poseHandle = null;
+    } else (this.poseHandle ||= nudge(this.el)).put(x, y, sx * k, sy * k);
     if (this.bed) this.bed.soon();
     else if (this.way === "copy") (_b = this.mirror) == null ? void 0 : _b.sync();
   }
@@ -3339,7 +3367,7 @@ var Pane = class {
     var _a, _b, _c, _d, _e;
     this.dead = true;
     (_a = this.come) == null ? void 0 : _a.destroy();
-    (_b = this.hand) == null ? void 0 : _b.end();
+    (_b = this.poseHandle) == null ? void 0 : _b.end();
     this.size.disconnect();
     this.keep.disconnect();
     this.offTheme();
@@ -4768,13 +4796,13 @@ var master = null;
 var tub = null;
 var voices = 0;
 var rest = 0;
-var wired2 = false;
+var wired = false;
 var early = [];
 Object.defineProperty(config, "sound", { enumerable: true, get: () => level, set(v) {
   level = Math.max(0, Math.min(1, +v || 0));
   master == null ? void 0 : master.gain.setTargetAtTime(level * TOP, deck.currentTime, 0.03);
-  if (!level || wired2 || typeof window === "undefined") return;
-  wired2 = true;
+  if (!level || wired || typeof window === "undefined") return;
+  wired = true;
   for (const n2 of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(n2, wake, { capture: true, passive: true });
   if (config.engine === "live") atRest(() => {
     if (level) open2(true);
