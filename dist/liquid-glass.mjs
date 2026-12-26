@@ -1536,7 +1536,7 @@ var Shader = class {
     });
     gl.linkProgram(p);
     for (const n2 of textures) if (!this.tex[n2]) this.blank(this.tex[n2] = { unit: this.units++ });
-    const it = { p, textures, at: {}, ok: false };
+    const it = { p, textures, at: {}, saved: /* @__PURE__ */ Object.create(null), ok: false };
     if (!later2) this.all.push(it);
     return it;
   }
@@ -1640,13 +1640,29 @@ var Shader = class {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
-  set({ at }, values) {
+  // Uniforms survive useProgram. Each linked program (also after context
+  // restoration) owns its own snapshots. Callers may reuse and mutate arrays.
+  set({ at, saved }, values) {
     const { gl } = this;
     for (const n2 in values) {
-      const v = [].concat(values[n2]);
-      if (!at[n2]) continue;
-      if (v.length === 16) gl.uniformMatrix4fv(at[n2], false, v);
-      else gl[`uniform${v.length}fv`](at[n2], v);
+      const loc = at[n2];
+      if (!loc) continue;
+      const v = values[n2], last2 = saved[n2];
+      if (typeof v === "number") {
+        if (!Object.is(last2, v)) {
+          gl.uniform1f(loc, v);
+          saved[n2] = v;
+        }
+        continue;
+      }
+      let i = 0;
+      if (last2 && last2.length === v.length) {
+        while (i < v.length && Object.is(last2[i], v[i])) i++;
+        if (i === v.length) continue;
+      } else saved[n2] = new Array(v.length);
+      for (; i < v.length; i++) saved[n2][i] = v[i];
+      if (v.length === 16) gl.uniformMatrix4fv(loc, false, v);
+      else gl[`uniform${v.length}fv`](loc, v);
     }
   }
 };
@@ -1842,8 +1858,19 @@ void main(){
 var EYE_TEXTURES = ["A", "T", "L"];
 var rad = Math.PI / 180;
 function drawEye(sheet2, eye, g, values) {
-  const { gl } = sheet2, { sight: s } = g, l = s.light, x = g.w / 2 * g.sx + 1, y = g.h / 2 * g.sy + 1, tabs = s.tabs.slice(0, ITEMS), list = new Float32Array(ITEMS * 4);
-  tabs.forEach((t, i) => list.set([t.x, t.y, t.w / 2, t.h / 2], i * 4));
+  const { gl } = sheet2, { sight: s } = g, l = s.light, x = g.w / 2 * g.sx + 1, y = g.h / 2 * g.sy + 1, count2 = Math.min(s.tabs.length, ITEMS);
+  const list = eye.tabs ||= new Float32Array(ITEMS * 4);
+  let changed = false;
+  for (let i = 0; i < count2; i++) {
+    const t = s.tabs[i], j = i * 4;
+    const x2 = Math.fround(t.x), y2 = Math.fround(t.y), w = Math.fround(t.w / 2), h = Math.fround(t.h / 2);
+    if (list[j] === x2 && list[j + 1] === y2 && list[j + 2] === w && list[j + 3] === h) continue;
+    list[j] = x2;
+    list[j + 1] = y2;
+    list[j + 2] = w;
+    list[j + 3] = h;
+    changed = true;
+  }
   stamped(sheet2, s.ink);
   gl.useProgram(eye.p);
   sheet2.set(eye, values);
@@ -1858,9 +1885,9 @@ function drawEye(sheet2, eye, g, values) {
     lit: [Math.min(1, l.shine), Math.min(1, l.glow), l.rim, l.shade],
     lamp: [l.back, l.side, -Math.sin(l.light * rad), Math.cos(l.light * rad)],
     ink: [s.ink.x, s.ink.y, s.ink.w, s.ink.h],
-    big: [s.big, s.ink.canvas ? tabs.length : 0, s.fine, s.ring]
+    big: [s.big, s.ink.canvas ? count2 : 0, s.fine, s.ring]
   });
-  gl.uniform4fv(eye.at["tab[0]"], list);
+  if (changed) gl.uniform4fv(eye.at["tab[0]"], list);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1879,6 +1906,13 @@ function stamped(sheet2, { canvas: canvas2 }) {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.generateMipmap(gl.TEXTURE_2D);
+}
+function unstamp(sheet2) {
+  const { L } = sheet2.tex;
+  if (L == null ? void 0 : L.holds) {
+    L.holds = null;
+    sheet2.blank(L);
+  }
 }
 var MOST = 2;
 var PLAIN = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -1962,6 +1996,7 @@ var Eyepiece = class {
     if (!s) return;
     s.user = null;
     s.el.remove();
+    unstamp(s);
     idle.push(s);
   }
 };
@@ -2762,6 +2797,7 @@ var Bed = class {
     sheet2.el.remove();
     sheet2.el.bed = null;
     if (idle2.length < 2) {
+      unstamp(sheet2);
       sheet2.empty();
       idle2.push(sheet2);
     } else (_b = sheet2.gl.getExtension("WEBGL_lose_context")) == null ? void 0 : _b.loseContext();

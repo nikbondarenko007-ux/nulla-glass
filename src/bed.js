@@ -4,7 +4,7 @@
 // other way, a filter on a copy of the page (mirror.js), is worked out by the processor, pixel by pixel and again for
 // every frame: on a telephone a film under glass turns into a slide show.
 import { Shader, HEAD, LENS, QUAD, grid, px, smaller, unpack } from './shader.js';
-import { EYE, EYE_TEXTURES, drawEye, moved, stamped } from './eyepiece.js';
+import { EYE, EYE_TEXTURES, drawEye, moved, stamped, unstamp } from './eyepiece.js';
 import { PICTURES, fitted, follow, shownOf } from './film.js';
 import { dyeOf } from './dye.js';
 import { lookOn, onMove } from './moves.js';
@@ -404,6 +404,6 @@ export class Bed {
   give() {
     const { sheet } = this; this.sleep(); this.coming?.off(); this.sheet = this.have = this.was = this.coming = null; awake.delete(this); if (!sheet) return;
     sheet.el.remove(); sheet.el.bed = null;
-    if (idle.length < 2) { sheet.empty(); idle.push(sheet); } else sheet.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    if (idle.length < 2) { unstamp(sheet); sheet.empty(); idle.push(sheet); } else sheet.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

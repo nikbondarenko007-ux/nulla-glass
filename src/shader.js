@@ -53,7 +53,7 @@ export class Shader {
     [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].forEach((type, i) => { const s = gl.createShader(type); gl.shaderSource(s, text[i]); gl.compileShader(s); gl.attachShader(p, s); });
     gl.linkProgram(p);
     for (const n of textures) if (!this.tex[n]) this.blank(this.tex[n] = { unit: this.units++ });
-    const it = { p, textures, at: {}, ok: false }; if (!later) this.all.push(it); return it;
+    const it = { p, textures, at: {}, saved: Object.create(null), ok: false }; if (!later) this.all.push(it); return it;
   }
   /** Where a program is used for the first time, the page may stand still for a moment. So once it draws nothing at all, before it is needed. */
   dry(it) { const { gl } = this; it.dry = true; gl.useProgram(it.p); this.set(it, { view: [1, 1, 1, 0], box: [0, 0, 0, 0] }); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
@@ -119,9 +119,26 @@ export class Shader {
     }
     yield; on(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
   }
-  set({ at }, values) {
+  // Uniforms survive useProgram. Each linked program (also after context
+  // restoration) owns its own snapshots. Callers may reuse and mutate arrays.
+  set({ at, saved }, values) {
     const { gl } = this;
-    for (const n in values) { const v = [].concat(values[n]); if (!at[n]) continue; if (v.length === 16) gl.uniformMatrix4fv(at[n], false, v); else gl[`uniform${v.length}fv`](at[n], v); }
+    for (const n in values) {
+      const loc = at[n]; if (!loc) continue;
+      const v = values[n], last = saved[n];
+      if (typeof v === 'number') {
+        if (!Object.is(last, v)) { gl.uniform1f(loc, v); saved[n] = v; }
+        continue;
+      }
+      let i = 0;
+      if (last && last.length === v.length) {
+        while (i < v.length && Object.is(last[i], v[i])) i++;
+        if (i === v.length) continue;
+      } else saved[n] = new Array(v.length);
+      for (; i < v.length; i++) saved[n][i] = v[i];
+      if (v.length === 16) gl.uniformMatrix4fv(loc, false, v);
+      else gl[`uniform${v.length}fv`](loc, v);
+    }
   }
 }
 
