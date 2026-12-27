@@ -21,6 +21,7 @@ export async function tabAssets() {
           boxTurn(W,H,R,{bezel:14},2,4,true);
           boxLight(W,H,R,light,2.8125,true);
           new Print({W,H,R},1,true,false).destroy();
+          new Print({W,H,R},1,true,false,null,true).destroy();
         }
         return Object.fromEntries([...shelf].filter(([key])=>/^(light|turn|printMaps),/.test(key)));
       }`},bundle:true,write:false,format:'iife',globalName:'assets',
@@ -37,7 +38,7 @@ export async function tabAssets() {
     const page=await browser.newPage({userAgent:'Mozilla/5.0 (Linux; Android 16) Chrome/159.0 Mobile',deviceScaleFactor:2.8125});
     await page.addScriptTag({content:compiled.outputFiles[0].text});
     const result=await page.evaluate(()=>assets.generate());
-    if(Object.keys(result).length!==39) throw Error('Unexpected tab optics output');
+    if(Object.keys(result).length!==52) throw Error('Unexpected tab optics output');
     return result;
   } finally { await browser.close(); }
 }

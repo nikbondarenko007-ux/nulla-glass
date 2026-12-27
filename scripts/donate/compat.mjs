@@ -44,10 +44,23 @@ glass.rim = (button,width,height,radius) => {
     change('if (this.items[i] && this.marked()', 'if (!this.dead && this.on === i && this.items[i] && this.marked()');
   }
   if (name === 'drop.js') {
+    // Android test only. Preserve the exact spring box and original label
+    // scale. The copy and the underlying label use complementary clips.
+    source += "\nimport { tabOptics } from '../scripts/donate/tab-optics.js';";
+    change('paper(s) {', 'paper(s) { if (this.optics?.zoomOnly) return;');
+    change("this.way === 'none' || this.drawn ? null", "this.way === 'none' || this.drawn || this.optics?.flatPane ? null");
+    change('this.onframe?.(box, k, s.pad);', `if (this.optics?.zoomOnly && this.inked && this.inks.length) {
+      const rect = {...box,x:box.x+SPILL,y:box.y+SPILL};
+      this.inks[0].style.clipPath = 'path("' + boxPath(rect) + '")';
+    }
+    this.onframe?.(box, k, s.pad);`);
+    change('else setBackdrop(this.bent, filterCss(g,', "else if (!this.optics?.clearLens) setBackdrop(this.bent, filterCss(g,");
+    change('const pane = (this.mirror || this.deep) && this.pane,', "const pane = !this.optics?.flatPane && (this.mirror || this.deep) && this.pane,");
     source += "\nimport { repaintMode, isolateTint, releaseTint, boundMask, copyLens } from '../scripts/donate/repaint.js';";
     change('lens.set(map, W, H, { turn, pad, blur:', `if (!(this.repaint & 4) || copy || !copyLens(this.now?.lens,lens,map,turn,pad,W,H,Math.max(0.4,a.melt/dpr())))
           lens.set(map, W, H, { turn, pad, blur:`);
     change("this.edge = new Edge(this.veil);", `this.edge = new Edge(this.veil);
+    this.optics = pocket && this.way==='live' ? tabOptics(this.host,location.search) : null;
     this.repaint = pocket ? repaintMode(this.host) : 0;
     if (this.repaint & 1) this.aperture = isolateTint(pane);
     this.edge.quiet = !!(this.repaint & 4);`);
@@ -89,7 +102,7 @@ function matchingPull(drop,o) {
     change('null : new Lens(copy)', 'null : sharedTabs && !copy && this.host.classList.contains("nd-tabs") ? new LiveLens(this,Lens) : new Lens(copy)');
     change('s.W, s.H, rect, h);', 's.W, s.H, rect, h, s.lens instanceof LiveLens);');
     change('this.now = s; this.look = look;', 'this.now = s; this.look = look; s.lens?.select?.();');
-    change('this.night, !!this.room);', 'this.night, !!this.room, s.lens instanceof LiveLens ? this : null);');
+    change('this.night, !!this.room);', 'this.night, !!this.room, s.lens instanceof LiveLens ? this : null, this.optics?.single);');
     const pull = assets ? 'fixedTabs ? matchingPull(this,o) : pullOf(o)' : 'pullOf(o)';
     change('pull: pullOf(o), shaped', 'pull: '+pull+', zeroOutside: pocket, shaped');
     source += "\nimport { pocket } from './base.js'; import { piecesAtRest } from './rest.js';";
@@ -200,8 +213,9 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
       }
       source += "\nimport { printMaps } from '../scripts/donate/print-maps.js';";
       source += "\nimport { sharePrint } from '../scripts/donate/render.js';";
-      change('scale, night, asWindow)', 'scale, night, asWindow, owner)');
-      change('this.el = node(\'filter\'', `const maps = pocket && !this.window && split &&
+      change('scale, night, asWindow)', 'scale, night, asWindow, owner, single)');
+      change('this.window && safari() ? ONCE', 'single || (this.window && safari()) ? ONCE');
+      change('this.el = node(\'filter\'', `const maps = pocket && !this.window && (split || single) &&
       printMaps(size.W,size.H,Math.max(0,R-inset),o,readings.map(([at])=>at*ALONG*scale));
     if (maps && owner && sharePrint(owner,this,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3))) return;
     ${assets ? 'if (maps && fixedTabs && !owner && copyPrint(this,id,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3),shelf())) return;' : ''}

@@ -5,10 +5,25 @@ import { basename } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { adapt } from '../scripts/donate/compat.mjs';
+import { tabOptics } from '../scripts/donate/tab-optics.js';
 import { Edge } from '../src/edge.js';
 import { spanOf } from '../src/paint.js';
 import { placeTiles } from '../scripts/donate/tiles.js';
 import { boxPath } from '../src/drop.js';
+
+test('alternate optics are opt-in and scoped to the top-up tabs',()=>{
+  const top={matches:selector=>selector==='#topup .nd-tabs'};
+  for (const query of ['', '?ink=full', '?ink=other']) assert.equal(tabOptics(top,query),null);
+  for (const mode of ['zoom','zoom-clear','zoom-flat','mono','prism']) {
+    const query='?assets=1&ink='+mode;
+    assert.equal(tabOptics({matches:()=>false},query),null);
+    const optics=tabOptics(top,query);
+    assert.equal(!!optics.zoomOnly,mode.startsWith('zoom'));
+    assert.equal(!!optics.flatPane,['zoom-flat','mono','prism'].includes(mode));
+    assert.equal(!!optics.single,mode==='mono');
+    assert.equal(!!optics.clearLens,mode!=='zoom');
+  }
+});
 
 test('translated clip paths preserve every command and fractional coordinate',()=>{
   const src=adapt('drop.js',readFileSync('src/drop.js','utf8').replaceAll('\r\n','\n'));
@@ -58,6 +73,10 @@ test('Android batch preserves every raw light and displacement pixel',async()=>{
   for(const [w,h,r,dpr] of [[96,48,13.6,2.8125],[186,48,13.6,2.8125],[201,41,0,2],[86,43,21.5,3],[53,32,6,1.5]]){
     assert.deepEqual(phone.boxLight(w,h,r,o,dpr,true).url,ref.boxLight(w,h,r,o,dpr,true).url);
     const maps=phone.printMaps(w-.6,h-.6,r,o,offsets);
+    const [mono]=phone.printMaps(w-.6,h-.6,r,o,[0]);
+    const centre=ref.boxBend(w-.6,h-.6,r,o,1,2,true,0);
+    assert.equal(mono.scale,centre.scale);
+    assert.deepEqual(mono.parts[0].url,centre.parts[0].url);
     offsets.forEach((a,i)=>{
       const original=ref.boxBend(w-.6,h-.6,r,o,1,2,true,a);
       assert.equal(maps[i].scale,original.scale);

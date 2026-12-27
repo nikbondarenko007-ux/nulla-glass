@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Add opt-in Android top-up tab comparisons to the Donate preview.
+  Test a static pane with four, one or zero displacement samples for
+  labels. Keep the default optics and spring model intact.
+
 - Add independent Donate experiments for separating tint from its clip,
   bounding the SVG alpha mask and updating numeric tile lengths directly.
   Keep these off by default after testing on Galaxy A53.
