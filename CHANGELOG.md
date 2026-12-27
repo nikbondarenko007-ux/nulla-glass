@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Reuse centre rays for the two colour paths and retain one detached mask
+  between Android tab switches in the Donate preview. Report peak lens
+  update time in the optional on-device test.
+
 - Group matching Android SVG tile rows and columns in the Donate preview.
   Show the count of callback intervals above 18 ms in the phone diagnostic.
 

@@ -91,6 +91,22 @@ glass.rim = (button,width,height,radius) => {
       'this.gap.list,w,h,this.pad + rect.x,this.pad + rect.y,kx,ky';
     change(head, 'if (pocket) return placeTiles(' + call + ');\n    ' + head);
     change('el.setAttribute(k, a[k].toFixed(3))', 'svgWrite(el,k,a[k].toFixed(3))');
+    if (name === 'lens.js') {
+      // Park at most one detached mask per lens, only between live flights.
+      change('this.gap = null; this.size(w + pad', 'this.parked = null; this.gap = null; this.size(w + pad');
+      change('this.gap?.nodes.forEach((e) => e.remove());', `if (pocket && !rect && this.gap) this.parked = this.gap;
+      this.gap?.nodes.forEach((e) => e.remove());`);
+      change("const kids = document.createDocumentFragment(), list = pictures(map, 'hole', kids)",
+        `if (this.parked && this.parked.map === map) {
+        this.gap = this.parked;
+        this.el.append(...this.gap.nodes);
+      } else {
+      const kids = document.createDocumentFragment(), list = pictures(map, 'hole', kids)`);
+      change('this.el.append(kids); this.size(this.w, this.h);', `this.el.append(kids);
+      }
+      this.parked = null;
+      this.size(this.w, this.h);`);
+    }
     if (name === 'print.js') {
       change('this.el.setAttribute(k, a[k].toFixed(4))', 'svgWrite(this.el,k,a[k].toFixed(4))');
       change("el.setAttribute('scale', (scale * pull", "svgWrite(el,'scale', (scale * pull");
@@ -103,8 +119,24 @@ glass.rim = (button,width,height,radius) => {
       const capacity = Math.ceil(n / 64) * 64;
       this.points = new Float64Array(capacity * 2);
       this.depths = new Float64Array(capacity);
+      this.rays = new Float64Array(capacity * 3);
+      this.labels = new Array(capacity);
     }
-    const P = this.points, D = this.depths;`);
+    const P = this.points, D = this.depths, rays = this.rays, labels = this.labels;`);
+    // The colour paths share the centre ray. Save it before the inset
+    // stroke overwrites q, preserving the order of floating point operations.
+    change('out.d = d; return out;', 'out.d = d; out.pull = c; return out;');
+    change("edge += (i ? 'L' : 'M') + f(p.x) + ' ' + f(p.y);", `
+      rays[3*i] = q.x; rays[3*i+1] = q.y; rays[3*i+2] = p.pull;
+      labels[i] = f(p.x) + ' ' + f(p.y);
+      edge += (i ? 'L' : 'M') + labels[i];`);
+    change('const p = seen(i, 0, way * a * (1 - smooth((D[i] / z - NEAR) / (DEEP - NEAR)))), x = P[i * 2]',
+      `const aside = way * a * (1 - smooth((D[i] / z - NEAR) / (DEEP - NEAR)));
+        const nx = rays[3*i], ny = rays[3*i+1], c = rays[3*i+2];
+        out.x = X[i] + (nx * c + ny * aside) * sx;
+        out.y = Y[i] + (ny * c - nx * aside) * sy;
+        const p = out, x = P[i * 2]`);
+    change("const here = f(x) + ' ' + f(y), off", "const here = labels[i], off");
     change("this.hues.forEach((e, i) => e.setAttribute('d', paths[i]));",
       "this.hues.forEach((e, i) => { if (e.getAttribute('d') !== paths[i]) e.setAttribute('d', paths[i]); });");
   }

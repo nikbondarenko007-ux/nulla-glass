@@ -9,6 +9,36 @@ import { Edge } from '../src/edge.js';
 import { spanOf } from '../src/paint.js';
 import { placeTiles } from '../scripts/donate/tiles.js';
 
+test('Android lens reattaches only the matching mask and closes the hole at rest',()=>{
+  const src=adapt('lens.js',readFileSync('src/lens.js','utf8').replaceAll('\r\n','\n'));
+  const body=src.slice(src.indexOf('  hole('),src.indexOf('  /** Fits the maps'));
+  const document={createDocumentFragment:()=>({children:[]})};
+  const node=(tag,attrs,parent)=>{
+    const el={setAttribute(k,v){this[k]=v},remove(){this.connected=false}};
+    parent.children.push(el);return el;
+  };
+  const scope={document,pocket:true,node,placeTiles,
+    pictures:(map,name,frag)=>[[map,map.parts[0],node('feImage',{},frag)]]};
+  const lens=runInNewContext('({'+body+'})',scope);
+  Object.assign(lens,{pictures:[],pad:0,size(){},el:{append(...nodes){
+    for(const n of nodes[0].children||nodes)n.connected=true;
+  }}});
+  const map={parts:[{x:0,y:0}],m:2,c:8}, box={x:1,y:3,w:100,h:30};
+  const open=m=>lens.hole(m,100,30,box,.8);
+  open(map);
+  const first=lens.gap;
+  lens.hole(null,0,0,null,0);
+  assert.equal(lens.gap,null);
+  assert.ok(first.nodes.every(n=>!n.connected));
+  open(map);
+  assert.equal(lens.gap,first);
+  assert.ok(first.nodes.every(n=>n.connected));
+  lens.hole(null,0,0,null,0);
+  open({...map});
+  assert.notEqual(lens.gap,first);
+  assert.equal(lens.parked,null);
+});
+
 test('Android tiles retain original subpixel geometry across widths and colours',()=>{
   const list=[];
   let writes=0;
