@@ -28,6 +28,7 @@
     "dist/liquid-glass.min.js"
   ],
   "scripts": {
+    "donate": "node scripts/donate/server.mjs",
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test \"test/*.test.js\"",

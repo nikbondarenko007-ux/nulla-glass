@@ -1,3 +1,7 @@
+## Nulla Glass Donate nd3 preview
+
+- Add opt-in Donate preview tooling with Mono 23 fractional tab alignment. Requires a separate Donate storefront. No changes to the default library build.
+
 # Changes
 
 ## Nulla Glass · Unreleased
