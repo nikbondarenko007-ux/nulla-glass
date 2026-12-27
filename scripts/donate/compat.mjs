@@ -44,6 +44,28 @@ glass.rim = (button,width,height,radius) => {
     change('if (this.items[i] && this.marked()', 'if (!this.dead && this.on === i && this.items[i] && this.marked()');
   }
   if (name === 'drop.js') {
+    source += "\nimport { repaintMode, isolateTint, releaseTint, boundMask, copyLens } from '../scripts/donate/repaint.js';";
+    change('lens.set(map, W, H, { turn, pad, blur:', `if (!(this.repaint & 4) || copy || !copyLens(this.now?.lens,lens,map,turn,pad,W,H,Math.max(0.4,a.melt/dpr())))
+          lens.set(map, W, H, { turn, pad, blur:`);
+    change("this.edge = new Edge(this.veil);", `this.edge = new Edge(this.veil);
+    this.repaint = pocket ? repaintMode(this.host) : 0;
+    if (this.repaint & 1) this.aperture = isolateTint(pane);
+    this.edge.quiet = !!(this.repaint & 4);`);
+    change('this.wear(s);', `if (this.repaint & 4) {
+      if (s.print) s.print.direct=true;
+      if (this.pane?.lens) this.pane.lens.direct=true;
+    }
+    this.wear(s);`);
+    change('cut(tint, rect, 0, 0, w, H); cut(light, rect, -halo, -halo, w + halo * 2, H + halo * 2);',
+      `if ((this.repaint & 2) && rect && lens?.gap)
+      boundMask(lens.gap,rect,lens.pad,rect.w / s.W,rect.h / s.H);
+    const bleed = this.repaint & 2 ? 3 : 99;
+    cut(this.aperture || tint, rect, 0, 0, w, H, bleed);
+    cut(light, rect, -halo, -halo, w + halo * 2, H + halo * 2, bleed);`);
+    change('veil.style.opacity = pane.tint.style.opacity; this.edge.wash.style.opacity = (1 - (1 - o.veil) * h).toFixed(3);',
+      `const alpha = pane.tint.style.opacity, wash = (1 - (1 - o.veil) * h).toFixed(3);
+      if (!this.edge.quiet || this.veilAlpha !== alpha) veil.style.opacity = this.veilAlpha = alpha;
+      if (!this.edge.quiet || this.washAlpha !== wash) this.edge.wash.style.opacity = this.washAlpha = wash;`);
     if (assets) {
       source += "\nimport { fixedTabs } from './paint.js';";
       source += `
@@ -109,7 +131,9 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
       do { this.lensFor(...list.shift()); } while (list.length && performance.now()-start < 6);
       return list.length > 0;
     });`);
-    change('stop(this); clearTimeout(this.later);', 'stop(this); this.pendingShapes = null; clearTimeout(this.later);');
+    change('stop(this); clearTimeout(this.later);', `stop(this);
+    if (this.aperture) releaseTint(this.pane,this.aperture);
+    this.pendingShapes = null; clearTimeout(this.later);`);
   }
   if (name === 'spring.js') change("export const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;", "const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)'); export const calm = () => reduced && reduced.matches;");
   if (name === 'moves.js') change('function lookOn() {', "function lookOn(event) { if (/^(color|background-color|border-.*-color|box-shadow)$/.test(event?.propertyName)) return;");
@@ -148,7 +172,7 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
     const head = 'for (const [m, p, el] of this.' + (print ? 'pictures' : 'gap.list') + ') {';
     const call = print ? 'this.pictures,W,H,x0,y0,kx,ky' :
       'this.gap.list,w,h,this.pad + rect.x,this.pad + rect.y,kx,ky';
-    change(head, 'if (pocket) return placeTiles(' + call + ');\n    ' + head);
+    change(head, 'if (pocket) return placeTiles(' + call + ',this.direct);\n    ' + head);
     change('el.setAttribute(k, a[k].toFixed(3))', 'svgWrite(el,k,a[k].toFixed(3))');
     if (name === 'lens.js') {
       source += "\nimport { updateHole } from '../scripts/donate/render.js';";
@@ -189,6 +213,10 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
     }
   }
   if (name === 'edge.js') {
+    change("this.wash.style.background = tint.style.background; this.wash.style.setProperty('--lg-more', tint.style.getPropertyValue('--lg-more'));",
+      `const bg=tint.style.background, more=tint.style.getPropertyValue('--lg-more');
+    if (!this.quiet || this.washBg!==bg) this.wash.style.background=this.washBg=bg;
+    if (!this.quiet || this.washMore!==more) this.wash.style.setProperty('--lg-more',this.washMore=more);`);
     // Cache both densities of each corner, preserving all sample points.
     change('const bow = (cx, cy, a) => {', `const arcs = this.arcs ||= [];
     let corner = 0;

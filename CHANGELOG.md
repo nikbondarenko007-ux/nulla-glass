@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Add independent Donate experiments for separating tint from its clip,
+  bounding the SVG alpha mask and updating numeric tile lengths directly.
+  Keep these off by default after testing on Galaxy A53.
+
 - Add opt-in build-time optical maps for the Donate preview on Galaxy
   A53. Skip background size generation in this mode. Reuse matching
   refraction calculations and clone independent print filters.

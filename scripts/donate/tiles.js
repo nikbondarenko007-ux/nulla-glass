@@ -16,27 +16,32 @@ function groups(list, axis, size) {
   return [...spans.values()];
 }
 
-function position(groups, axis, extent, offset, scale) {
+function setLength(el,key,value,direct) {
+  if (direct && el[key]?.baseVal?.unitType===1) el[key].baseVal.value=Number(value);
+  else el.setAttribute(key,value);
+}
+
+function position(groups, axis, extent, offset, scale, direct) {
   for (const g of groups) {
     const origin = (offset + g.start * scale).toFixed(3);
     const size = (g.length * scale).toFixed(3);
     if (origin !== g.origin) {
-      for (const el of g.nodes) el.setAttribute(axis,origin);
+      for (const el of g.nodes) setLength(el,axis,origin,direct);
       g.origin = origin;
     }
     if (size !== g.size) {
-      for (const el of g.nodes) el.setAttribute(extent,size);
+      for (const el of g.nodes) setLength(el,extent,size,direct);
       g.size = size;
     }
   }
 }
 
-export function placeTiles(list,w,h,x,y,kx,ky) {
+export function placeTiles(list,w,h,x,y,kx,ky,direct=false) {
   let layout = layouts.get(list);
   if (!layout || layout.w !== w || layout.h !== h || layout.count !== list.length) {
     layout = {w,h,count:list.length,cols:groups(list,'x',w),rows:groups(list,'y',h)};
     layouts.set(list,layout);
   }
-  position(layout.cols,'x','width',x,kx);
-  position(layout.rows,'y','height',y,ky);
+  position(layout.cols,'x','width',x,kx,direct);
+  position(layout.rows,'y','height',y,ky,direct);
 }
