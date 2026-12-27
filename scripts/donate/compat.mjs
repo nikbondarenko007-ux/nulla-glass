@@ -1,6 +1,6 @@
 // Development-only port of Nulla Donate's 1.4.1-nd2 local changes (see its NOTICE).
 // Only touch known source anchors. A conflict must leave the last good build running.
-export function adapt(name, source, assets) {
+export function adapt(name, source, assets, storefront=false) {
   function change(from, to) {
     if (source.split(from).length !== 2) throw Error(name + ': review Donate integration at ' + from);
     source = source.replace(from, () => to);
@@ -19,6 +19,9 @@ glass.rim = (button,width,height,radius) => {
     change('m.removedNodes.forEach', "if (m.target.localName === 'lg-layer' || m.target.namespaceURI === 'http://www.w3.org/2000/svg') return; m.removedNodes.forEach");
   }
   if (name === 'tabs.js') {
+    source += "\nimport { tabLayout } from '../scripts/donate/tab-layout.js';";
+    change('const r = rectIn(el, i);', 'const r = layout ? layout.item(i) : rectIn(el, i);');
+    change('r.width / this.el.offsetWidth', 'r.width / (this.trackWidth || this.el.offsetWidth)');
     // The item radius already wins over the pane. Read the bar transform
     // before live() mutates the label tree, not during the first spring tick.
     change('const bar = this.bar?.box().r', `if (this.drop.optics?.flow & 1 && t.r) return Math.min(t.r,t.w/2,t.h/2);
@@ -34,9 +37,13 @@ glass.rim = (button,width,height,radius) => {
         }
       } else e.style.setProperty('--lg-big',zoom);
     }`);
-    source += "\nimport { pocket } from './base.js'; import { prepareReturn } from '../scripts/donate/launch.js';";
-    change('this.read(); this.go(this.marked(), true);', 'this.read(); this.go(this.marked(), true); if (pocket && !calm()) prepareReturn(this);');
+    if (!storefront) {
+      source += "\nimport { pocket } from './base.js'; import { prepareReturn } from '../scripts/donate/launch.js';";
+      change('this.read(); this.go(this.marked(), true);', 'this.read(); this.go(this.marked(), true); if (pocket && !calm()) prepareReturn(this);');
+    }
     change('read() {', `read() {
+      const layout = this.drop.optics?.flow === 23 && tabLayout(this.el);
+      this.trackWidth = layout?.width;
       this.layoutWidth = this.el.offsetWidth;
       this.drop.layoutBox = {clientWidth:this.el.clientWidth, clientHeight:this.el.clientHeight};`);
     change('el.offsetWidth * 0.026) * up.x) / el.offsetWidth', 'this.tabs.layoutWidth * 0.026) * up.x) / this.tabs.layoutWidth');
@@ -75,9 +82,11 @@ glass.rim = (button,width,height,radius) => {
     change('lens.set(map, W, H, { turn, pad, blur:', `if (!(this.repaint & 4) || copy || !copyLens(this.now?.lens,lens,map,turn,pad,W,H,Math.max(0.4,a.melt/dpr())))
           lens.set(map, W, H, { turn, pad, blur:`);
     change("this.edge = new Edge(this.veil);", `this.edge = new Edge(this.veil);
-    this.optics = pocket && this.way==='live' ? tabOptics(this.host,location.search) : null;
-    if (this.optics?.single) this.optics.flow=Number(new URLSearchParams(location.search).get('flow'));
-    this.repaint = pocket ? repaintMode(this.host) : 0;
+    this.optics = pocket && this.way==='live' ? ${storefront ?
+      "this.host.matches('#topup .nd-tabs') ? {single:true,clearLens:true,flatPane:true,flow:23} : null" :
+      "tabOptics(this.host,location.search)"} : null;
+    ${storefront ? '' : "if (this.optics?.single) this.optics.flow=Number(new URLSearchParams(location.search).get('flow'));"}
+    this.repaint = ${storefront ? '0' : 'pocket ? repaintMode(this.host) : 0'};
     if (this.repaint & 1) this.aperture = isolateTint(pane);
     this.edge.quiet = !!(this.repaint & 4);`);
     change('this.wear(s);', `if (this.repaint & 4) {
@@ -114,7 +123,7 @@ function matchingPull(drop,o) {
     }`);
     }
     source += "\nimport { LiveLens } from '../scripts/donate/render.js';";
-    source += "\nconst sharedTabs = pocket && new URLSearchParams(location.search).get('renderer') === 'shared';";
+    source += storefront ? "\nconst sharedTabs=false;" : "\nconst sharedTabs = pocket && new URLSearchParams(location.search).get('renderer') === 'shared';";
     change('null : new Lens(copy)', 'null : sharedTabs && !copy && this.host.classList.contains("nd-tabs") ? new LiveLens(this,Lens) : new Lens(copy)');
     change('s.W, s.H, rect, h);', 's.W, s.H, rect, h, s.lens instanceof LiveLens);');
     change('this.now = s; this.look = look;', 'this.now = s; this.look = look; s.lens?.select?.();');
@@ -135,7 +144,8 @@ export function boxPath(rect) {
   return path;
 }
 function originalOutline({ x, y, w, h, rx, ry }) {`);
-    change("drop.way !== 'live' || calm()", "drop.way !== 'live' || calm() || (pocket && (!ink || !drop.host.isConnected || !drop.pane?.b || new URLSearchParams(location.search).get('warm') !== '1'))");
+    change("drop.way !== 'live' || calm()", storefront ? "drop.way !== 'live' || calm() || pocket" :
+      "drop.way !== 'live' || calm() || (pocket && (!ink || !drop.host.isConnected || !drop.pane?.b || new URLSearchParams(location.search).get('warm') !== '1'))");
     change('const kind = [o.rainbow', "const kind = pocket ? 'android-tabs' : [o.rainbow");
     change('atRest(() => {', '(pocket ? requestAnimationFrame : atRest)(() => { if (pocket && !host.isConnected) { flown.delete(kind); return; }');
     change('d.aim(at, drop.radius ?? 20); d.lift(true);', `d.aim(at, drop.radius ?? 20);
@@ -176,7 +186,8 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
     };`);
   if (name === 'paint.js') {
     if (assets) {
-      source += "\nexport const fixedTabs = pocket && new URLSearchParams(location.search).get('assets')==='1' ? "+JSON.stringify(assets)+" : null;";
+      const enabled=storefront ? "pocket" : "pocket && new URLSearchParams(location.search).get('assets')==='1'";
+      source += "\nexport const fixedTabs = "+enabled+" ? "+JSON.stringify(assets)+" : null;";
       change('shelf.get(key) || make()', 'shelf.get(key) || fixedTabs?.[key] || make()');
     }
     // Expose the fork's existing math to the preview only.

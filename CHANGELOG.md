@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Align the Mono 23 label copy and resting pill with fractional tab
+  bounds. Generate matching maps for the local Donate nd3 build and
+  allow local verification of the installed browser file.
+
 - In the opt-in Mono Donate preview, reuse one label filter, avoid
   reading the pane radius for rounded tabs, and limit chat and finance
   style invalidation on home. No change to the packaged library.
