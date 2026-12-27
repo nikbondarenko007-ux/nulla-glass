@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Add opt-in build-time optical maps for the Donate preview on Galaxy
+  A53. Skip background size generation in this mode. Reuse matching
+  refraction calculations and clone independent print filters.
+
 - Add an experimental Android Donate renderer that shares live SVG filters
   across tab widths. Keep it opt-in pending cold-frame verification on Android.
 

@@ -6,6 +6,7 @@ import { basename, extname, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { adapt } from './compat.mjs';
+import { tabAssets } from './tab-assets.mjs';
 
 const root = realpathSync(process.argv[2] || process.env.NULLA_DONATE_DIR || resolve(process.env.USERPROFILE || '.', 'Documents/Codex/2026-12-17/new-chat-4/work/nulla'));
 const host = process.argv[3] || '127.0.0.1';
@@ -25,8 +26,12 @@ const ctx = await context({
   banner:{js:'/*! Nulla Glass development preview. Modified from Liquid Glass 1.4.1 with Donate nd2 adaptations.\n'+
     [read('LICENSE'),read('NOTICE'),read('licenses/Apache-2.0.txt'),notice].join('\n')+'\n*/'},
   plugins:[{name:'donate',setup(build) {
+    let assets;
+    if (process.env.NULLA_TAB_ASSETS==='1') build.onStart(async()=>{
+      assets=await tabAssets();
+    });
     build.onLoad({filter:/[\\/]src[\\/][^\\/]+\.js$/},({path})=>({
-      contents:adapt(basename(path),read(path)),loader:'js',watchFiles:[path]
+      contents:adapt(basename(path),read(path),assets),loader:'js',watchFiles:[path]
     }));
     build.onEnd(result=>{
       error = result.errors.length ? 'Nulla Glass: build failed. See the development server log.' : '';

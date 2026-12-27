@@ -1,6 +1,6 @@
 // Development-only port of Nulla Donate's 1.4.1-nd2 local changes (see its NOTICE).
 // Only touch known source anchors. A conflict must leave the last good build running.
-export function adapt(name, source) {
+export function adapt(name, source, assets) {
   function change(from, to) {
     if (source.split(from).length !== 2) throw Error(name + ': review Donate integration at ' + from);
     source = source.replace(from, () => to);
@@ -44,13 +44,32 @@ glass.rim = (button,width,height,radius) => {
     change('if (this.items[i] && this.marked()', 'if (!this.dead && this.on === i && this.items[i] && this.marked()');
   }
   if (name === 'drop.js') {
+    if (assets) {
+      source += "\nimport { fixedTabs } from './paint.js';";
+      source += `
+function matchingPull(drop,o) {
+  const last=drop.pullOptions;
+  if (!last || last.bezel!==o.bezel || last.depth!==o.depth || last.gap!==o.gap ||
+      last.ior!==o.ior || last.profile!==o.profile || last.most!==o.most) {
+    drop.pullOptions=o;
+    drop.rimPull=pullOf(o);
+  }
+  return drop.rimPull;
+}`;
+      change('warm(sizes) {', `warm(sizes) {
+    if (fixedTabs && this.host.classList.contains('nd-tabs')) {
+      this.widest = Math.max(...sizes.map(s=>s.w));
+      return;
+    }`);
+    }
     source += "\nimport { LiveLens } from '../scripts/donate/render.js';";
     source += "\nconst sharedTabs = pocket && new URLSearchParams(location.search).get('renderer') === 'shared';";
     change('null : new Lens(copy)', 'null : sharedTabs && !copy && this.host.classList.contains("nd-tabs") ? new LiveLens(this,Lens) : new Lens(copy)');
     change('s.W, s.H, rect, h);', 's.W, s.H, rect, h, s.lens instanceof LiveLens);');
     change('this.now = s; this.look = look;', 'this.now = s; this.look = look; s.lens?.select?.();');
     change('this.night, !!this.room);', 'this.night, !!this.room, s.lens instanceof LiveLens ? this : null);');
-    change('pull: pullOf(o), shaped', 'pull: pullOf(o), zeroOutside: pocket, shaped');
+    const pull = assets ? 'fixedTabs ? matchingPull(this,o) : pullOf(o)' : 'pullOf(o)';
+    change('pull: pullOf(o), shaped', 'pull: '+pull+', zeroOutside: pocket, shaped');
     source += "\nimport { pocket } from './base.js'; import { piecesAtRest } from './rest.js';";
     // The pane, veil and labels use the same relative path in different
     // coordinate systems. Only the absolute move needs formatting again.
@@ -103,6 +122,10 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
       requestAnimationFrame(() => { scheduled = false; previous = theme(); themed.forEach(f => f()); });
     };`);
   if (name === 'paint.js') {
+    if (assets) {
+      source += "\nexport const fixedTabs = pocket && new URLSearchParams(location.search).get('assets')==='1' ? "+JSON.stringify(assets)+" : null;";
+      change('shelf.get(key) || make()', 'shelf.get(key) || fixedTabs?.[key] || make()');
+    }
     // Expose the fork's existing math to the preview only.
     source += "\nexport { once, walkBox, grain, pen, fade, cutOf, ALL }; import { pocket } from './base.js';";
     change('x0, X, W], [y0, Y, H], fn) {','x0, X, W], [y0, Y, H], fn, pixels) {');
@@ -148,12 +171,16 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
       this.size(this.w, this.h);`);
     }
     if (name === 'print.js') {
+      if (assets) {
+        source += "\nimport { fixedTabs } from './paint.js'; import { copyPrint } from '../scripts/donate/copy-print.js';";
+      }
       source += "\nimport { printMaps } from '../scripts/donate/print-maps.js';";
       source += "\nimport { sharePrint } from '../scripts/donate/render.js';";
       change('scale, night, asWindow)', 'scale, night, asWindow, owner)');
       change('this.el = node(\'filter\'', `const maps = pocket && !this.window && split &&
       printMaps(size.W,size.H,Math.max(0,R-inset),o,readings.map(([at])=>at*ALONG*scale));
     if (maps && owner && sharePrint(owner,this,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3))) return;
+    ${assets ? 'if (maps && fixedTabs && !owner && copyPrint(this,id,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3),shelf())) return;' : ''}
     this.el = node('filter'`);
       change('draw(rect, host, pull) {', 'draw(rect, host, pull) { this.select?.();');
       change('const map = boxBend(size.W', 'const map = maps ? maps[i] : boxBend(size.W');
