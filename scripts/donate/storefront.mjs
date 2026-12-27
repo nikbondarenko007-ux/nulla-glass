@@ -16,7 +16,10 @@ const changes = `Nulla Glass · Nulla Donate nd3 (modified dist/liquid-glass.min
 * Remove the Android staging gestures. Preserve the original spring model.
 * Includes local changes to rendering, masks, gesture handling and cleanup
   in the Nulla Glass fork of Liquid Glass 1.4.1.`;
-const updated = notice.includes('Nulla Donate nd3') ? notice : notice.trimEnd()+'\n\n'+changes+'\n';
+const buttonNote = '* Android live glass buttons share the Mono 23 profile. Use fractional pane\n  dimensions and one displacement pass, keeping the original label and spring.';
+const nd3Notice = notice.includes('Nulla Donate nd3') ? notice : notice.trimEnd()+'\n\n'+changes+'\n';
+const updated = nd3Notice.includes('Android live glass buttons share the Mono 23 profile')
+  ? nd3Notice : nd3Notice.trimEnd()+'\n\n'+buttonNote+'\n';
 const assets = await tabAssets(true);
 const banner = '/*! Nulla Glass. Modified from Liquid Glass 1.4.1 for Nulla Donate.\n'+
   [read('LICENSE'),read('NOTICE'),read('licenses/Apache-2.0.txt'),updated].join('\n')+'\n*/';

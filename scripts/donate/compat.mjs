@@ -337,6 +337,27 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
     change("this.covers && (k === 1 || this.way === 'copy')", "this.covers && (k === 1 || (this.way === 'copy' && this.solid))");
   }
   if (name === 'button.js') {
+    if (storefront) {
+      // Match the shipped Android Mono 23 button profile. Keep the original
+      // spring/label motion and leave non-Android and non-live paths untouched.
+      change("import { make } from './base.js';", "import { make, pocket, radiusOf } from './base.js';");
+      change('export class Button extends Pane {', `const ndMono23 = {single:true, clearLens:true, flatPane:true, flow:23};
+export class Button extends Pane {
+  get monoProfile() { return pocket && this.way === 'live' ? ndMono23 : null; }
+  box() {
+    if (!this.monoProfile) return super.box();
+    const style = getComputedStyle(this.pane);
+    const w = parseFloat(style.width), h = parseFloat(style.height);
+    if (!(w > 0 && h > 0)) return super.box();
+    return {w,h,r:Math.min(Math.max(0,this.o.radius ?? radiusOf(this.el,w,h)),w/2,h/2)};
+  }
+  grind(lens) {
+    if (!this.monoProfile?.single) return super.grind(lens);
+    const [box,settings,dpr] = this.glass;
+    this.glass = [box,{...settings,rainbow:0},dpr];
+    try { super.grind(lens); } finally { this.glass = [box,settings,dpr]; }
+  }`);
+    }
     source += "\nimport { motion } from '../scripts/donate/motion.js'; Object.assign(Button.prototype,motion);";
     change('this.down = (e)', 'this.measureButton(); this.down = (e)');
     change('this.move(e); animate(this);', 'this.move(e);');
