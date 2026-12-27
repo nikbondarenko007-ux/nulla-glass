@@ -2,6 +2,9 @@
 
 ## Nulla Glass · Unreleased
 
+- Add a local A53 test for cold Mono gestures, Chrome presentation
+  intervals from FrameTimeline, and a separate fixed-step pixel check.
+
 - Add opt-in Android top-up tab comparisons to the Donate preview.
   Test a static pane with four, one or zero displacement samples for
   labels. Keep the default optics and spring model intact.

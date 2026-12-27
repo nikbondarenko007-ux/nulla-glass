@@ -127,3 +127,32 @@ Android live. Обычная страница остаётся на прежне
 
 В упрощённых вариантах меняется вид перехода. Не включать их
 в обычную витрину по результатам одного устройства.
+
+### Холодный тест Mono на A53
+
+На ПК запустите стенд с NULLA_TAB_ASSETS=1. Откройте в Chrome телефона
+только одну тестовую вкладку с параметрами в порядке
+`?demo=1&assets=1&ink=mono#home`. Нужны Node 22+, ADB с одним устройством
+и доступ к android.surfaceflinger.frametimeline. Из корня в PowerShell
+
+```powershell
+$env:CDP = (adb forward tcp:0 localabstract:chrome_devtools_remote).Trim()
+try {
+  node scripts/donate/android.mjs 0 23 23 0
+  node scripts/donate/android.mjs --frames 0 23
+} finally {
+  adb forward --remove "tcp:$env:CDP"
+}
+```
+
+Каждый вариант открывает страницу заново в том же процессе Chrome.
+Без warm, касаний и репетиций до теста. Четыре одиночных касания по
+900 мс, затем серия и перетаскивание по 1300 мс. JSON содержит интервалы
+в мс и длительности CDP, без сырых трасс. firstEventMs — округлённая
+duration события pointerdown из Event Timing. firstRAF считается от
+обработчика. display — окончания ActualDisplayFrame, связанные по токену
+с буферами ChromeChildSurface. Они включают и другие изменения витрины.
+missed60 оценивает потери относительно 16,67 мс. dropped считает только
+явно отброшенные SurfaceFrame. Визуальный тест запускается отдельно,
+с ручными шагами 1/60 с, сравнивает геометрию и SHA-256 PNG панели.
+Списки motion и pixels содержат номера несовпавших шагов.
