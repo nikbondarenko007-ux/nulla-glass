@@ -19,6 +19,21 @@ glass.rim = (button,width,height,radius) => {
     change('m.removedNodes.forEach', "if (m.target.localName === 'lg-layer' || m.target.namespaceURI === 'http://www.w3.org/2000/svg') return; m.removedNodes.forEach");
   }
   if (name === 'tabs.js') {
+    // The item radius already wins over the pane. Read the bar transform
+    // before live() mutates the label tree, not during the first spring tick.
+    change('const bar = this.bar?.box().r', `if (this.drop.optics?.flow & 1 && t.r) return Math.min(t.r,t.w/2,t.h/2);
+    const bar = this.bar?.box().r`);
+    change('this.live(); this.give?.to(true);', `if (this.drop.optics?.flow & 1 && this.give) this.give.hand ||= nudge(this.el);
+    this.live(); this.give?.to(true);`);
+    change("for (const e of this.drop.inks) e.style.setProperty('--lg-big', (1 + (this.drop.o.zoom - 1) * k).toFixed(3));", `const zoom=(1 + (this.drop.o.zoom - 1) * k).toFixed(3);
+    for (const e of this.drop.inks) {
+      if (this.drop.optics?.flow & 2) {
+        if (e._zoom!==zoom) {
+          e._zoom=zoom;
+          for (let c=e.firstElementChild;c;c=c.nextElementSibling) c.style.setProperty('scale',zoom,'important');
+        }
+      } else e.style.setProperty('--lg-big',zoom);
+    }`);
     source += "\nimport { pocket } from './base.js'; import { prepareReturn } from '../scripts/donate/launch.js';";
     change('this.read(); this.go(this.marked(), true);', 'this.read(); this.go(this.marked(), true); if (pocket && !calm()) prepareReturn(this);');
     change('read() {', `read() {
@@ -61,6 +76,7 @@ glass.rim = (button,width,height,radius) => {
           lens.set(map, W, H, { turn, pad, blur:`);
     change("this.edge = new Edge(this.veil);", `this.edge = new Edge(this.veil);
     this.optics = pocket && this.way==='live' ? tabOptics(this.host,location.search) : null;
+    if (this.optics?.single) this.optics.flow=Number(new URLSearchParams(location.search).get('flow'));
     this.repaint = pocket ? repaintMode(this.host) : 0;
     if (this.repaint & 1) this.aperture = isolateTint(pane);
     this.edge.quiet = !!(this.repaint & 4);`);
@@ -102,7 +118,7 @@ function matchingPull(drop,o) {
     change('null : new Lens(copy)', 'null : sharedTabs && !copy && this.host.classList.contains("nd-tabs") ? new LiveLens(this,Lens) : new Lens(copy)');
     change('s.W, s.H, rect, h);', 's.W, s.H, rect, h, s.lens instanceof LiveLens);');
     change('this.now = s; this.look = look;', 'this.now = s; this.look = look; s.lens?.select?.();');
-    change('this.night, !!this.room);', 'this.night, !!this.room, s.lens instanceof LiveLens ? this : null, this.optics?.single);');
+    change('this.night, !!this.room);', 'this.night, !!this.room, (this.optics?.flow & 4) || s.lens instanceof LiveLens ? this : null, this.optics?.single);');
     const pull = assets ? 'fixedTabs ? matchingPull(this,o) : pullOf(o)' : 'pullOf(o)';
     change('pull: pullOf(o), shaped', 'pull: '+pull+', zeroOutside: pocket, shaped');
     source += "\nimport { pocket } from './base.js'; import { piecesAtRest } from './rest.js';";

@@ -7,10 +7,11 @@ import { createHash } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { adapt } from './compat.mjs';
 import { tabAssets } from './tab-assets.mjs';
+import { routeStyles } from './route-styles.mjs';
 
 const root = realpathSync(process.argv[2] || process.env.NULLA_DONATE_DIR || resolve(process.env.USERPROFILE || '.', 'Documents/Codex/2026-12-17/new-chat-4/work/nulla'));
 const host = process.argv[3] || '127.0.0.1';
-const port = 4175;
+const port = Number(process.env.NULLA_DONATE_PORT || 4175);
 if (host !== '127.0.0.1' && (!/^192\.168\.\d+\.\d+$/.test(host) ||
   !Object.values(networkInterfaces()).flat().some(i => i.address === host))) throw Error('Specify a local Wi-Fi address');
 const read = f => readFileSync(f,'utf8').replaceAll('\r\n','\n');
@@ -64,7 +65,11 @@ const server = createServer((req,res)=>{
     const key = decodeURIComponent(url.pathname.slice(1));
     if (!key || key === 'index.html') {
       if (url.searchParams.get('demo') !== '1') return res.writeHead(302,{Location:'/?demo=1'}).end();
-      const html = read(resolve(root,'index.html'));
+      let html = read(resolve(root,'index.html'));
+      if (/Android/.test(req.headers['user-agent']) && url.searchParams.get('ink')==='mono' &&
+          (Number(url.searchParams.get('flow')) & 16)) {
+        html=html.replace(/href="(buyer\.css|assets\/redesign\/menu\/menu\.css)\?/g, 'href="$1?monoHome=1&');
+      }
       if (!originalScript.test(html)) return res.writeHead(503).end('Check Donate script path');
       return send('text/html; charset=utf-8',html
         .replace('<html ', '<html data-static-preview ')
@@ -94,6 +99,8 @@ const server = createServer((req,res)=>{
     if (!type) return deny();
     const path = realpathSync(resolve(root,key));
     if (!path.startsWith(root+sep) || !statSync(path).isFile()) return deny();
+    if (type===types['.css'] && url.searchParams.get('monoHome')==='1')
+      return send(type,routeStyles(key,read(path)));
     if (key === 'assets/redesign/glass.js') {
       // Keep the storefront's synthetic press out of cold preview runs.
       return send(type,read(path).replace(/^  preparePress\(\);$/m,

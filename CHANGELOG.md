@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- In the opt-in Mono Donate preview, reuse one label filter, avoid
+  reading the pane radius for rounded tabs, and limit chat and finance
+  style invalidation on home. No change to the packaged library.
+
 - Add a local A53 test for cold Mono gestures, Chrome presentation
   intervals from FrameTimeline, and a separate fixed-step pixel check.
 
