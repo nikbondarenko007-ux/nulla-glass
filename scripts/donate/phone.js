@@ -2,6 +2,7 @@
 (() => {
   let pending, restore;
   const runs = [];
+  const automatic=globalThis.location && new URLSearchParams(location.search).get('auto')==='1';
   const opts = {capture:true, passive:true};
   function start(e) {
     const item=e.target.closest?.('.nd-tabs.lg-tabs [data-lg-item]');
@@ -49,7 +50,7 @@
         const out=document.createElement('dialog');
         out.style.cssText='padding:18px;border:0;border-radius:18px;max-width:88vw;font:14px/1.6 system-ui;background:white;color:#172033';
         const title=document.createElement('strong');
-        title.textContent='Nulla Glass · интервалы кадров';
+        title.textContent=automatic?'Nulla Glass · автотест':'Nulla Glass · интервалы кадров';
         out.append(title);
         const hint=document.createElement('p');
         hint.textContent='До первого кадра / максимум · паузы свыше 18 мс / всего · пик JS линзы за 900 мс';
@@ -70,4 +71,40 @@
     requestAnimationFrame(frame);
   }
   addEventListener('pointerdown',start,opts);
+  if (automatic) {
+    // Only the demo's two top-up tabs. Stop immediately on manual input.
+    let stopped=false;
+    function cancel(e){if(e.isTrusted) stopped=true;}
+    addEventListener('pointerdown',cancel,opts);
+    addEventListener('keydown',cancel,opts);
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    async function replay(){
+      try {
+        const limit=performance.now()+15000;
+        while(document.getElementById('nd-launch') || !document.querySelector('#topup .nd-tabs.lg-tabs')) {
+          if(stopped || performance.now()>limit) return;
+          await wait(100);
+        }
+        await wait(500);
+        for(const index of [1,0,1,0]){
+          if(stopped || document.hidden || !location.hash.startsWith('#home')) return;
+          const items=document.querySelectorAll('#topup .nd-tabs.lg-tabs [data-lg-item]');
+          const item=items[index];
+          if(!item || !/^(Steam|Telegram Stars)$/.test(item.textContent.trim()) ||
+            !items[1-index]?.hasAttribute('data-lg-on')) return;
+          const box=item.getBoundingClientRect();
+          const pointer={pointerType:'touch',pointerId:71,bubbles:true,isPrimary:true,
+            clientX:box.x+box.width/2,clientY:box.y+box.height/2};
+          item.dispatchEvent(new PointerEvent('pointerdown',{...pointer,buttons:1}));
+          item.dispatchEvent(new PointerEvent('pointerup',pointer));
+          item.click();
+          await wait(1250);
+        }
+      } finally {
+        removeEventListener('pointerdown',cancel,true);
+        removeEventListener('keydown',cancel,true);
+      }
+    }
+    addEventListener('load',replay,{once:true});
+  }
 })();

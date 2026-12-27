@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Batch the four colour maps in one geometry pass and reuse identical
+  straight-edge light pixels in the local Android Donate preview. Add
+  opt-in automatic tab replay and a separate cold shape cost benchmark.
+
 - Reuse centre rays for the two colour paths and retain one detached mask
   between Android tab switches in the Donate preview. Report peak lens
   update time in the optional on-device test.

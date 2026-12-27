@@ -9,6 +9,50 @@ import { Edge } from '../src/edge.js';
 import { spanOf } from '../src/paint.js';
 import { placeTiles } from '../scripts/donate/tiles.js';
 
+test('Android batch preserves every raw light and displacement pixel',async()=>{
+  const result=await build({stdin:{contents:`
+    export {boxBend,boxLight} from './src/paint.js';
+    export {printMaps} from './scripts/donate/print-maps.js';`,resolveDir:process.cwd()},
+    bundle:true,write:false,format:'iife',globalName:'api',plugins:[{name:'paint',setup(b){
+      b.onLoad({filter:/[\\/]src[\\/]paint\.js$/},({path})=>({
+        contents:adapt('paint.js',readFileSync(path,'utf8').replaceAll('\r\n','\n'))
+      }));
+    }}]});
+  const document={createElement(){
+    let bytes;
+    const ctx={
+      createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
+      fillRect(){},
+      getImageData(x,y,w,h){
+        const img=this.createImageData(w,h);
+        for(let j=0;j<img.data.length;j+=4) img.data.set([128,128,0,255],j);
+        return img;
+      },
+      putImageData(img){bytes=Buffer.from(img.data)}
+    };
+    return {getContext:()=>ctx,toDataURL:()=>bytes};
+  }};
+  function load(android){
+    const scope={document,navigator:{userAgent:android?'Android Chrome/131':'Chrome/131'},CSS:{supports:()=>true}};
+    runInNewContext(result.outputFiles[0].text,scope);
+    return scope.api;
+  }
+  const ref=load(false),phone=load(true);
+  const offsets=[-.85,-.3,.3,.85].map(a=>a*1.4);
+  const o={bezel:10.5,depth:4,gap:23.5,ior:1.5,profile:'round',most:13,near:true,
+    scale:1,light:23,shine:.26,glow:.16,rim:1,shade:.27,back:.8,side:.2};
+  for(const [w,h,r,dpr] of [[96,48,13.6,2.8125],[186,48,13.6,2.8125],[201,41,0,2],[86,43,21.5,3],[53,32,6,1.5]]){
+    assert.deepEqual(phone.boxLight(w,h,r,o,dpr,true).url,ref.boxLight(w,h,r,o,dpr,true).url);
+    const maps=phone.printMaps(w-.6,h-.6,r,o,offsets);
+    offsets.forEach((a,i)=>{
+      const original=ref.boxBend(w-.6,h-.6,r,o,1,2,true,a);
+      assert.equal(maps[i].scale,original.scale);
+      assert.deepEqual(maps[i].parts[0].url,original.parts[0].url);
+    });
+  }
+  assert.equal(phone.printMaps(500,80,16,o,offsets),null);
+});
+
 test('Android lens reattaches only the matching mask and closes the hole at rest',()=>{
   const src=adapt('lens.js',readFileSync('src/lens.js','utf8').replaceAll('\r\n','\n'));
   const body=src.slice(src.indexOf('  hole('),src.indexOf('  /** Fits the maps'));

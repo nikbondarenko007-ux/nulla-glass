@@ -82,6 +82,22 @@ glass.rim = (button,width,height,radius) => {
       scheduled = true;
       requestAnimationFrame(() => { scheduled = false; previous = theme(); themed.forEach(f => f()); });
     };`);
+  if (name === 'paint.js') {
+    // Expose the fork's existing math to the preview only.
+    source += "\nexport { once, walkBox, grain, pen, fade, cutOf, ALL }; import { pocket } from './base.js';";
+    change('x0, X, W], [y0, Y, H], fn) {','x0, X, W], [y0, Y, H], fn, pixels) {');
+    change('fn(j * W + i, d, q);',`fn(j * W + i, d, q);
+      // The horizontal straight has identical depth and normal. Never
+      // duplicate a dithered map pixel or cross into the rounded corners.
+      if (pixels && !q.x && x > c + edge && x < w - c - edge) {
+        const end = Math.min(W, Math.floor((w - c - edge - x0) * W / X));
+        if (end > i + 1) {
+          pixels.fill(pixels[j * W + i], j * W + i + 1, j * W + end);
+          i = end - 1;
+        }
+      }`);
+    change('shadeAt(d, o)));', 'shadeAt(d, o)), pocket && whole ? new Uint32Array(img.data.buffer) : null);');
+  }
   if (name === 'print.js' || name === 'lens.js') {
     source += '\nfunction svgWrite(el,k,v) { if (el.getAttribute(k) !== v) el.setAttribute(k,v); }';
     source += "\nimport { placeTiles } from '../scripts/donate/tiles.js'; import { pocket } from './base.js';";
@@ -108,6 +124,11 @@ glass.rim = (button,width,height,radius) => {
       this.size(this.w, this.h);`);
     }
     if (name === 'print.js') {
+      source += "\nimport { printMaps } from '../scripts/donate/print-maps.js';";
+      change('this.bends = readings.map', `const maps = pocket && !this.window && split &&
+      printMaps(size.W,size.H,Math.max(0,R-inset),o,readings.map(([at])=>at*ALONG*scale));
+    this.bends = readings.map`);
+      change('const map = boxBend(size.W', 'const map = maps ? maps[i] : boxBend(size.W');
       change('this.el.setAttribute(k, a[k].toFixed(4))', 'svgWrite(this.el,k,a[k].toFixed(4))');
       change("el.setAttribute('scale', (scale * pull", "svgWrite(el,'scale', (scale * pull");
     }

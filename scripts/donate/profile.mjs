@@ -2,8 +2,9 @@ import { createRequire } from 'node:module';
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const browser = await pw.chromium.launch({channel:'chrome'});
 try {
-  const p = await browser.newPage({viewport:{width:384,height:751},deviceScaleFactor:2.8125,isMobile:true,hasTouch:true,
+  const context = await browser.newContext({viewport:{width:384,height:751},deviceScaleFactor:2.8125,isMobile:true,hasTouch:true,
     userAgent:'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'});
+  const p=await context.newPage();
   const c = await p.context().newCDPSession(p);
   const system=await browser.newBrowserCDPSession();
   console.log(browser.version(),(await system.send('SystemInfo.getInfo')).gpu.auxAttributes.glRenderer);
@@ -17,7 +18,8 @@ try {
         stages.push([performance.now()|0,n.style.width,n.style.height]);
     }).observe(document,{subtree:true,childList:true});
   });
-  await p.goto('http://' + (process.env.DONATE_HOST || '127.0.0.1') + ':4175/?demo=1#home');
+  const home='http://' + (process.env.DONATE_HOST || '127.0.0.1') + ':4175/?demo=1';
+  await p.goto(home+'#home');
   await p.waitForSelector('.nd-tabs.lg-tabs');
   await p.waitForTimeout(Number(process.argv[2] || 1500));
   console.log('warmup',await p.evaluate(()=>stages));
@@ -83,4 +85,36 @@ try {
   console.log('idle animations',await p.evaluate(()=>document.getAnimations().filter(a=>
     a.effect?.target?.closest?.('.lg-button,.lg-tabs') && a.playState==='running').length));
   console.log(Object.fromEntries(events.sort((a,b)=>a[1]-b[1]).filter(([k])=>/RasterDecoder|EventDispatch|Layout|Paint|FunctionCall|AnimationFrame|Compile/.test(k))));
+  if (process.argv.includes('--auto')) {
+    await p.goto(home+'&frames=1&auto=1#home');
+    const report=p.locator('dialog[open]').filter({hasText:'Nulla Glass · автотест'});
+    await report.waitFor({timeout:25000});
+    const rows=await report.locator('div').allInnerTexts();
+    if(rows.length!==4 || !rows.every((s,i)=>s.startsWith(i%2?'Stars → Steam':'Steam → Stars')))
+      throw Error('Unexpected phone replay: '+JSON.stringify(rows));
+    console.log(rows);
+    await report.getByRole('button',{name:'Закрыть'}).click();
+    await report.waitFor({state:'detached'});
+  }
+  if(process.argv.includes('--shape-cost')){
+    // Use a separate page for the synthetic cold shapes. Never mix them
+    // with the measured touch runs or the normal page's shape cache.
+    const sample=await p.context().newPage();
+    await sample.goto(home+'#home');
+    await sample.waitForSelector('.nd-tabs.lg-tabs');
+    await sample.waitForTimeout(1500);
+    const session=await sample.context().newCDPSession(sample);
+    await session.send('Emulation.setCPUThrottlingRate',{rate:4});
+    console.log('CPU 4x, nine widths per sample (ms)',await sample.evaluate(()=>{
+      const d=LiquidGlass.glass.get(document.querySelector('.nd-tabs.lg-tabs')).drop;
+      return [0,1,2,3].map(pass=>{
+        const start=performance.now();
+        d.forget();
+        for(let w=96;w<=176;w+=10)d.shape(w,50+pass*2,13.654+pass*.01);
+        return Math.round(performance.now()-start);
+      });
+    }));
+    await sample.close();
+    await p.bringToFront();
+  }
 } finally {await browser.close()}
