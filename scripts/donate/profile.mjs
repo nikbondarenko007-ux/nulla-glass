@@ -2,8 +2,9 @@ import { createRequire } from 'node:module';
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const browser = await pw.chromium.launch({channel:'chrome'});
 try {
-  const context = await browser.newContext({viewport:{width:384,height:751},deviceScaleFactor:2.8125,isMobile:true,hasTouch:true,
-    userAgent:'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'});
+  const mobile={viewport:{width:384,height:751},deviceScaleFactor:2.8125,isMobile:true,hasTouch:true,
+    userAgent:'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'};
+  const context = await browser.newContext(mobile);
   const p=await context.newPage();
   const c = await p.context().newCDPSession(p);
   const system=await browser.newBrowserCDPSession();
@@ -22,7 +23,9 @@ try {
   await p.goto(home+'#home');
   await p.waitForSelector('.nd-tabs.lg-tabs');
   await p.waitForTimeout(Number(process.argv[2] || 1500));
-  console.log('warmup',await p.evaluate(()=>stages));
+  const stages=await p.evaluate(()=>window.stages);
+  if(stages.length)throw Error('Unexpected staging surfaces: '+JSON.stringify(stages));
+  console.log('No staging surfaces');
   const button=p.locator('button.lg-button:visible').first();
   if(process.argv.includes('--button')){
     console.log(await button.evaluate(el=>{
@@ -86,15 +89,20 @@ try {
     a.effect?.target?.closest?.('.lg-button,.lg-tabs') && a.playState==='running').length));
   console.log(Object.fromEntries(events.sort((a,b)=>a[1]-b[1]).filter(([k])=>/RasterDecoder|EventDispatch|Layout|Paint|FunctionCall|AnimationFrame|Compile/.test(k))));
   if (process.argv.includes('--auto')) {
-    await p.goto(home+'&frames=1&auto=1#home');
-    const report=p.locator('dialog[open]').filter({hasText:'Nulla Glass · автотест'});
-    await report.waitFor({timeout:25000});
-    const rows=await report.locator('div').allInnerTexts();
-    if(rows.length!==4 || !rows.every((s,i)=>s.startsWith(i%2?'Stars → Steam':'Steam → Stars')))
-      throw Error('Unexpected phone replay: '+JSON.stringify(rows));
-    console.log(rows);
-    await report.getByRole('button',{name:'Закрыть'}).click();
-    await report.waitFor({state:'detached'});
+    // An incognito tab alone can reuse the first run's GPU process.
+    const fresh=await pw.chromium.launch({channel:'chrome'});
+    try {
+      const page=await fresh.newPage(mobile);
+      await page.goto(home+'&frames=1&auto=1#home');
+      const report=page.locator('dialog[open]').filter({hasText:'Nulla Glass · автотест'});
+      await report.waitFor({timeout:25000});
+      const rows=await report.locator('div').allInnerTexts();
+      if(rows.length!==4 || !rows.every((s,i)=>s.startsWith(i%2?'Stars → Steam':'Steam → Stars')))
+        throw Error('Unexpected phone replay: '+JSON.stringify(rows));
+      console.log('Independent replay',rows);
+      await report.getByRole('button',{name:'Закрыть'}).click();
+      await report.waitFor({state:'detached'});
+    } finally { await fresh.close(); }
   }
   if(process.argv.includes('--shape-cost')){
     // Use a separate page for the synthetic cold shapes. Never mix them

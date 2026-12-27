@@ -89,6 +89,11 @@ const server = createServer((req,res)=>{
     if (!type) return deny();
     const path = realpathSync(resolve(root,key));
     if (!path.startsWith(root+sep) || !statSync(path).isFile()) return deny();
+    if (key === 'assets/redesign/glass.js') {
+      // Keep the storefront's synthetic press out of cold preview runs.
+      return send(type,read(path).replace(/^  preparePress\(\);$/m,
+        "  if (new URLSearchParams(location.search).get('warm') === '1') preparePress();"));
+    }
     if (key === 'store-client.js') {
       // Only this isolated origin can see this in-memory demo response.
       return send(type,read(path).replace(/^const testPaymentsEnabled = .*;$/m,'const testPaymentsEnabled = true;'));

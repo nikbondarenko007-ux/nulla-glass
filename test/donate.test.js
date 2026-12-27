@@ -8,6 +8,20 @@ import { adapt } from '../scripts/donate/compat.mjs';
 import { Edge } from '../src/edge.js';
 import { spanOf } from '../src/paint.js';
 import { placeTiles } from '../scripts/donate/tiles.js';
+import { boxPath } from '../src/drop.js';
+
+test('translated clip paths preserve every command and fractional coordinate',()=>{
+  const src=adapt('drop.js',readFileSync('src/drop.js','utf8').replaceAll('\r\n','\n'));
+  const body=src.slice(src.indexOf('let lastOutline;'),src.indexOf('export function cut'));
+  const path=runInNewContext(body.replace('export function','function')+'\nboxPath',{pocket:true});
+  for(let i=0;i<160;i++){
+    const shape={w:100+i/11,h:41+i/9,rx:14.005+i/40,ry:15.2+i/31};
+    for(const shift of [0,60,-2.5,94.953125,259.046875]){
+      const rect={...shape,x:15.115-shift,y:-6.222+shift};
+      assert.equal(path(rect),boxPath(rect));
+    }
+  }
+});
 
 test('Android batch preserves every raw light and displacement pixel',async()=>{
   const result=await build({stdin:{contents:`
@@ -149,6 +163,23 @@ test('Donate reuses edge buffers with identical SVG paths across width changes',
     buffers.add(actual.points);
   }
   assert.ok(buffers.size<5);
+  let calls=0,originalCalls=0;
+  for(let i=0;i<240;i++){
+    const x=(i%80)*5-40, y=Math.sin(i/12)*30-12;
+    const shape={x,y,w:50+Math.abs(Math.sin(i/16))*150,h:32+i%31,rx:18,ry:15};
+    const draw=e=>{
+      const pull=d=>{
+        if(e===ref) originalCalls++; else calls++;
+        return d<0?0:Math.sin(d/8);
+      };
+      e.at=i%3*.75;
+      e.draw({b:{w:340+i%2,h:41,r:i%2?20:12}},shape,
+        {W:126,H:48,R:24,z:1,pull,zeroOutside:true},1+i%4/8,.92,i%8?1.1:0);
+      return [e.skin.style.clipPath,...[e.hair,e.thin,...e.strokes,...e.hues].map(l=>l.d)];
+    };
+    assert.deepEqual(draw(actual),draw(ref));
+  }
+  assert.ok(calls<originalCalls);
 });
 
 test('local phone profile reports only after four completed tab switches',()=>{
@@ -192,13 +223,18 @@ test('Android tab warmup stretches only the double and removes it after two fram
     destroy(){this.dead=true;}
   }
   const stage={style:{},setAttribute(){},remove(){this.removed=true}};
+  const location={search:'?demo=1'};
   const rehearse=runInNewContext(body.replace('export function','function')+'\nrehearse',{
+    location,URLSearchParams,
     pocket:true,calm:()=>false,document:{},make:()=>stage,requestAnimationFrame:f=>frames.push(f)
   });
   const drop={constructor:Double,o:{},way:'live',host:{isConnected:true,querySelectorAll:()=>[]},
     pane:{b:{r:16},constructor:class {destroy(){}}},w:{to:95},h:{to:32},m:{x:{to:50},y:{to:20}}};
   const before=JSON.stringify(drop);
   const ink={cloneNode:()=>({style:{}})};
+  rehearse(drop,ink);
+  assert.equal(frames.length,0);
+  location.search='?demo=1&warm=1';
   rehearse(drop,ink);rehearse(drop,ink);
   assert.equal(frames.length,1);
   frames.shift()();frames.shift()();frames.shift()();

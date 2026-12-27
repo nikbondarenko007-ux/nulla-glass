@@ -44,8 +44,22 @@ glass.rim = (button,width,height,radius) => {
     change('if (this.items[i] && this.marked()', 'if (!this.dead && this.on === i && this.items[i] && this.marked()');
   }
   if (name === 'drop.js') {
+    change('pull: pullOf(o), shaped', 'pull: pullOf(o), zeroOutside: pocket, shaped');
     source += "\nimport { pocket } from './base.js'; import { piecesAtRest } from './rest.js';";
-    change("drop.way !== 'live' || calm()", "drop.way !== 'live' || calm() || (pocket && (!ink || !drop.host.isConnected || !drop.pane?.b))");
+    // The pane, veil and labels use the same relative path in different
+    // coordinate systems. Only the absolute move needs formatting again.
+    change('export function boxPath({ x, y, w, h, rx, ry }) {', `let lastOutline;
+export function boxPath(rect) {
+  if (!pocket) return originalOutline(rect);
+  const { x, y, w, h, rx, ry } = rect, old = lastOutline;
+  if (old && w === old.w && h === old.h && rx === old.rx && ry === old.ry)
+    return 'M' + (x + rx).toFixed(2) + ' ' + y.toFixed(2) + old.relative;
+  const path = originalOutline(rect);
+  lastOutline = { w, h, rx, ry, relative:path.slice(path.indexOf('h')) };
+  return path;
+}
+function originalOutline({ x, y, w, h, rx, ry }) {`);
+    change("drop.way !== 'live' || calm()", "drop.way !== 'live' || calm() || (pocket && (!ink || !drop.host.isConnected || !drop.pane?.b || new URLSearchParams(location.search).get('warm') !== '1'))");
     change('const kind = [o.rainbow', "const kind = pocket ? 'android-tabs' : [o.rainbow");
     change('atRest(() => {', '(pocket ? requestAnimationFrame : atRest)(() => { if (pocket && !host.isConnected) { flown.delete(kind); return; }');
     change('d.aim(at, drop.radius ?? 20); d.lift(true);', `d.aim(at, drop.radius ?? 20);
@@ -134,6 +148,45 @@ glass.rim = (button,width,height,radius) => {
     }
   }
   if (name === 'edge.js') {
+    // Cache both densities of each corner, preserving all sample points.
+    change('const bow = (cx, cy, a) => {', `const arcs = this.arcs ||= [];
+    let corner = 0;
+    const bow = (cx, cy, a) => {`);
+    change('for (let i = 1; i < k; i++) { const q = a + (Math.PI / 2) * (i / k), c = Math.cos(q), s = Math.sin(q); put(cx + c * r, cy + s * r, -c, -s); }',
+      `const slot = 2 * corner++ + Number(near);
+      let arc = arcs[slot];
+      if (!arc || arc.cx !== cx || arc.cy !== cy || arc.r !== r || arc.k !== k) {
+        const points = [];
+        for (let i = 1; i < k; i++) {
+          const q = a + (Math.PI / 2) * (i / k), c = Math.cos(q), s = Math.sin(q);
+          points.push(cx + c * r, cy + s * r, -c, -s);
+        }
+        arc = arcs[slot] = {cx,cy,r,k,points};
+      }
+      const p = arc.points;
+      for (let i = 0; i < p.length; i += 4) put(p[i],p[i+1],p[i+2],p[i+3]);`);
+    // Beyond the outer bounds pullOf is zero, and neither chromatic
+    // path accepts depth below -2*STEP. Include the inset and a px margin.
+    change("let edge = '', thin = '';", `const inset = this.thin ? Math.abs(this.at) : 0;
+    const marginX = 1 + inset + 2 * STEP * sx, marginY = 1 + inset + 2 * STEP * sy;
+    this.fixed ||= [];
+    let edge = '', thin = '';`);
+    change('const p = seen(i, 0, 0);', `if (s.zeroOutside && (
+        X[i] < cx - marginX || X[i] > cx + drop.w + marginX ||
+        Y[i] < cy - marginY || Y[i] > cy + drop.h + marginY)) {
+        D[i] = -Infinity;
+        const last = this.fixed[i];
+        if (!last || last.x !== X[i] || last.y !== Y[i] || last.nx !== N[i] ||
+            last.ny !== M[i] || last.at !== this.at || last.thin !== !!this.thin) {
+          const text = f(X[i]) + ' ' + f(Y[i]);
+          const inner = this.thin ? f(X[i] + N[i] * this.at) + ' ' + f(Y[i] + M[i] * this.at) : '';
+          this.fixed[i] = {x:X[i],y:Y[i],nx:N[i],ny:M[i],at:this.at,thin:!!this.thin,text,inner};
+        }
+        edge += (i ? 'L' : 'M') + this.fixed[i].text;
+        if (this.thin) thin += (i ? 'L' : 'M') + this.fixed[i].inner;
+        continue;
+      }
+      const p = seen(i, 0, 0);`);
     // Keep the same Float64 math and exact SVG commands. Only the populated
     // prefix is read. A panel owns its scratch space until it is destroyed.
     change('const P = new Float64Array(n * 2), D = new Float64Array(n);', `if (!this.depths || this.depths.length < n) {

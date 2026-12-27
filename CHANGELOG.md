@@ -2,6 +2,10 @@
 
 ## Nulla Glass · Unreleased
 
+- Android Donate preview. Reuse translated outlines and corner samples,
+  skip refraction outside the lens support and disable synthetic press
+  and tab rehearsals by default. Run automatic replay in a fresh browser.
+
 - Batch the four colour maps in one geometry pass and reuse identical
   straight-edge light pixels in the local Android Donate preview. Add
   opt-in automatic tab replay and a separate cold shape cost benchmark.
