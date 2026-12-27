@@ -19,13 +19,21 @@ try {
         stages.push([performance.now()|0,n.style.width,n.style.height]);
     }).observe(document,{subtree:true,childList:true});
   });
-  const home='http://' + (process.env.DONATE_HOST || '127.0.0.1') + ':4175/?demo=1';
+  const shared=process.argv.includes('--shared');
+  const home='http://' + (process.env.DONATE_HOST || '127.0.0.1') + ':4175/?demo=1' + (shared?'&renderer=shared':'');
   await p.goto(home+'#home');
   await p.waitForSelector('.nd-tabs.lg-tabs');
   await p.waitForTimeout(Number(process.argv[2] || 1500));
   const stages=await p.evaluate(()=>window.stages);
   if(stages.length)throw Error('Unexpected staging surfaces: '+JSON.stringify(stages));
   console.log('No staging surfaces');
+  const graphs=await p.evaluate(()=>{
+    const d=LiquidGlass.glass.get(document.querySelector('.nd-tabs.lg-tabs')).drop;
+    const urls=[...d.shapes.values()].flatMap(s=>[s.lens?.url,s.print?.url]).filter(Boolean);
+    return {sizes:d.shapes.size,filters:new Set(urls).size,shared:!!d.programs?.size};
+  });
+  if (graphs.shared!==shared) throw Error('Unexpected preview renderer: '+JSON.stringify(graphs));
+  console.log('Tab renderer',graphs);
   const button=p.locator('button.lg-button:visible').first();
   if(process.argv.includes('--button')){
     console.log(await button.evaluate(el=>{

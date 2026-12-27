@@ -2,6 +2,9 @@
 
 ## Nulla Glass · Unreleased
 
+- Add an experimental Android Donate renderer that shares live SVG filters
+  across tab widths. Keep it opt-in pending cold-frame verification on Android.
+
 - Android Donate preview. Reuse translated outlines and corner samples,
   skip refraction outside the lens support and disable synthetic press
   and tab rehearsals by default. Run automatic replay in a fresh browser.

@@ -44,6 +44,12 @@ glass.rim = (button,width,height,radius) => {
     change('if (this.items[i] && this.marked()', 'if (!this.dead && this.on === i && this.items[i] && this.marked()');
   }
   if (name === 'drop.js') {
+    source += "\nimport { LiveLens } from '../scripts/donate/render.js';";
+    source += "\nconst sharedTabs = pocket && new URLSearchParams(location.search).get('renderer') === 'shared';";
+    change('null : new Lens(copy)', 'null : sharedTabs && !copy && this.host.classList.contains("nd-tabs") ? new LiveLens(this,Lens) : new Lens(copy)');
+    change('s.W, s.H, rect, h);', 's.W, s.H, rect, h, s.lens instanceof LiveLens);');
+    change('this.now = s; this.look = look;', 'this.now = s; this.look = look; s.lens?.select?.();');
+    change('this.night, !!this.room);', 'this.night, !!this.room, s.lens instanceof LiveLens ? this : null);');
     change('pull: pullOf(o), shaped', 'pull: pullOf(o), zeroOutside: pocket, shaped');
     source += "\nimport { pocket } from './base.js'; import { piecesAtRest } from './rest.js';";
     // The pane, veil and labels use the same relative path in different
@@ -122,6 +128,10 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
     change(head, 'if (pocket) return placeTiles(' + call + ');\n    ' + head);
     change('el.setAttribute(k, a[k].toFixed(3))', 'svgWrite(el,k,a[k].toFixed(3))');
     if (name === 'lens.js') {
+      source += "\nimport { updateHole } from '../scripts/donate/render.js';";
+      change('hole(map, w, h, rect, k) {', `hole(map, w, h, rect, k, reuse) {
+    const current = this.gap || this.parked;
+    if (reuse && rect && current && map && current.map !== map) updateHole(current,map);`);
       // Park at most one detached mask per lens, only between live flights.
       change('this.gap = null; this.size(w + pad', 'this.parked = null; this.gap = null; this.size(w + pad');
       change('this.gap?.nodes.forEach((e) => e.remove());', `if (pocket && !rect && this.gap) this.parked = this.gap;
@@ -139,9 +149,13 @@ function originalOutline({ x, y, w, h, rx, ry }) {`);
     }
     if (name === 'print.js') {
       source += "\nimport { printMaps } from '../scripts/donate/print-maps.js';";
-      change('this.bends = readings.map', `const maps = pocket && !this.window && split &&
+      source += "\nimport { sharePrint } from '../scripts/donate/render.js';";
+      change('scale, night, asWindow)', 'scale, night, asWindow, owner)');
+      change('this.el = node(\'filter\'', `const maps = pocket && !this.window && split &&
       printMaps(size.W,size.H,Math.max(0,R-inset),o,readings.map(([at])=>at*ALONG*scale));
-    this.bends = readings.map`);
+    if (maps && owner && sharePrint(owner,this,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3))) return;
+    this.el = node('filter'`);
+      change('draw(rect, host, pull) {', 'draw(rect, host, pull) { this.select?.();');
       change('const map = boxBend(size.W', 'const map = maps ? maps[i] : boxBend(size.W');
       change('this.el.setAttribute(k, a[k].toFixed(4))', 'svgWrite(this.el,k,a[k].toFixed(4))');
       change("el.setAttribute('scale', (scale * pull", "svgWrite(el,'scale', (scale * pull");

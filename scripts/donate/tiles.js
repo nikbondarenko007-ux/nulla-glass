@@ -3,6 +3,7 @@
 import { spanOf } from '../../src/paint.js';
 
 const layouts = new WeakMap();
+export function invalidateTiles(list) { layouts.delete(list); }
 
 function groups(list, axis, size) {
   const spans = new Map();
