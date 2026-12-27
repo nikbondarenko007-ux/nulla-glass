@@ -6,6 +6,28 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { adapt } from '../scripts/donate/compat.mjs';
 import { Edge } from '../src/edge.js';
+import { spanOf } from '../src/paint.js';
+import { placeTiles } from '../scripts/donate/tiles.js';
+
+test('Android tiles retain original subpixel geometry across widths and colours',()=>{
+  const list=[];
+  let writes=0;
+  for(const c of [13,13,15,15]) for(const x of [0,1,2,3]) for(const y of [0,1,2,3]){
+    list.push([{c,m:2},{x,y},{setAttribute(key,v){this[key]=v;writes++}}]);
+  }
+  for(let i=0;i<60;i++){
+    const w=110+10*Math.floor(i/8),h=48,x=-5.2+i*.163,y=4.1-i*.51,kx=.8+i*.01,ky=1.2-i*.004;
+    placeTiles(list,w,h,x,y,kx,ky);
+    for(const [m,p,el] of list){
+      const [a,b]=spanOf(p.x,w,m.c,m.m),[u,v]=spanOf(p.y,h,m.c,m.m);
+      assert.deepEqual([el.x,el.y,el.width,el.height],
+        [x+a*kx,y+u*ky,b*kx,v*ky].map(n=>n.toFixed(3)));
+    }
+    const before=writes;
+    placeTiles(list,w,h,x,y,kx,ky);
+    assert.equal(writes,before);
+  }
+});
 
 test('return rehearsal is opt-in, requires full cover and restores springs before paint',()=>{
   const src=readFileSync('scripts/donate/launch.js','utf8').replace('export function','function');
@@ -72,11 +94,13 @@ test('local phone profile reports only after four completed tab switches',()=>{
     const item={textContent:'Steam',hasAttribute:()=>selected,closest:()=>bar};
     down({isPrimary:true,target:{closest:()=>item}});
     selected=true;
-    for(let n=0;n<90;n++){now+=10;frames.shift()()}
+    for(let n=0;n<(i===1?89:90);n++){now+=i===1 && n===1?20:10;frames.shift()()}
     if(i<3) assert.equal(panel,undefined);
   }
   assert.ok(panel.open);
   assert.match(panel.children[2].textContent,/Stars → Steam +10 \/ 10 мс/);
+  assert.match(panel.children[2].textContent,/0\/89$/);
+  assert.match(panel.children[3].textContent,/1\/88$/);
   assert.equal(down,null);
   assert.equal(frames.length,0);
 });

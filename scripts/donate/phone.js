@@ -9,18 +9,20 @@
     const bar=item.closest('.nd-tabs');
     const from=bar.querySelector('[data-lg-on]');
     if (!from || !bar.isConnected) return;
-    const run=pending={last:performance.now(),max:0,count:0,first:0};
+    const run=pending={last:performance.now(),max:0,count:0,first:0,slow:0};
     const began=run.last;
     function frame(){
       if (pending!==run || document.hidden || !bar.isConnected) return;
       const now=performance.now();
       if (!run.count++) run.first=now-began;
+      else if (now-run.last>18) run.slow++;
       run.max=Math.max(run.max,now-run.last);
       run.last=now;
       if (now-began<900) return requestAnimationFrame(frame);
       pending=null;
       if (!item.hasAttribute('data-lg-on')) return;
-      runs.push([from.textContent.trim(),item.textContent.trim(),Math.round(run.first),Math.round(run.max)]);
+      const label=el=>el.textContent.trim().replace('Telegram Stars','Stars');
+      runs.push([label(from),label(item),Math.round(run.first),Math.round(run.max),run.slow,run.count-1]);
       if (runs.length===4) {
         removeEventListener('pointerdown',start,true);
         const out=document.createElement('dialog');
@@ -29,11 +31,11 @@
         title.textContent='Nulla Glass · интервалы кадров';
         out.append(title);
         const hint=document.createElement('p');
-        hint.textContent='До первого rAF / максимальная пауза за 900 мс';
+        hint.textContent='До первого кадра / максимум · паузы дольше 18 мс из всех интервалов за 900 мс';
         out.append(hint);
-        for(const [a,b,first,max] of runs){
+        for(const [a,b,first,max,slow,total] of runs){
           const row=document.createElement('div');
-          row.textContent=a+' → '+b+'   '+first+' / '+max+' мс';
+          row.textContent=a+' → '+b+'   '+first+' / '+max+' мс · '+slow+'/'+total;
           out.append(row);
         }
         const close=document.createElement('button');

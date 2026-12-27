@@ -84,6 +84,12 @@ glass.rim = (button,width,height,radius) => {
     };`);
   if (name === 'print.js' || name === 'lens.js') {
     source += '\nfunction svgWrite(el,k,v) { if (el.getAttribute(k) !== v) el.setAttribute(k,v); }';
+    source += "\nimport { placeTiles } from '../scripts/donate/tiles.js'; import { pocket } from './base.js';";
+    const print = name === 'print.js';
+    const head = 'for (const [m, p, el] of this.' + (print ? 'pictures' : 'gap.list') + ') {';
+    const call = print ? 'this.pictures,W,H,x0,y0,kx,ky' :
+      'this.gap.list,w,h,this.pad + rect.x,this.pad + rect.y,kx,ky';
+    change(head, 'if (pocket) return placeTiles(' + call + ');\n    ' + head);
     change('el.setAttribute(k, a[k].toFixed(3))', 'svgWrite(el,k,a[k].toFixed(3))');
     if (name === 'print.js') {
       change('this.el.setAttribute(k, a[k].toFixed(4))', 'svgWrite(this.el,k,a[k].toFixed(4))');

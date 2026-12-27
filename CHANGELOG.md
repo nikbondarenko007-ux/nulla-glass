@@ -2,6 +2,9 @@
 
 ## Nulla Glass · Unreleased
 
+- Group matching Android SVG tile rows and columns in the Donate preview.
+  Show the count of callback intervals above 18 ms in the phone diagnostic.
+
 - Donate preview only. Reuse edge geometry buffers, skip identical hue
   paths and add opt-in Android return rehearsal and local frame readings.
 
