@@ -18,9 +18,39 @@ try {
  p.setDefaultTimeout(5000);
  p.on('pageerror',e=>{errors.push(e.message);if(errors.length<4)console.log(mode,e.stack.slice(0,350))});
  p.on('request',r=>{if(!r.url().startsWith(url.slice(0,-4))&&!r.url().startsWith('data:'))errors.push(r.url().slice(0,80))});
- await p.goto(url);await p.waitForSelector('#demo .lg-tabs');
+ await p.goto(url+'#strip');await p.waitForSelector('#demo .strip.lg-tabs');
  const action=k=>p.locator('[data-action="'+k+'"]').evaluate(e=>e.click());
  const select=k=>p.locator('[data-name="'+k+'"]').evaluate(e=>e.click());
+ // Load the strip first. It must work even when no pane installed the styles.
+ const lens=(compareInPlace=false)=>p.evaluate(async sameParent=>{
+   const {glass,applyPreset}=await import('/fork.mjs');
+   const el=document.querySelector('#demo .lg-tabs');
+   // Android may use copy over a static canvas, but live inside a scroll viewport.
+   // Compare both in the same viewport to include the actual Mono 23 renderer.
+   if(sameParent)applyPreset(el,'tabs');
+   const tabs=glass.get(el);
+   const {speed,damping,stretch,grow,liftSpeed,interrupt,holdDelay,zoom,mono23}=tabs.drop.o;
+   return {speed,damping,stretch,grow,liftSpeed,interrupt,holdDelay,zoom,mono23,way:tabs.way,
+     flow:tabs.drop.optics?.flow,glass:tabs.drop.glass,give:!!tabs.give,radius:tabs.roundness(tabs.items[0])};
+ },compareInPlace);
+ const stripLens=await lens();
+ assert.equal(await p.locator('.strip .lg-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(68, 130, 193)');
+ await action('hold');
+ await p.waitForFunction(async()=>{
+   const {glass}=await import('/fork.mjs');
+   return glass.get(document.querySelector('.strip')).drop.up.x>.5;
+ });
+ const track=await p.locator('.strip').evaluate(el=>{
+   const css=getComputedStyle(el);
+   return [css.backgroundColor,css.boxShadow,css.borderTopWidth,!!el.querySelector(':scope > .lg-pane,:scope > .lg-veil')];
+ });
+ assert.deepEqual(track,['rgba(0, 0, 0, 0)','none','0px',false]);
+ await action('release');
+ assert.deepEqual(stripLens,await lens(true));
+ await select('tabs');
+ const {way,flow,...stripSettings}=stripLens;
+ const {way:tabWay,flow:tabFlow,...tabSettings}=await lens();
+ assert.deepEqual(stripSettings,tabSettings);
  for(const name of Object.keys(presets)){
   await select(name);
   assert.equal(await p.locator('#demo [data-lg-preset]').count(),1,name);

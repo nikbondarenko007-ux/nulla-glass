@@ -18,7 +18,7 @@ const table = {
   primary:{...button,tint:'#4482c1',opacity:.94},
   icon:{...button,tint:'#000000',opacity:0,shine:.06,shade:.04},
   tabs,
-  strip:{...tabs,itemShine:.06,itemShade:.04,opacity:0,shine:0,shade:0,blur:0,pill:'#4482c1',accent:'#f1faff'},
+  strip:{...tabs,itemShine:.06,itemShade:.04,opacity:0,shine:0,shade:0,pill:'#4482c1',accent:'#f1faff'},
   switch:knob,
   slider:{...knob,bezel:8,depth:18,gap:14,speed:30,accent:'#0a84ff'},
   burger:{amount:1,rim:1,bezel:16,depth:36,blur:8,saturate:1.4,tint:'#181818',opacity:1,

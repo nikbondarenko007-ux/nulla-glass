@@ -121,7 +121,10 @@ export function mount(glass,el,recipe,changes) {
       const travel={speed,damping,stretch,grow,liftSpeed,interrupt};
       if(tabs){
         el.style.setProperty('--glass-pill',o.pill);
-        use('tabs',{...paint(o),drop:{...travel,mono23:name==='tabs',holdDelay:o.holdDelay,zoom:o.zoom}});
+        // Use the same moving lens and spring. The scrolling strip has no shared pane.
+        const drop={...travel,mono23:true,holdDelay:o.holdDelay,zoom:o.zoom};
+        if(name==='strip')drop.surface={blur:o.blur,saturate:o.saturate};
+        use('tabs',{...paint(o),bar:name!=='strip',drop});
         if(name==='strip')stripRim(glass,el,controller,o,clean);
       } else {
         const {ior,depth,bezel,gap,blur,saturate,shine,glow,rim,shade,glint}=o;

@@ -1,6 +1,8 @@
 // Modified by Nulla Glass: Mono 23 integration.
 // A bar of tabs, links, buttons or radio labels. The selected one lies under a drop of
 // glass: tap another and the drop flies there, or pick the drop up and drag it.
+import { wayOf } from './bed.js';
+import { addStyle } from './style.js';
 import { Pane } from './pane.js';
 import { Drop, cut } from './drop.js';
 import { Loupe } from './loupe.js';
@@ -31,7 +33,9 @@ class Give {
     const { up } = this, { el, bar } = this.tabs;
     if (up.to) up.step(dt, 45, 1); else up.step(dt, 14.4, 0.355);
     const done = up.still(0.002); if (done) up.jump(up.to);
-    const held = Math.max(0, up.x); this.tabs.drop.held = held; for (const e of [bar.tint, ...this.tabs.drop.washes]) e.style.setProperty('--lg-held', held.toFixed(3));
+    const held = Math.max(0, up.x);
+    this.tabs.drop.held = held;
+    if (bar) for (const e of [bar.tint, ...this.tabs.drop.washes]) e.style.setProperty('--lg-held', held.toFixed(3));
     // Not in Safari and Firefox: there everything on the bar would have to be copied again.
     if (this.tabs.way === 'live') {
       const k = 1 + (Math.min(10 * this.tabs.drop.o.scale, this.tabs.layoutWidth * 0.026) * up.x) / this.tabs.layoutWidth;
@@ -50,10 +54,10 @@ export class Tabs {
     this.restore = keepStyle(el, ['touch-action', 'translate', 'scale', '--lg-idle', '--lg-accent', '--lg-pill']);
     const look = this.dropLook(rest);
     this.bar = bar === false ? null : new Pane(el, rest, kindOf(look).bar);
-    this.way = this.bar?.way ?? config.engine;
-    if (!this.bar) el.classList.add('lg-host');
+    this.way = this.bar?.way ?? (look.mono23 && rest.canvas !== false ? wayOf(el, rest.source) : config.engine);
+    if (!this.bar) { addStyle(); el.classList.add('lg-host'); }
     el.classList.add('lg-tabs');
-    this.give = this.bar ? new Give(this) : null;
+    this.give = this.bar || look.mono23 ? new Give(this) : null;
     this.pour(look);
     this.wire();
     this.read(); this.go(this.marked(), true);

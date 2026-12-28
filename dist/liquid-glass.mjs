@@ -3096,7 +3096,7 @@ lg-layer,.lg-ink *,.lg-bent *,.lg-glint{pointer-events:none!important}
 .lg-tabs[data-lg-live] [data-lg-item] *{transition:none!important}
 .lg-tabs[data-lg-live=done] [data-lg-on]{color:var(--lg-accent)!important}
 .lg-pill{background:var(--glass-pill,var(--lg-pill))}
-:where(.lg-tabs[data-lg-strip]){overflow:clip;overflow-clip-margin:6px}
+:where(.lg-tabs[data-lg-strip]){box-shadow:none;overflow:clip;overflow-clip-margin:6px}
 :where(.lg-tabs[data-lg-strip] [data-lg-item]){position:relative}
 .lg-tabs[data-lg-strip] [data-lg-item]::after{content:"";position:absolute;inset:var(--lg-rim-inset);pointer-events:none;border:solid transparent;border-width:var(--lg-rim-width);border-image:var(--lg-rim-image)}
 .lg-host[data-lg-coming]>.lg-pill{opacity:var(--lg-ink-o)!important}
@@ -4103,6 +4103,7 @@ var Drop = class {
     this.way = way;
     this.o = { ...this.constructor.defaults, ...options };
     this.onframe = onframe;
+    this.optics = pocket && this.way === "live" && this.o.mono23 ? mono23 : null;
     this.rest = make("lg-rest", host);
     this.el = make("lg-drop", host);
     this.view = make("lg-view", this.el);
@@ -4137,7 +4138,6 @@ var Drop = class {
     pane.paint();
     this.veil = make("lg-veil");
     this.edge = new Edge(this.veil);
-    this.optics = pocket && this.way === "live" && this.o.mono23 ? mono23 : null;
     this.arrange();
   }
   /** Is its glass drawn by a shader, together with that of its pane, see bed.js, or by itself, see groove.js? */
@@ -4180,7 +4180,7 @@ var Drop = class {
   }
   /** What stays in it of the glass of its pane. */
   get glass() {
-    const { o, pane } = this, p = pane == null ? void 0 : pane.o;
+    const { o, pane } = this, p = (pane == null ? void 0 : pane.o) ?? o.surface;
     return { blur: visible(o.blur * o.scale + (p ? p.blur * o.frost : 0)), contrast: (p == null ? void 0 : p.contrast) ?? 1, saturate: o.saturate * (1 + (((p == null ? void 0 : p.saturate) ?? 1) - 1) * VIVID), bright: (p == null ? void 0 : p.bright) ?? 1 };
   }
   /** Lying down it looks like the rest of the pane. It has its own look before it has grown over the edge of it. */
@@ -5209,7 +5209,7 @@ var Give = class {
     if (done2) up.jump(up.to);
     const held = Math.max(0, up.x);
     this.tabs.drop.held = held;
-    for (const e of [bar.tint, ...this.tabs.drop.washes]) e.style.setProperty("--lg-held", held.toFixed(3));
+    if (bar) for (const e of [bar.tint, ...this.tabs.drop.washes]) e.style.setProperty("--lg-held", held.toFixed(3));
     if (this.tabs.way === "live") {
       const k = 1 + Math.min(10 * this.tabs.drop.o.scale, this.tabs.layoutWidth * 0.026) * up.x / this.tabs.layoutWidth;
       (this.hand ||= nudge(el)).put(0, 0, k, k);
@@ -5237,10 +5237,13 @@ var Tabs = class {
     this.restore = keepStyle(el, ["touch-action", "translate", "scale", "--lg-idle", "--lg-accent", "--lg-pill"]);
     const look3 = this.dropLook(rest2);
     this.bar = bar === false ? null : new Pane(el, rest2, kindOf(look3).bar);
-    this.way = ((_a = this.bar) == null ? void 0 : _a.way) ?? config.engine;
-    if (!this.bar) el.classList.add("lg-host");
+    this.way = ((_a = this.bar) == null ? void 0 : _a.way) ?? (look3.mono23 && rest2.canvas !== false ? wayOf(el, rest2.source) : config.engine);
+    if (!this.bar) {
+      addStyle();
+      el.classList.add("lg-host");
+    }
     el.classList.add("lg-tabs");
-    this.give = this.bar ? new Give(this) : null;
+    this.give = this.bar || look3.mono23 ? new Give(this) : null;
     this.pour(look3);
     this.wire();
     this.read();
@@ -10453,7 +10456,7 @@ var table2 = {
   primary: { ...button, tint: "#4482c1", opacity: 0.94 },
   icon: { ...button, tint: "#000000", opacity: 0, shine: 0.06, shade: 0.04 },
   tabs,
-  strip: { ...tabs, itemShine: 0.06, itemShade: 0.04, opacity: 0, shine: 0, shade: 0, blur: 0, pill: "#4482c1", accent: "#f1faff" },
+  strip: { ...tabs, itemShine: 0.06, itemShade: 0.04, opacity: 0, shine: 0, shade: 0, pill: "#4482c1", accent: "#f1faff" },
   switch: knob2,
   slider: { ...knob2, bezel: 8, depth: 18, gap: 14, speed: 30, accent: "#0a84ff" },
   burger: {
@@ -10710,7 +10713,9 @@ function mount(glass3, el, recipe, changes) {
       const travel3 = { speed: speed2, damping, stretch, grow, liftSpeed, interrupt: interrupt2 };
       if (tabs2) {
         el.style.setProperty("--glass-pill", o.pill);
-        use("tabs", { ...paint(o), drop: { ...travel3, mono23: name === "tabs", holdDelay: o.holdDelay, zoom: o.zoom } });
+        const drop = { ...travel3, mono23: true, holdDelay: o.holdDelay, zoom: o.zoom };
+        if (name === "strip") drop.surface = { blur: o.blur, saturate: o.saturate };
+        use("tabs", { ...paint(o), bar: name !== "strip", drop });
         if (name === "strip") stripRim(glass3, el, controller, o, clean2);
       } else {
         const { ior, depth, bezel, gap, blur, saturate, shine, glow: glow2, rim, shade, glint } = o;

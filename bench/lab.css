@@ -73,12 +73,12 @@ output{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:40
 #demo .icon{min-width:44px;background:transparent}
 #demo .primary{background:#4482c1;color:#f1faff}
 #demo .tabs{display:flex;width:min(342.58px,90%);height:43px;background:#0a0a0a;position:relative;border:1px solid transparent;border-radius:12px;overflow:hidden;padding:3px}
-#demo .tabs button{min-width:0;flex:1;border-radius:8px;padding:0 3px;color:#272727}
+#demo :is(.tabs,.strip) button{border-radius:8px;padding:0 3px}
+#demo .tabs button{min-width:0;flex:1;color:#272727}
 #demo .tabs button[aria-selected=true]{color:#e3e3e3}
 @media(prefers-reduced-motion:no-preference){#demo .tabs button[aria-selected=true]{transition:color 170ms cubic-bezier(.22,.8,.25,1)}}
 #demo .strip{width:max-content;display:flex;gap:6px}
-#demo .strip button{background:#181818;border-radius:24px;min-width:92px}
-#demo .strip .lg-pill{border-radius:24px}
+#demo .strip button{background:#181818;min-width:92px;height:35px}
 #demo [data-glass-scroll]{width:min(86%,365px);overflow-x:auto;padding:10px 0}
 #demo .slider{width:min(70%,270px)}
 #demo .burger{color:#eee;background:#181818;justify-self:center;translate:-70px -40px}

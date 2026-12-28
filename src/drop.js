@@ -90,6 +90,7 @@ export class Drop {
   /** onframe(rect, lift) is called whenever the drop is drawn. rect: { x, y, w, h, rx, ry }, in host px. `way`: how it is drawn, the same as its pane, see bed.js. */
   constructor(host, options, onframe, way = config.engine) {
     this.host = host; this.way = way; this.o = { ...this.constructor.defaults, ...options }; this.onframe = onframe;
+    this.optics = pocket && this.way === 'live' && this.o.mono23 ? mono23 : null;
     this.rest = make('lg-rest', host);                        // what it looks like lying down
     this.el = make('lg-drop', host);
     this.view = make('lg-view', this.el);
@@ -115,7 +116,6 @@ export class Drop {
    * edge, see edge.js. Where the drop has a copy of the page, it simply covers the pane.
    */
   lie(pane) { this.pane = pane; pane.drop = this; pane.paint(); this.veil = make('lg-veil'); this.edge = new Edge(this.veil);
-    this.optics = pocket && this.way === "live" && this.o.mono23 ? mono23 : null;
     this.arrange(); }
   /** Is its glass drawn by a shader, together with that of its pane, see bed.js, or by itself, see groove.js? */
   get drawn() { return !!this.lent || !!this.pane?.bed; }
@@ -136,7 +136,7 @@ export class Drop {
   }
   /** What stays in it of the glass of its pane. */
   get glass() {
-    const { o, pane } = this, p = pane?.o;
+    const { o, pane } = this, p = pane?.o ?? o.surface;
     return { blur: visible(o.blur * o.scale + (p ? p.blur * o.frost : 0)), contrast: p?.contrast ?? 1, saturate: o.saturate * (1 + ((p?.saturate ?? 1) - 1) * VIVID), bright: p?.bright ?? 1 };
   }
 

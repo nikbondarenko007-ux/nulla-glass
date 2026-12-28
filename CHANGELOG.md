@@ -2,6 +2,8 @@
 
 ## Nulla Glass · 1.5.0-rc.2 (local candidate)
 
+- Use the Tabs lens and motion profile for scrolling strips without painting or highlighting a shared track. Keep the strip colours, per-item rim and touch scroll delay.
+
 - Extend the existing lab to 77 interactive scenes. Add search, deep links, a mobile picker, optional binding to a specific private LAN address and catalog tests.
 - Accept a viewport point for explicit tilt previews on touch-only devices. Keep native hover and hold behaviour unchanged.
 
