@@ -34,7 +34,8 @@
     "test": "node --test \"test/*.test.js\"",
     "check": "node scripts/check.mjs",
     "prepack": "npm run check",
-    "bench": "node bench/server.mjs"
+    "bench": "node bench/server.mjs",
+    "test:lab": "node bench/lab-test.mjs"
   },
   "keywords": [
     "liquid-glass",

@@ -7,6 +7,8 @@
 - Add applyPreset(), preset(), parsePreset(), readonly presets and ranges with TypeScript declarations. Support local tuning without changing the shared spring clock.
 - Add motion-only sheets and popups, reversible transitions, native input hover, strip rims and cleanup on DOM removal. Preserve the original imports and private package identity.
 
+- Extend the existing benchmark at /lab with 13 editable previews, local JSON v1 presets, A/B settings, browser tests and pinned Mono comparison.
+
 ## Nulla Glass · Unreleased
 
 - Align the Mono 23 label copy and resting pill with fractional tab

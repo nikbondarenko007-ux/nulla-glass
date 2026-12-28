@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nulla Glass · Лаборатория</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/lab.css">
+<header>
+ <div class="logo"><svg viewBox="0 0 34 34" width="34" aria-hidden="true"><defs><linearGradient id="ice" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#87bdff"/><stop offset="1" stop-color="#6054dc"/></linearGradient></defs><g fill="none" stroke="url(#ice)" stroke-width="2.3"><ellipse cx="17" cy="17" rx="9" ry="16" transform="rotate(42 17 17)"/><ellipse cx="17" cy="17" rx="9" ry="16" transform="rotate(-42 17 17)"/></g></svg>Nulla Glass</div>
+ <span class="version">1.5.0-rc.1</span>
+ <div class="tools">
+ <a href="/" data-i="pulse">A/B</a>
+ <button id="load" data-i="up">Импорт</button><input type="file" accept=".json,application/json" id="file" hidden>
+ <button id="save" data-i="down">Экспорт JSON</button>
+ <button id="keep" data-i="save">Сохранить</button>
+ </div>
+</header>
+<div class="layout">
+ <nav><h2>Пресеты</h2><div id="nav"></div></nav>
+ <main>
+  <div class="title"><div><small>Лаборатория</small><h1></h1></div>
+  <div class="segment"><button id="ref">Эталон</button><button id="draft" aria-pressed="true">Мой пресет</button></div></div>
+  <div id="stage">
+   <canvas id="art" aria-hidden="true"></canvas>
+   <div class="stageinfo"><span><i></i> Mono 23</span><button data-i="image" id="bg">Сменить фон</button></div>
+   <div id="demo"></div>
+   <div id="engine"></div>
+  </div>
+  <div class="line"><h3>Сценарии</h3><span id="state" role="status">В покое</span></div>
+  <div id="actions"></div>
+  <div id="code"><code></code><button id="copy" data-i="copy" aria-label="Копировать пример"></button></div>
+ </main>
+ <aside>
+  <div class="line"><h3 data-i="tune">Настройки</h3><button id="reset" data-i="undo">Сбросить</button></div>
+  <fieldset id="options"></fieldset>
+ </aside>
+</div>
+<output hidden></output>
+<script type="module" src="/lab.js"></script>
+</html>
