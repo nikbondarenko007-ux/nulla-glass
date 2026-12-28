@@ -16,7 +16,9 @@ function sample(button, [press,x,y], dt) {
 
 function sequence(button,axes) {
   const model = copy(axes), frames = [], lights = [];
-  for (let i = 0; i < 120; i++) {
+  // A custom slow spring can need longer than the reference sequence.
+  const limit = button.motion ? 900 : 120;
+  for (let i = 0; i < limit; i++) {
     const {pose:[x,y,sx,sy],opacity,more} = sample(button,model,i ? 1/60 : 0);
     frames.push({transform:'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')'});
     lights.push({opacity});
@@ -29,7 +31,7 @@ function sequence(button,axes) {
 // Never share live springs, release trajectories or interrupted presses.
 const cache = new Map();
 function prepared(button) {
-  const key = button.layoutW + '/' + button.layoutH + '/' + JSON.stringify(button.motion);
+  const key = button.layoutW + '/' + button.layoutH + '/' + button.motionKey;
   if (!cache.has(key)) {
     const press = new Spring();
     press.to = 1;

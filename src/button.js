@@ -33,6 +33,8 @@ export class Button extends Pane {
     this.glow = make('lg-glow', this.pane);
     this.press = new Spring(); this.x = new Spring(); this.y = new Spring();
     this.motion = options.motion;
+    const m = this.motion;
+    this.motionKey = m && [m.gain,m.pressSpeed,m.pressDamping].join('/');
     this.measureButton(); this.down = (e) => {
       if (e.button || el.disabled || this.quiet) return;
       this.id = e.pointerId; this.box0 = el.getBoundingClientRect(); this.press.to = 1; this.move(e);

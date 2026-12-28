@@ -69,6 +69,7 @@ class Control {
     if (this.wash) Object.assign(this.wash.style, { display: p ? '' : 'none', background: p ? getComputedStyle(p.tint).backgroundColor : '', opacity: p?.tint.style.opacity || '' });
   }
   sync(now) {
+    if (this.dead) return this;
     const W = this.el.clientWidth, H = this.el.clientHeight;
     if (!W) return this;
     this.g = this.measure(W, H, cssOptions(this.el).scale || 1);
@@ -78,6 +79,7 @@ class Control {
     if (now) this.drop.jump();
     return this;
   }
+  cancel() { this.held = null; this.landing = false; this.drop.lift(false); this.sync(); }
   refresh() { return this.sync(); }
   set({ drop, ...o } = {}) { Object.assign(this.o, clean(o)); if (drop) this.drop.set(drop); return this.sync(true); }
   destroy() { this.dead = true; this.off.forEach((f) => f()); this.size.disconnect(); this.groove?.rest(); this.drop.destroy(); this.track.remove(); this.el.classList.remove('lg-host', 'lg-switch', 'lg-slider'); }

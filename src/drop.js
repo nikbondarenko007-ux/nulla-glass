@@ -193,6 +193,7 @@ export class Drop {
 
   /** Where it should lie, in px from the host's top left corner. `inHand`: something carries it, so it goes along at once. */
   aim({ x, y, w, h }, radius, inHand) {
+    if (!inHand && this.o.interrupt === "stop") this.m.x.v = this.m.y.v = 0;
     this.m.aim(x + w / 2, y + h / 2, inHand); this.w.to = w; this.h.to = h;
     if (radius !== undefined) this.radius = radius;
     if (!this.placed || calm()) return this.jump();

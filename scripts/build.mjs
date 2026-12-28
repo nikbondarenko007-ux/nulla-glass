@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const notices = ['LICENSE', 'NOTICE', 'licenses/Apache-2.0.txt'];
-const banner = { js: `/*! Nulla Glass | v${pkg.version} | Modified from Liquid Glass 1.4.1 by the Nulla Glass project
+const banner = { js: `/*! Nulla Glass v${pkg.version} | Modified from Liquid Glass 1.4.1 by the Nulla Glass project
  * https://github.com/millkivey/liquid-glass | MIT AND Apache-2.0
 ${notices.map(f => fs.readFileSync(f, 'utf8')).join('\n')}
 */` };

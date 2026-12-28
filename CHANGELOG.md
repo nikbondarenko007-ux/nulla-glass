@@ -4,6 +4,9 @@
 
 - Port Mono 23 from the nd3 preview and source-parity branch into the runtime. Keep Android maps, button playback, fractional tabs, rim(), clear() and scroll delay.
 
+- Add applyPreset(), preset(), parsePreset(), readonly presets and ranges with TypeScript declarations. Support local tuning without changing the shared spring clock.
+- Add motion-only sheets and popups, reversible transitions, native input hover, strip rims and cleanup on DOM removal. Preserve the original imports and private package identity.
+
 ## Nulla Glass · Unreleased
 
 - Align the Mono 23 label copy and resting pill with fractional tab

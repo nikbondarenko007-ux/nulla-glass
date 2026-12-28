@@ -13,11 +13,13 @@ const original = file => execFileSync('git', ['show', 'b707f7e5c877f9b871b76874a
 test('package entry points, declarations and named imports still match 1.4.1', () => {
   const pkg = JSON.parse(read('package.json')), base = JSON.parse(original('package.json'));
   for (const k of ['name','exports','main','module','types','sideEffects']) assert.deepEqual(pkg[k],base[k]);
-  assert.equal(read(pkg.types), original(pkg.types));
+  const types=read(pkg.types);
+  assert.equal(types,read('src/types.d.ts'));
+  for(const declaration of original(pkg.types).split('\n').filter(l=>l.startsWith('export '))) assert.ok(types.includes(declaration),declaration);
   assert.equal(typeof optics.bendTable,'function');
   assert.ok(Object.keys(water).length);
-  assert.deepEqual(Object.keys(library),['auto','config','defaults','glass','play']);
-  for (const k of ['get','remove']) assert.equal(typeof library.glass[k],'function');
+  assert.deepEqual(Object.keys(library),['applyPreset','auto','config','defaults','glass','parsePreset','play','preset','presets','ranges']);
+  for (const k of ['get','remove','rim']) assert.equal(typeof library.glass[k],'function');
 });
 
 test('the classic script exposes the same global before DOMContentLoaded', () => {

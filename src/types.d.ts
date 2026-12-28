@@ -130,6 +130,8 @@ export interface GlassPane extends Glass {
 }
 
 export interface GlassTabs extends Glass<TabsOptions> {
+  clear(): void;
+  cancel(): void;
   /** Index of the selected item. */
   readonly on: number;
   /** Clicks an item, exactly as a user would. */
@@ -169,6 +171,7 @@ export interface GlassText extends Glass<TextOptions> {
 type Target = string | Element | Iterable<Element>;
 
 export interface GlassFunction {
+  rim(button: GlassPane, width: number, height: number, radius: number): CSSStyleDeclaration;
   (target: Target, options: TabsOptions & { type: 'tabs' }): GlassTabs;
   (target: Target, options: TextOptions & { type: 'text' }): GlassText;
   (target: Target, options: ControlOptions & { type: 'switch' | 'slider' }): Glass<ControlOptions>;
@@ -215,3 +218,36 @@ declare global {
     'glass:close': CustomEvent;
   }
 }
+
+/** Nulla Glass · Mono 23 · preset schema v1 */
+type Optics = Record<'ior'|'depth'|'gap'|'bezel'|'blur'|'saturate'|'shine'|'glow'|'rim'|'shade', number>;
+type Surface = Optics & {amount:number; tint:string; opacity:number};
+type Press = Surface & Record<'pressSpeed'|'releaseSpeed'|'pressDamping'|'releaseDamping'|'gain'|'offset',number>;
+type Travel = {speed:number; damping:number; stretch:number; grow:number; liftSpeed:number; interrupt:'continue'|'stop'};
+type Bar = Surface & Travel & {pill:string; accent:string; holdDelay:number; zoom:number};
+type Knob = Optics & Travel & {glint:number; accent:string};
+type Timing = {openMs:number; closeMs:number; delay:number; interrupt:'continue'|'restart'};
+type Scale = {scaleX:number; scaleY:number; offsetY:number};
+export interface PresetValues {
+  button: Press; primary: Press; icon: Press;
+  tabs: Bar; strip: Bar & {itemShine:number; itemShade:number}; switch: Knob; slider: Knob;
+  burger: Omit<Surface, "ior"|"gap"|"glow"> & {openSpeed:number; closeSpeed:number; openDamping:number; closeDamping:number; interrupt:'continue'|'stop'};
+  dropdown: Surface & Timing & Scale;
+  popup: Timing & Scale & {fadeIn:number; fadeOut:number};
+  sheet: Timing & {travelPercent:number};
+  notice: Surface & Timing & {offsetY:number; visibleMs:number};
+  input: {hoverLight:number; stiffness:number; lightDamping:number; spotDamping:number; spotRadius:number; focus:string; idle:string; textMs:number};
+}
+export type PresetName = keyof PresetValues;
+export type Preset<K extends PresetName = PresetName> = K extends PresetName ?
+  {version:1; name:K; values:PresetValues[K]} : never;
+export const presets: {readonly [K in PresetName]: Readonly<PresetValues[K]>};
+export const ranges: Readonly<Record<string, readonly [number,number,number] | undefined>>;
+export function preset<K extends PresetName>(name:K, values?:Partial<PresetValues[K]>): Preset<K>;
+export function parsePreset(input:unknown): Preset;
+type Controller<K> = K extends 'tabs'|'strip' ? GlassTabs : K extends 'burger' ? GlassMenu :
+  K extends 'slider'|'switch' ? Glass<ControlOptions> : K extends 'input'|'popup'|'sheet' ? null : GlassPane;
+export type PresetHandle<K extends PresetName> = {controller:Controller<K>; cancel():void; destroy():void} &
+  (K extends 'burger'|'popup'|'sheet'|'dropdown'|'notice' ? {open():void; close():void; toggle():void} : {});
+export function applyPreset<K extends PresetName>(element:HTMLElement, name:K, values?:Partial<PresetValues[K]>):PresetHandle<K>;
+export function applyPreset<K extends PresetName>(element:HTMLElement, data:Preset<K>):PresetHandle<K>;

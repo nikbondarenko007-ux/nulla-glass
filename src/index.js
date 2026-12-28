@@ -92,3 +92,9 @@ glass.rim = (button,width,height,radius) => {
   setLight(span,boxLight(width,height,radius,button.o,dpr()));
   return span.style;
 };
+
+import { mount } from './apply.js';
+export { preset, presets, parsePreset, ranges } from './presets.js';
+export function applyPreset(element, name, overrides) {
+  return mount(glass,element,name,overrides);
+}

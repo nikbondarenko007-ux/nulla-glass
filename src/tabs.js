@@ -134,7 +134,6 @@ export class Tabs {
     const r = this.roundness(it);
     if (instant || calm()) { this.drop.aim(it, r); this.drop.jump(); this.settle(); this.heard(); return; }
     this.live();
-    if (this.drop.o.interrupt === "stop") this.drop.m.x.v = this.drop.m.y.v = 0;
     this.drop.aim(it, r);
     if (this.thrown) { this.landing = 0; this.land(); }                    // let go after a drag: it lies down on the way
     else { if (far) this.drop.lift(true); this.landing = Math.max(1.5, this.drop.left * 0.13); }      // sent there: it lies down when it has almost arrived
@@ -243,6 +242,11 @@ export class Tabs {
     this.thrown = false;
   }
 
+  cancel() {
+    const p = this.p;
+    clearTimeout(p?.timer); this.p = null; this.give?.to(false);
+    if (p?.on) this.on < 0 ? this.clear() : this.go(this.on);
+  }
   clear() {
     this.on = -1; this.landing = 0; this.drop.rest.style.display = 'none';
     this.items.forEach(item => item.el.removeAttribute('data-lg-on'));
@@ -282,7 +286,7 @@ export class Tabs {
       if (p.moved) this.eat = performance.now();
       this.release(i, p);
     });
-    on(window, 'pointercancel', (e) => { const p = this.p; if (p && e.pointerId === p.id) { clearTimeout(p.timer); this.p = null; this.give?.to(false); if (p.on) this.on < 0 ? this.clear() : this.go(this.on); } });
+    on(window, 'pointercancel', e => { if (this.p?.id === e.pointerId) this.cancel(); });
     // after a drag the browser still sends a click to whatever is under the finger
     on(el, 'click', (e) => { if (!e.isTrusted) return; if (this.eat && performance.now() - this.eat < 80) { e.stopPropagation(); e.preventDefault(); } else this.mine = true; this.eat = 0; }, true);
     on(el, 'click', (e) => {
@@ -352,7 +356,7 @@ export class Tabs {
   set({ drop, bar, ...rest } = {}) { Object.assign(this.own, clean(drop)); this.bar?.set(rest); return this.refresh(); }
 
   destroy() {
-    this.dead = true; clearTimeout(this.p?.timer); this.off.forEach((f) => f()); this.seen.disconnect(); this.size.disconnect(); this.offTheme();
+    this.dead = true; cancelAnimationFrame(this.soon); cancelAnimationFrame(this.soon2); clearTimeout(this.p?.timer); this.off.forEach((f) => f()); this.seen.disconnect(); this.size.disconnect(); this.offTheme();
     clearTimeout(this.later); clearTimeout(this.early); clearTimeout(this.lost);
     this.items.forEach((t) => { cut(t.el, null); if (!t.el.getAttribute('style')) t.el.removeAttribute('style'); delete t.el.dataset.lgItem; delete t.el.dataset.lgOn; });
     this.give?.destroy(); this.drop.destroy(); this.bar?.destroy();

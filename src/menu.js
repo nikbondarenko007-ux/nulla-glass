@@ -77,8 +77,15 @@ export class Menu extends Pane {
       if (el.contains(e.target)) return;
       this.close();
       // Whoever wants to get rid of a menu does not mean what lies under his finger.
-      const eat = (c) => { c.stopPropagation(); c.preventDefault(); }, end = () => setTimeout(() => removeEventListener('click', eat, true), 60);
-      addEventListener('click', eat, true); addEventListener('pointerup', end, { once: true }); addEventListener('pointercancel', end, { once: true });
+      this.clearOutside?.();
+      const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
+      const end = () => { detach(); this.outsideTimer = setTimeout(clean, 60); };
+      const detach = () => { removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+      const clean = this.clearOutside = () => {
+        clearTimeout(this.outsideTimer); detach(); removeEventListener('click', eat, true);
+        this.clearOutside = null;
+      };
+      addEventListener('click', eat, true); addEventListener('pointerup', end); addEventListener('pointercancel', end);
     };
     this.move = (e) => { if (e.pointerId === this.id) this.follow(e); };
     this.lift = (e) => { if (e.pointerId === this.id) this.letGo(e); };
@@ -254,7 +261,7 @@ export class Menu extends Pane {
   /** It lets go: over an item that is a choice. */
   letGo(e) {
     const it = e.type === 'pointerup' && this.at; this.unhook(); this.hold.to = this.x.to = this.y.to = 0; animate(this);
-    if (it) it.click(); this.mark(null); this.done = true; setTimeout(() => { this.done = false; }, 400);
+    if (it) it.click(); this.mark(null); this.done = true; clearTimeout(this.clickTimer); this.clickTimer = setTimeout(() => { this.done = false; }, 400);
   }
   mark(it) { if (it === this.at) return; if (this.at) delete this.at.dataset.lgOver; if ((this.at = it)) it.dataset.lgOver = ''; }
   unhook() { removeEventListener('pointermove', this.move); removeEventListener('pointerup', this.lift); removeEventListener('pointercancel', this.lift); }
@@ -268,7 +275,7 @@ export class Menu extends Pane {
   }
 
   destroy() {
-    stop(this); this.unhook(); removeEventListener('pointerdown', this.beside, true); this.off.forEach((f) => f());
+    this.clearOutside?.(); clearTimeout(this.clickTimer); stop(this); this.unhook(); removeEventListener('pointerdown', this.beside, true); this.off.forEach((f) => f());
     const { el, key, list } = this; for (const e of [key, list]) { for (const n of ['transform', 'opacity', 'filter', 'willChange']) e.style[n] = ''; if (!e.getAttribute('style')) e.removeAttribute('style'); }
     const bare = (e, name) => { e.classList.remove(name); if (!e.classList.length) e.removeAttribute('class'); };
     this.mark(null); this.items.forEach((e) => bare(e, 'lg-item')); this.said?.forEach(([e, n]) => e.removeAttribute(n)); key.removeAttribute('aria-expanded'); bare(key, 'lg-key'); bare(list, 'lg-list'); list.inert = false; list.hidden = this.hid;
