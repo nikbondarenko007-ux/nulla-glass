@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // Springs. Everything that moves here is a spring, because a spring can be
 // interrupted at any moment and still carry on smoothly from where it is.
 import { config } from './base.js';
@@ -42,4 +43,4 @@ export function animate(task) {
 export const stop = (task) => { running.delete(task); asked.delete(task); };
 export const moving = () => running.size > 0;
 
-export const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)'); export const calm = () => reduced && reduced.matches;

@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // What is printed on a bar, its labels, its icons and a badge, lies right under the drop, and the page is far below it.
 // So the print gets a lens of its own. In the middle of the drop a label keeps its shape. Where the rim comes over it,
 // it is drawn out towards the rim and folds back there, and its colours part.
@@ -27,14 +28,18 @@ export class Print {
    * sits on a window as large as the drop, which moves, and the print is kept in its place behind that. That window is
    * laid out smaller, `size` times, and drawn larger again: so it has fewer pixels.
    */
-  constructor({ W, H, R, z = 1 }, scale, night, asWindow) {
+  constructor({ W, H, R, z = 1 }, scale, night, asWindow, owner, single) {
     const dpr = window.devicePixelRatio || 1; this.window = asWindow;
     const k = this.small = this.window ? Math.min(1, FINE / dpr / z) : 1; W *= k; H *= k; R *= k; scale *= k;
     const inset = INSET * scale, size = this.size = { W: W - inset * 2, H: H - inset * 2, inset }, o = glass(scale, Math.min(size.W, size.H) / 2);
     const id = nextId(), kids = document.createDocumentFragment(), set = (tag, a) => node(tag, a, kids), matrix = (from, values, result) => set('feColorMatrix', { in: from, values, result });
     const mix = (a, operator, b, result) => set('feComposite', { in: a, in2: b, operator, result, ...(operator === 'arithmetic' && { k1: 0, k2: 1, k3: 1, k4: 0 }) });
     this.url = `url(#${id})`; this.pictures = []; this.rim = o.bezel + inset;
-    const readings = this.window && safari() ? ONCE : READINGS, split = readings.length > 1;
+    const readings = single || (this.window && safari()) ? ONCE : READINGS, split = readings.length > 1;
+    const maps = pocket && !this.window && (split || single) &&
+      printMaps(size.W,size.H,Math.max(0,R-inset),o,readings.map(([at])=>at*ALONG*scale));
+    if (maps && owner && sharePrint(owner,this,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3))) return;
+    if (maps && fixedTabs && !owner && copyPrint(this,id,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3),shelf())) return;
     this.el = node('filter', { id, x: 0, y: 0, width: 1, height: 1, filterUnits: 'objectBoundingBox', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, shelf());
     if (split) {
       // Print on a dark bar shines. On a bright one it takes light away, so there its negative is used, and turned back at the end.
@@ -42,7 +47,7 @@ export class Print {
       set('feFlood', { 'flood-color': '#000', result: 'black' }); mix(night ? 'SourceGraphic' : 'negative', 'over', 'black', 'print');
     }
     this.bends = readings.map(([at, ...rgb], i) => {
-      const map = boxBend(size.W, size.H, Math.max(0, R - inset), o, 1 / k, 2, true, at * ALONG * scale);
+      const map = maps ? maps[i] : boxBend(size.W, size.H, Math.max(0, R - inset), o, 1 / k, 2, true, at * ALONG * scale);
       this.pictures.push(...pictures(map, 'map' + i, kids));
       const el = set('feDisplacementMap', { in: split ? 'print' : 'SourceGraphic', in2: 'map' + i, xChannelSelector: 'R', yChannelSelector: 'G', result: 'b' + i });
       if (split) {
@@ -73,22 +78,29 @@ export class Print {
   /** Puts the maps, or the parts they are cut into, where the drop is. */
   lay(x0, y0, kx, ky) {
     const { W, H } = this.size;
+    if (pocket) return placeTiles(this.pictures,W,H,x0,y0,kx,ky,this.direct);
     for (const [m, p, el] of this.pictures) {
       const [x, w] = spanOf(p.x, W, m.c, m.m), [y, h] = spanOf(p.y, H, m.c, m.m), a = { x: x0 + x * kx, y: y0 + y * ky, width: w * kx, height: h * ky };
-      for (const k in a) el.setAttribute(k, a[k].toFixed(3));
+      for (const k in a) svgWrite(el,k,a[k].toFixed(3));
     }
   }
 
   /** rect: where the drop is in its host, px. `pull`: 0 is a flat window, 1 the full bend. */
-  draw(rect, host, pull) {
+  draw(rect, host, pull) { this.select?.();
     const { W, H, inset } = this.size, kx = rect.w / (W + inset * 2), ky = rect.h / (H + inset * 2);
     if (!this.window) {
       const w = host.clientWidth + SPILL * 2, h = host.clientHeight + SPILL * 2, x = rect.x + SPILL + inset * kx, y = rect.y + SPILL + inset * ky;
       const a = { x: (x - 2) / w, y: (y - 2) / h, width: (W * kx + 4) / w, height: (H * ky + 4) / h };
-      for (const k in a) this.el.setAttribute(k, a[k].toFixed(4));
+      for (const k in a) svgWrite(this.el,k,a[k].toFixed(4));
       this.lay(x, y, kx, ky);
     }
-    for (const [scale, el] of this.bends) el.setAttribute('scale', (scale * pull * (this.window ? 1 : (kx + ky) / 2)).toFixed(2));
+    for (const [scale, el] of this.bends) svgWrite(el,'scale', (scale * pull * (this.window ? 1 : (kx + ky) / 2)).toFixed(2));
   }
   destroy() { this.el.remove(); }
 }
+
+function svgWrite(el,k,v) { if (el.getAttribute(k) !== v) el.setAttribute(k,v); }
+import { placeTiles } from './tiles.js'; import { pocket } from './base.js';
+import { fixedTabs } from './paint.js'; import { copyPrint } from './copy-print.js';
+import { printMaps } from './print-maps.js';
+import { sharePrint } from './render.js';

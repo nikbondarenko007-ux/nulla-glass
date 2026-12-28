@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // Things on a page move for many reasons: somebody scrolls, the window gets another size, something is dragged, CSS
 // animates it. Glass that keeps in step with a picture is then asked to look where it is now, in every frame.
 const lookers = new Set();
@@ -17,7 +18,7 @@ export function lookSoon() { if (lookers.size && queued === null) queued = reque
 const stay = (ms) => { until = Math.max(until, performance.now() + ms); };
 
 /** CSS tells when it begins to move something, but not where that is. So from then on everybody looks for a while. */
-export function lookOn() { stay(LONG); lookSoon(); }
+export function lookOn(event) { if (/^(color|background-color|border-.*-color|box-shadow)$/.test(event?.propertyName)) return; stay(LONG); lookSoon(); }
 
 // A script moves things, or hides them, and tells nobody. So somebody looks now and then, even when it is quiet.
 function patrol() { clearTimeout(rounds); if (lookers.size && !document.hidden) { lookSoon(); rounds = setTimeout(patrol, 280); } }

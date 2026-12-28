@@ -167,6 +167,7 @@ export class Menu extends Pane {
   turn(to) {
     const { el, key, list, p } = this; if (p.to === to || this.dead) return this;
     if ('lgComing' in el.dataset) this.show(true);            // somebody is faster than the glass that is just forming
+    if (this.o.motion?.interrupt === "stop") p.v = 0;
     p.to = to; key.setAttribute('aria-expanded', !!to); list.inert = !to;
     if (to) { el.dataset.lgList = el.dataset.lgOpen = ''; this.measure(); this.peep(); addEventListener('pointerdown', this.beside, true); }
     else { delete el.dataset.lgOpen; removeEventListener('pointerdown', this.beside, true); this.mark(null); if (list.contains(document.activeElement)) key.focus({ preventScroll: true }); }
@@ -196,8 +197,10 @@ export class Menu extends Pane {
 
   tick(dt) {
     const { p, hang, up, turned, hold, x, y } = this, out = p.to === 1, m = out ? OUT : BACK;
+    const motion = this.o.motion, speed = (out ? motion?.openSpeed : motion?.closeSpeed) ?? m.speed;
+    const damping = (out ? motion?.openDamping : motion?.closeDamping) ?? m.damp;
     for (let left = dt, h; left > 1e-5; left -= h) {
-      h = Math.min(left, 0.009); p.step(h, m.speed, m.damp); turned.to = p.to; turned.step(h, 42, 1);
+      h = Math.min(left, 0.009); p.step(h, speed, damping); turned.to = p.to; turned.step(h, 42, 1);
       hang.to = out ? m.hang * p.v : m.hang * Math.max(0, -p.v) * Math.max(0, p.x) ** 1.64; hang.step(h, m.after, 1);
       up.to = out ? 0 : 0.121 * p.v; up.step(h, 25.6, 0.82);
     }

@@ -1,6 +1,15 @@
+import { execFileSync } from 'node:child_process';
+// Historical A/B preview only. Its patches target the unchanged preview base.
+// Never patch the standalone runtime or load Git in the production build.
+const originals=new Map();
+export function original(name) {
+  if(!originals.has(name)) originals.set(name,execFileSync('git',['show','08664aaf69ff9a97f935ffd9b4b038864a9b9613:src/'+name],{encoding:'utf8'}));
+  return originals.get(name);
+}
 // Development-only port of Nulla Donate's 1.4.1-nd2 local changes (see its NOTICE).
 // Only touch known source anchors. A conflict must leave the last good build running.
 export function adapt(name, source, assets, storefront=false) {
+  if(source.startsWith('// Modified by Nulla Glass: Mono 23 integration.')) source=original(name);
   function change(from, to) {
     if (source.split(from).length !== 2) throw Error(name + ': review Donate integration at ' + from);
     source = source.replace(from, () => to);

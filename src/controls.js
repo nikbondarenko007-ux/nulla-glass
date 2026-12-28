@@ -109,12 +109,13 @@ export class Switch extends Control {
     const let_go = (e) => {
       const p = this.held; if (!p || p.id !== e.pointerId) return;
       this.held = null; this.landing = true;
-      if (p.moved) {
+      if (e.type === "pointercancel") this.sync();
+      else if (p.moved) {
         this.eat = performance.now();
         const { x0, x1 } = this.g, right = p.x > (x0 + x1) / 2 ? 1 : 0;
         if (right !== this.value()) input.click(); else this.sync();
-      } else if (e.type === 'pointercancel') this.sync();
-      else setTimeout(() => { if (this.landing) this.sync(); }, 30);      // the click that follows flips it first
+      }
+      else setTimeout(() => { if (!this.dead && this.landing) this.sync(); }, 30);      // the click that follows flips it first
     };
     this.listen(window, 'pointerup', let_go); this.listen(window, 'pointercancel', let_go);
     this.listen(el, 'click', (e) => { if (!e.isTrusted) return; if (this.eat && performance.now() - this.eat < 80) { e.preventDefault(); e.stopPropagation(); } else this.mine = true; this.eat = 0; }, true);

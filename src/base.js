@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // Things every part needs: which engine to use, options from CSS, small DOM helpers.
 
 /** live: bends the real page (Chromium). copy: bends a copy of it (Safari, Firefox). */
@@ -6,6 +7,7 @@ export function engineOf() {
   return /Chrom(e|ium)\//.test(navigator.userAgent) && CSS.supports('backdrop-filter', 'url(#a)') ? 'live' : 'copy';
 }
 /** A telephone or a tablet with Chromium. It can do the same as a computer, only not as often, see wayOf in bed.js. */
+export const mono23 = Object.freeze({single:true,clearLens:true,flatPane:true,flow:23});
 export const pocket = engineOf() === 'live' && /Android/.test(navigator.userAgent);
 export const config = { engine: engineOf(), source: null, speed: 1 };      // and `sound`, see sound.js
 
@@ -92,7 +94,14 @@ export function onTheme(fn) {
   themed.add(fn);
   if (!watching) {
     watching = true;
-    const all = () => requestAnimationFrame(() => themed.forEach((f) => f()));
+    let scheduled = false;
+    const theme = () => document.documentElement.style.cssText.replace(/--(?:tg-(?:viewport|safe-area|content-safe-area|controls)|home-controls|ios-(?:safe|content|status|obscured)|desktop-tg)[^:]*:[^;]*;?/g,'').trim();
+    let previous = theme();
+    const all = records => {
+      if (scheduled || (Array.isArray(records) && records.every(r => r.attributeName === 'style') && theme() === previous)) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; previous = theme(); themed.forEach(f => f()); });
+    };
     matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', all);
     new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-mode', 'data-color-scheme'] });
   }

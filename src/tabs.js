@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // A bar of tabs, links, buttons or radio labels. The selected one lies under a drop of
 // glass: tap another and the drop flies there, or pick the drop up and drag it.
 import { Pane } from './pane.js';
@@ -33,7 +34,7 @@ class Give {
     const held = Math.max(0, up.x); this.tabs.drop.held = held; for (const e of [bar.tint, ...this.tabs.drop.washes]) e.style.setProperty('--lg-held', held.toFixed(3));
     // Not in Safari and Firefox: there everything on the bar would have to be copied again.
     if (this.tabs.way === 'live') {
-      const k = 1 + (Math.min(10 * this.tabs.drop.o.scale, el.offsetWidth * 0.026) * up.x) / el.offsetWidth;
+      const k = 1 + (Math.min(10 * this.tabs.drop.o.scale, this.tabs.layoutWidth * 0.026) * up.x) / this.tabs.layoutWidth;
       (this.hand ||= nudge(el)).put(0, 0, k, k);
       if (done && !up.to) { this.hand.end(); this.hand = null; }
     }
@@ -68,17 +69,21 @@ export class Tabs {
   /* ---- what is on the page ---- */
 
   read() {
+      const layout = this.drop.optics?.flow === 23 && tabLayout(this.el);
+      this.trackWidth = layout?.width;
+      this.layoutWidth = this.el.offsetWidth;
+      this.drop.layoutBox = {clientWidth:this.el.clientWidth, clientHeight:this.el.clientHeight};
     const { el } = this;
     this.items = [...el.querySelectorAll(ITEMS)]
       .filter((i) => { const up = i.parentElement.closest(ITEMS); return !isOurs(i) && i.offsetWidth && !(up && up !== el && el.contains(up)); })
       .map((i) => {
         i.dataset.lgItem = '';
-        const r = rectIn(el, i);
+        const r = layout ? layout.item(i) : rectIn(el, i);
         return { el: i, ...r, r: radiusOf(i, r.w, r.h) };
       });
     const c = this.items.map(mid), same = (k) => c.every((p) => Math.abs(p[k] - c[0][k]) < 4);
     this.axis = same('y') ? 'x' : same('x') ? 'y' : '';
-    el.style.touchAction = this.axis === 'y' ? 'pan-x' : 'pan-y';
+    el.style.touchAction = el.parentElement?.hasAttribute('data-glass-scroll') ? 'pan-x pan-y' : this.axis === 'y' ? 'pan-x' : 'pan-y';
     this.sorted = this.axis ? [...this.items].sort((a, b) => a[this.axis] - b[this.axis]) : this.items;
     this.drop.axis = this.axis;
     this.colours(); this.stale = true;
@@ -88,6 +93,7 @@ export class Tabs {
 
   /** The item's own radius, or the one that runs parallel to the bar's corner. */
   roundness(t) {
+    if (this.drop.optics?.flow & 1 && t.r) return Math.min(t.r,t.w/2,t.h/2);
     const bar = this.bar?.box().r ?? radiusOf(this.el, 1e4, 1e4);
     return Math.min(t.r || (bar ? Math.max(6, bar - Math.min(t.x, t.y)) : 1e3), t.w / 2, t.h / 2);
   }
@@ -128,6 +134,7 @@ export class Tabs {
     const r = this.roundness(it);
     if (instant || calm()) { this.drop.aim(it, r); this.drop.jump(); this.settle(); this.heard(); return; }
     this.live();
+    if (this.drop.o.interrupt === "stop") this.drop.m.x.v = this.drop.m.y.v = 0;
     this.drop.aim(it, r);
     if (this.thrown) { this.landing = 0; this.land(); }                    // let go after a drag: it lies down on the way
     else { if (far) this.drop.lift(true); this.landing = Math.max(1.5, this.drop.left * 0.13); }      // sent there: it lies down when it has almost arrived
@@ -169,7 +176,15 @@ export class Tabs {
 
   frame(rect, k) {
     if (this.el.dataset.lgLive !== '') return;
-    for (const e of this.drop.inks) e.style.setProperty('--lg-big', (1 + (this.drop.o.zoom - 1) * k).toFixed(3));
+    const zoom=(1 + (this.drop.o.zoom - 1) * k).toFixed(3);
+    for (const e of this.drop.inks) {
+      if (this.drop.optics?.flow & 2) {
+        if (e._zoom!==zoom) {
+          e._zoom=zoom;
+          for (let c=e.firstElementChild;c;c=c.nextElementSibling) c.style.setProperty('scale',zoom,'important');
+        }
+      } else e.style.setProperty('--lg-big',zoom);
+    }
     for (const t of this.items) {
       const hit = t.x < rect.x + rect.w && t.x + t.w > rect.x && t.y < rect.y + rect.h && t.y + t.h > rect.y;
       if (hit) cut(t.el, rect, t.x, t.y, t.w, t.h); else if (t.was) cut(t.el, null);
@@ -183,7 +198,7 @@ export class Tabs {
 
   /* ---- hands ---- */
 
-  point(e) { const r = this.el.getBoundingClientRect(), k = r.width / this.el.offsetWidth || 1; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
+  point(e) { const r = this.el.getBoundingClientRect(), k = r.width / (this.trackWidth || this.el.offsetWidth) || 1; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
 
   nearest(p) {
     let best = -1, far = Infinity;
@@ -212,6 +227,7 @@ export class Tabs {
     const p = this.p; if (calm()) return;
     clearTimeout(this.lost); p.on = true;
     const c = mid(this.items[p.i]); p.dx = p.at.x - c.x; p.dy = p.at.y - c.y;      // wherever the item is touched, the drop comes to its middle
+    if (this.drop.optics?.flow & 1 && this.give) this.give.hand ||= nudge(this.el);
     this.live(); this.give?.to(true); this.drop.lift(true); this.landing = 0; this.drag(false);
   }
   drag(inHand) { const p = this.p; this.drop.aim(this.follow({ x: p.at.x - p.dx, y: p.at.y - p.dy }), undefined, inHand); }
@@ -227,6 +243,12 @@ export class Tabs {
     this.thrown = false;
   }
 
+  clear() {
+    this.on = -1; this.landing = 0; this.drop.rest.style.display = 'none';
+    this.items.forEach(item => item.el.removeAttribute('data-lg-on'));
+    if (this.drop.lifted) this.drop.lift(false);
+    else if (!this.drop.busy) this.settle();
+  }
   wire() {
     const { el } = this, on = (t, n, f, o) => { t.addEventListener(n, f, o); (this.off ||= []).push(() => t.removeEventListener(n, f, o)); };
     on(el, 'pointerdown', (e) => {
@@ -234,7 +256,11 @@ export class Tabs {
       const at = this.point(e), i = this.nearest(at);
       if (i < 0) return;
       this.p = { id: e.pointerId, i, at, from: at, trail: [[performance.now(), at]] }; this.mine = e.isTrusted;
-      this.grab();
+      const strip = el.parentElement, press = this.p;
+      if (e.pointerType !== 'touch' || !strip?.hasAttribute('data-glass-scroll') || strip.scrollWidth <= strip.clientWidth) return this.grab();
+      press.timer = setTimeout(() => {
+        if (!this.dead && this.p === press && !press.moved) this.grab();
+      }, this.drop.o.holdDelay ?? 100);
     });
     on(window, 'pointermove', (e) => {
       const p = this.p; if (!p || e.pointerId !== p.id) return;
@@ -244,6 +270,7 @@ export class Tabs {
     }, { passive: true });
     on(window, 'pointerup', (e) => {
       const p = this.p; if (!p || e.pointerId !== p.id) return;
+      if (p.timer) { clearTimeout(p.timer); if (!p.on && !p.moved) this.grab(); }
       this.p = null; this.give?.to(false, p.moved);
       if (!p.on) return;                                       // nothing moves here: the click that follows does the rest
       const q = { x: p.at.x - p.dx, y: p.at.y - p.dy };
@@ -255,7 +282,7 @@ export class Tabs {
       if (p.moved) this.eat = performance.now();
       this.release(i, p);
     });
-    on(window, 'pointercancel', (e) => { const p = this.p; if (p && e.pointerId === p.id) { this.p = null; this.give?.to(false); if (p.on) this.go(this.on); } });
+    on(window, 'pointercancel', (e) => { const p = this.p; if (p && e.pointerId === p.id) { clearTimeout(p.timer); this.p = null; this.give?.to(false); if (p.on) this.on < 0 ? this.clear() : this.go(this.on); } });
     // after a drag the browser still sends a click to whatever is under the finger
     on(el, 'click', (e) => { if (!e.isTrusted) return; if (this.eat && performance.now() - this.eat < 80) { e.stopPropagation(); e.preventDefault(); } else this.mine = true; this.eat = 0; }, true);
     on(el, 'click', (e) => {
@@ -288,7 +315,7 @@ export class Tabs {
     const was = this.on;
     this.sent = i !== was && !!this.mine; this.mine = false;
     this.go(i);
-    requestAnimationFrame(() => { if (this.items[i] && this.marked() !== i) this.mark(i); });
+    requestAnimationFrame(() => { if (!this.dead && this.on === i && this.items[i] && this.marked() !== i) this.mark(i); });
     if (i !== was) this.el.dispatchEvent(new CustomEvent('glass:change', { bubbles: true, detail: { index: i, item: this.items[i].el } }));
   }
 
@@ -325,7 +352,7 @@ export class Tabs {
   set({ drop, bar, ...rest } = {}) { Object.assign(this.own, clean(drop)); this.bar?.set(rest); return this.refresh(); }
 
   destroy() {
-    this.dead = true; this.off.forEach((f) => f()); this.seen.disconnect(); this.size.disconnect(); this.offTheme();
+    this.dead = true; clearTimeout(this.p?.timer); this.off.forEach((f) => f()); this.seen.disconnect(); this.size.disconnect(); this.offTheme();
     clearTimeout(this.later); clearTimeout(this.early); clearTimeout(this.lost);
     this.items.forEach((t) => { cut(t.el, null); if (!t.el.getAttribute('style')) t.el.removeAttribute('style'); delete t.el.dataset.lgItem; delete t.el.dataset.lgOn; });
     this.give?.destroy(); this.drop.destroy(); this.bar?.destroy();
@@ -333,3 +360,5 @@ export class Tabs {
     this.restore();
   }
 }
+
+import { tabLayout } from './tab-layout.js';

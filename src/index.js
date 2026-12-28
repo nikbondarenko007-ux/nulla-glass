@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 import { Pane, defaults } from './pane.js';
 import { Tabs } from './tabs.js';
 import { Switch, Slider } from './controls.js';
@@ -40,7 +41,7 @@ glass.get = (el) => { if (waiting.has(el)) return glass(el); const it = made.get
 /** Takes the glass off and leaves the element as it was. */
 glass.remove = (el) => { if (!waiting.delete(el)) glass.get(el)?.destroy(); made.delete(el); };
 
-const all = (n) => (n.nodeType === 1 ? [n, ...n.querySelectorAll('[data-glass]')].filter((e) => !e.closest('.lg-space,.lg-bent')) : []);
+const all = (n) => (n.nodeType === 1 && n.localName !== 'lg-layer' && n.namespaceURI !== 'http://www.w3.org/2000/svg' ? [n, ...n.querySelectorAll('[data-glass]')].filter((e) => !e.closest('.lg-space,.lg-bent')) : []);
 
 /** The page opens at once: first the glass that can be seen, in small portions, then the rest while nothing else is going on. */
 function later(list) {
@@ -75,10 +76,19 @@ export function auto(root = document) {
       if (!e.closest('.lg-space,.lg-bent')) add(e);
       return;
     }
-    m.removedNodes.forEach((n) => all(n).forEach(drop)); m.addedNodes.forEach((n) => all(n).forEach(add));
+    if (m.target.localName === 'lg-layer' || m.target.namespaceURI === 'http://www.w3.org/2000/svg') return; m.removedNodes.forEach((n) => all(n).forEach(drop)); m.addedNodes.forEach((n) => all(n).forEach(add));
   }));
   seen.observe(top, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-glass'], attributeOldValue: true });
   return () => seen.disconnect();
 }
 
 export { config, defaults, play };
+
+import { boxLight } from './paint.js';
+import { setLight } from './base.js';
+import { dpr } from './drop.js';
+glass.rim = (button,width,height,radius) => {
+  const span = document.createElement('span');
+  setLight(span,boxLight(width,height,radius,button.o,dpr()));
+  return span.style;
+};

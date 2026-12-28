@@ -1,5 +1,9 @@
 # Changes
 
+## Nulla Glass · 1.5.0-rc.1 (local candidate)
+
+- Port Mono 23 from the nd3 preview and source-parity branch into the runtime. Keep Android maps, button playback, fractional tabs, rim(), clear() and scroll delay.
+
 ## Nulla Glass · Unreleased
 
 - Align the Mono 23 label copy and resting pill with fractional tab

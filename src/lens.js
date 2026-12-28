@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // Turns a bend map into something the browser can apply: an SVG filter.
 // One <filter> per pane of glass, all kept in a single invisible <svg>.
 
@@ -65,7 +66,7 @@ export class Lens {
    */
   set(map, w, h, { turn = null, pad = 0, blur = null, melt = 0.4, on = null } = {}) {
     this.map = map; this.turned = turn; this.pad = pad; this.on = on; this.pictures = [];
-    this.gap = null; this.size(w + pad * 2, h + pad * 2);
+    this.parked = null; this.gap = null; this.size(w + pad * 2, h + pad * 2);
     if (on) this.over(on, w, h);
     const kids = document.createDocumentFragment();
     const picture = (m, result) => this.pictures.push(...pictures(m, result, kids));
@@ -113,19 +114,30 @@ export class Lens {
    * map: one that ends where its glass does, made for w x h. rect: where in this glass that lies now, null for no hole.
    * k: how far the hole is open, 0..1.
    */
-  hole(map, w, h, rect, k) {
+  hole(map, w, h, rect, k, reuse) {
+    const current = this.gap || this.parked;
+    if (reuse && rect && current && map && current.map !== map) updateHole(current,map);
     if (!this.gap || !rect || this.gap.map !== map) {
+      if (pocket && !rect && this.gap) this.parked = this.gap;
       this.gap?.nodes.forEach((e) => e.remove()); this.gap = null;
       if (!rect || !this.pictures) { if (this.pictures) this.size(this.w, this.h); return; }
+      if (this.parked && this.parked.map === map) {
+        this.gap = this.parked;
+        this.el.append(...this.gap.nodes);
+      } else {
       const kids = document.createDocumentFragment(), list = pictures(map, 'hole', kids), open = node('feColorMatrix', { in: 'hole', result: 'open' }, kids);
       node('feComposite', { in: 'glass', in2: 'open', operator: 'out' }, kids);
-      this.gap = { map, list, open, nodes: [...kids.children] }; this.el.append(kids); this.size(this.w, this.h);
+      this.gap = { map, list, open, nodes: [...kids.children] }; this.el.append(kids);
+      }
+      this.parked = null;
+      this.size(this.w, this.h);
     }
     if (this.gap.k !== k) { this.gap.k = k; this.gap.open.setAttribute('values', `0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${k.toFixed(3)} 0`); }
     const kx = rect.w / w, ky = rect.h / h;
+    if (pocket) return placeTiles(this.gap.list,w,h,this.pad + rect.x,this.pad + rect.y,kx,ky,this.direct);
     for (const [m, p, el] of this.gap.list) {
       const [x, W] = spanOf(p.x, w, m.c, m.m), [y, H] = spanOf(p.y, h, m.c, m.m), a = { x: this.pad + rect.x + x * kx, y: this.pad + rect.y + y * ky, width: W * kx, height: H * ky };
-      for (const k in a) el.setAttribute(k, a[k].toFixed(3));
+      for (const k in a) svgWrite(el,k,a[k].toFixed(3));
     }
   }
 
@@ -145,3 +157,7 @@ export class Lens {
   melt(blur) { this.last.forEach((e, i) => e.setAttribute('stdDeviation', this.boxed ? blur : i ? `0 ${blur}` : `${blur} 0`)); }
   destroy() { this.el.remove(); }
 }
+
+function svgWrite(el,k,v) { if (el.getAttribute(k) !== v) el.setAttribute(k,v); }
+import { placeTiles } from './tiles.js'; import { pocket } from './base.js';
+import { updateHole } from './render.js';

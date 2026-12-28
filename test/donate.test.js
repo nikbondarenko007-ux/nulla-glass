@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { adapt } from '../scripts/donate/compat.mjs';
 import { tabOptics } from '../scripts/donate/tab-optics.js';
 import { Edge } from '../src/edge.js';
+import { original } from '../scripts/donate/compat.mjs';
 import { spanOf } from '../src/paint.js';
 import { placeTiles } from '../scripts/donate/tiles.js';
 import { boxPath } from '../src/drop.js';
@@ -162,15 +163,14 @@ test('return rehearsal is opt-in, requires full cover and restores springs befor
 });
 
 test('Donate reuses edge buffers with identical SVG paths across width changes',async()=>{
-  const src=readFileSync('src/edge.js','utf8').replaceAll('\r\n','\n');
-  const result=await build({stdin:{contents:adapt('edge.js',src),resolveDir:process.cwd()+'/src'},
+  const result=await build({stdin:{contents:original('edge.js'),resolveDir:process.cwd()+'/src'},
     bundle:true,write:false,format:'iife',globalName:'api'});
   const scope={};
   runInNewContext(result.outputFiles[0].text,scope);
   const line=()=>({getAttribute(){return this.d},setAttribute(k,v){this[k]=v}});
   const make=C=>Object.assign(Object.create(C.prototype),{fit(){},X:[],Y:[],N:[],M:[],
     hair:line(),thin:line(),at:.75,skin:{style:{}},strokes:[line()],hues:Array.from({length:4},line)});
-  const ref=make(Edge), actual=make(scope.api.Edge), buffers=new Set();
+  const ref=make(scope.api.Edge), actual=make(Edge), buffers=new Set();
   for(let i=0;i<60;i++){
     const f=(1-Math.cos(i*Math.PI/30))/2;
     const draw=e=>{

@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // The edge of the bar, seen through the drop. A drop that has lifted off reaches over the edge of its bar, and through a
 // lens nothing is seen quite where it is: near the rim the edge is drawn into the drop. Where it comes in under the rim,
 // at a slant, its colours part. It is a line and not a picture, so it needs no lens: it is worked out point by point and
@@ -37,7 +38,9 @@ export class Edge {
   /** Takes its look from the pane: the same colour, the same light. */
   fit({ o, b, tint }) {
     const S = o.scale || 1, { h, r } = b, key = [b.w, h, r, S, o.rim, o.shine, o.glow, o.shade, o.back, o.side].join();
-    this.wash.style.background = tint.style.background; this.wash.style.setProperty('--lg-more', tint.style.getPropertyValue('--lg-more'));
+    const bg=tint.style.background, more=tint.style.getPropertyValue('--lg-more');
+    if (!this.quiet || this.washBg!==bg) this.wash.style.background=this.washBg=bg;
+    if (!this.quiet || this.washMore!==more) this.wash.style.setProperty('--lg-more',this.washMore=more);
     if (this.key === key) return; this.key = key; this.S = S;
     this.soft.replaceChildren(); this.lines.replaceChildren();
     // Light comes from above and leaves at the bottom. At the sides there is none.
@@ -68,9 +71,22 @@ export class Edge {
       }
       at(to);
     };
+    const arcs = this.arcs ||= [];
+    let corner = 0;
     const bow = (cx, cy, a) => {                               // a corner
       const near = cx + r > L && cx - r < R && cy + r > T && cy - r < B, k = near ? Math.max(2, Math.ceil((r * 1.571) / step)) : 3;
-      for (let i = 1; i < k; i++) { const q = a + (Math.PI / 2) * (i / k), c = Math.cos(q), s = Math.sin(q); put(cx + c * r, cy + s * r, -c, -s); }
+      const slot = 2 * corner++ + Number(near);
+      let arc = arcs[slot];
+      if (!arc || arc.cx !== cx || arc.cy !== cy || arc.r !== r || arc.k !== k) {
+        const points = [];
+        for (let i = 1; i < k; i++) {
+          const q = a + (Math.PI / 2) * (i / k), c = Math.cos(q), s = Math.sin(q);
+          points.push(cx + c * r, cy + s * r, -c, -s);
+        }
+        arc = arcs[slot] = {cx,cy,r,k,points};
+      }
+      const p = arc.points;
+      for (let i = 0; i < p.length; i += 4) put(p[i],p[i+1],p[i+2],p[i+3]);
     };
     run(r, w - r, L, R, d.rx, T < 0 && B > 0, (x) => put(x, 0, 0, 1)); bow(w - r, r, -Math.PI / 2);
     run(r, h - r, T, B, d.ry, L < w && R > w, (y) => put(w, y, -1, 0)); bow(w - r, h - r, 0);
@@ -87,11 +103,39 @@ export class Edge {
     // Where a point is seen that lies `e` px inside the edge. `aside`: and how far along the rim its colour goes, px.
     const seen = (i, e, aside) => {
       const x = X[i] + N[i] * e, y = Y[i] + M[i] * e, d = boxField((x - cx) / sx, (y - cy) / sy, s.W, s.H, s.R, q), c = s.pull(d) * k;
-      out.x = x + (q.x * c + q.y * aside) * sx; out.y = y + (q.y * c - q.x * aside) * sy; out.d = d; return out;
+      out.x = x + (q.x * c + q.y * aside) * sx; out.y = y + (q.y * c - q.x * aside) * sy; out.d = d; out.pull = c; return out;
     };
-    let edge = '', thin = ''; const P = new Float64Array(n * 2), D = new Float64Array(n);
+    const inset = this.thin ? Math.abs(this.at) : 0;
+    const marginX = 1 + inset + 2 * STEP * sx, marginY = 1 + inset + 2 * STEP * sy;
+    this.fixed ||= [];
+    let edge = '', thin = ''; if (!this.depths || this.depths.length < n) {
+      const capacity = Math.ceil(n / 64) * 64;
+      this.points = new Float64Array(capacity * 2);
+      this.depths = new Float64Array(capacity);
+      this.rays = new Float64Array(capacity * 3);
+      this.labels = new Array(capacity);
+    }
+    const P = this.points, D = this.depths, rays = this.rays, labels = this.labels;
     for (let i = 0; i < n; i++) {
-      const p = seen(i, 0, 0); P[i * 2] = p.x; P[i * 2 + 1] = p.y; D[i] = p.d; edge += (i ? 'L' : 'M') + f(p.x) + ' ' + f(p.y);
+      if (s.zeroOutside && (
+        X[i] < cx - marginX || X[i] > cx + drop.w + marginX ||
+        Y[i] < cy - marginY || Y[i] > cy + drop.h + marginY)) {
+        D[i] = -Infinity;
+        const last = this.fixed[i];
+        if (!last || last.x !== X[i] || last.y !== Y[i] || last.nx !== N[i] ||
+            last.ny !== M[i] || last.at !== this.at || last.thin !== !!this.thin) {
+          const text = f(X[i]) + ' ' + f(Y[i]);
+          const inner = this.thin ? f(X[i] + N[i] * this.at) + ' ' + f(Y[i] + M[i] * this.at) : '';
+          this.fixed[i] = {x:X[i],y:Y[i],nx:N[i],ny:M[i],at:this.at,thin:!!this.thin,text,inner};
+        }
+        edge += (i ? 'L' : 'M') + this.fixed[i].text;
+        if (this.thin) thin += (i ? 'L' : 'M') + this.fixed[i].inner;
+        continue;
+      }
+      const p = seen(i, 0, 0); P[i * 2] = p.x; P[i * 2 + 1] = p.y; D[i] = p.d;
+      rays[3*i] = q.x; rays[3*i+1] = q.y; rays[3*i+2] = p.pull;
+      labels[i] = f(p.x) + ' ' + f(p.y);
+      edge += (i ? 'L' : 'M') + labels[i];
       if (this.thin) { seen(i, this.at, 0); thin += (i ? 'L' : 'M') + f(out.x) + ' ' + f(out.y); }
     }
     edge += 'z'; skin.style.clipPath = `path("${edge}")`;
@@ -104,13 +148,17 @@ export class Edge {
       const end = () => { if (there.length > 1) paths[o + kind] += `M${there.join('L')}L${back.reverse().join('L')}z`; there = []; back = []; };
       for (let i = 0; i < n; i++) {
         if (D[i] < -STEP * 2 || D[i] > DEEP * z) { end(); continue; }
-        const p = seen(i, 0, way * a * (1 - smooth((D[i] / z - NEAR) / (DEEP - NEAR)))), x = P[i * 2], y = P[i * 2 + 1], now = (p.x - x) * N[i] + (p.y - y) * M[i] > 0 ? 1 : 0;
-        const here = f(x) + ' ' + f(y), off = f(p.x) + ' ' + f(p.y);
+        const aside = way * a * (1 - smooth((D[i] / z - NEAR) / (DEEP - NEAR)));
+        const nx = rays[3*i], ny = rays[3*i+1], c = rays[3*i+2];
+        out.x = X[i] + (nx * c + ny * aside) * sx;
+        out.y = Y[i] + (ny * c - nx * aside) * sy;
+        const p = out, x = P[i * 2], y = P[i * 2 + 1], now = (p.x - x) * N[i] + (p.y - y) * M[i] > 0 ? 1 : 0;
+        const here = labels[i], off = f(p.x) + ' ' + f(p.y);
         if (now !== kind && there.length) { there.push(here); back.push(off); end(); }
         kind = now; there.push(here); back.push(off);
       }
       end();
     }
-    this.hues.forEach((e, i) => e.setAttribute('d', paths[i]));
+    this.hues.forEach((e, i) => { if (e.getAttribute('d') !== paths[i]) e.setAttribute('d', paths[i]); });
   }
 }

@@ -45,9 +45,9 @@ export class Water {
   }
 
   /** `speed` is how quickly it flies, `stretch` how much it gives: 0 for a stone, 1 for water. `scale`: how much larger than usual everything is. */
-  step(dt, speed, stretch = 1, scale = 1) {
+  step(dt, speed, stretch = 1, scale = 1, damping = water.land) {
     const { x, y, ex, ey, was, hand } = this, c = water;
-    x.step(dt, speed, c.land); y.step(dt, speed, c.land);
+    x.step(dt, speed, damping); y.step(dt, speed, damping);
     const vx = (x.x - was.x) / dt, vy = (y.x - was.y) / dt, v = this.v = Math.hypot(vx, vy);
     was.x = x.x; was.y = y.x;
     if (hand) { const f = ease(dt, 0.03); hand.x += (vx - hand.x) * f; hand.y += (vy - hand.y) * f; }

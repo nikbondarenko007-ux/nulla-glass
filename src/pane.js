@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // A pane of glass behind an element's content.
 import { boxBend, boxTurn, boxTwins, boxLight } from './paint.js';
 import { Lens } from './lens.js';
@@ -54,7 +55,7 @@ export class Pane {
     this.keep = new MutationObserver(() => { if (!this.dead && this.pane.parentNode !== el) el.appendChild(this.pane); });
     this.keep.observe(el, { childList: true });
     this.offTheme = onTheme(() => this.refresh());
-    this.paint(); this.o = this.resolve(); this.refresh();
+    this.refresh();
   }
   /** Inline styles this kind of glass will write to the element. */
   touches() { return ['scale', 'translate']; }
@@ -70,7 +71,7 @@ export class Pane {
   build() {
     this.pane = make('lg-pane', this.el); this.pane.setAttribute('aria-hidden', 'true');
     this.view = make('lg-view', this.pane); this.tint = make('lg-tint', this.pane); this.light = make('lg-light', this.pane);
-    this.lens = this.way === 'live' ? new Lens() : null;
+    this.lens = this.way === 'live' && !this.measureButton ? new Lens() : null;
   }
 
   // An opaque background would hide the page from the glass, so the element's own
@@ -117,7 +118,7 @@ export class Pane {
 
   // While a box is being resized the old pictures are stretched; new ones are drawn
   // when it stops. Drawing on every step would be the only slow thing in here.
-  resized() {
+  resized() { this.measureButton?.();
     const b = this.box();
     if (!this.b) return this.refresh();
     if (b.w === this.b.w && b.h === this.b.h) return;
@@ -129,7 +130,7 @@ export class Pane {
   refresh(force) {
     if (this.dead) return this;
     this.paint();
-    const was = this.o, o = this.o = this.resolve(), b = this.box();
+    const was = this.o || {}, o = this.o = this.resolve(), b = this.box();
     if (b.w < 4 || b.h < 4) return this;
     const opt = { ...o, bezel: Math.min(o.bezel, b.w / 2, b.h / 2) }, dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
     const back = this.lie();
@@ -160,7 +161,7 @@ export class Pane {
 
   bend(b, o, dpr) {
     if (this.bed || this.way === 'none') return;
-    this.glass = [b, o, dpr]; this.grind(this.lens ||= new Lens(this.way === 'copy'));
+    this.glass = [b, o, dpr]; this.pendingBend = this.covers && this.full === 1; if (this.pendingBend) return; this.grind(this.lens ||= new Lens(this.way === 'copy'));
   }
   /** Makes a lens into this piece of glass. */
   grind(lens) {
@@ -177,11 +178,14 @@ export class Pane {
   apply(o) {
     if (!this.b) return;                                      // it has no size yet
     const k = Math.max(0, Math.min(1, o.amount)) * (this.seen ?? 1), z = this.zoom = 1 / (1 - (1 - 1 / (this.near || 1)) * k);
+    if (this.pendingBend && (k !== 1 || !this.covers)) {
+      this.pendingBend = false; this.grind(this.lens ||= new Lens(this.way === 'copy'));
+    }
     this.lens?.strength(k * z); this.lens?.part(o.rainbow * k);
     for (const e of [this.light, this.tint, this.cast]) if (e) e.style.opacity = k < 1 ? k : '';
     const f = { ...o, blur: k < 1 ? visible(o.blur * k) : o.blur, contrast: 1 + (o.contrast - 1) * k, saturate: 1 + (o.saturate - 1) * k, bright: 1 + (o.bright - 1) * k };
     if (this.bed) { this.now = { k, hue: o.rainbow * k, blur: f.blur, contrast: f.contrast, saturate: f.saturate, bright: f.bright }; return this.bed.soon(); }
-    if (this.covers && (k === 1 || this.way === 'copy')) { this.mirror?.destroy(); this.bent?.remove(); this.mirror = this.bent = null; return setBackdrop(this.view, 'none'); }
+    if (this.covers && (k === 1 || (this.way === 'copy' && this.solid))) { this.mirror?.destroy(); this.bent?.remove(); this.mirror = this.bent = null; return setBackdrop(this.view, 'none'); }
     const source = this.way === 'copy' && sourceOf(this.el, o.source);
     if (source) return this.reflect(source, f);
     setBackdrop(this.view, k === 0 ? 'none' : filterCss(this.frost(f), this.way === 'live' && this.lens ? this.lens.url : ''));

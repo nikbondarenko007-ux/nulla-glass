@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // Small pictures make a pane of glass:
 //   the bend map  - where each pixel should fetch the page from (red = x, green = y)
 //   the turn map  - which way the rim runs at each pixel: the rainbow is spread along it
@@ -19,7 +20,7 @@ const pen = (c) => c.getContext('2d', { willReadFrequently: true });
  */
 const shelf = new Map();
 function once(key, make) {
-  key = key.join(); const kept = shelf.get(key) || make();
+  key = key.join(); const kept = shelf.get(key) || fixedTabs?.[key] || make();
   shelf.delete(key); shelf.set(key, kept); if (shelf.size > 80) shelf.delete(shelf.keys().next().value);
   return kept;
 }
@@ -36,7 +37,7 @@ function tileOf(w, h, r, edge) {
  * say which way is "in" there, q.round how far away the middle of the corner is. Outside the box the depth is below
  * zero. `across` and `down` are the part of the box in the picture: where it begins, how long it is, and how many pixels.
  */
-function walkBox(w, h, r, edge, [x0, X, W], [y0, Y, H], fn) {
+function walkBox(w, h, r, edge, [x0, X, W], [y0, Y, H], fn, pixels) {
   // Where the curved edge is wider than the corner, the direction comes from a rounder
   // box: otherwise the edge would meet itself in a hard diagonal crease.
   const r2 = Math.min(Math.max(r, edge), w / 2, h / 2), c = Math.max(r, edge), n = { x: 0, y: 0 }, q = { x: 0, y: 0, round: 0 };
@@ -48,6 +49,15 @@ function walkBox(w, h, r, edge, [x0, X, W], [y0, Y, H], fn) {
       const e = boxField(x, y, w, h, r2, q), d = r2 > r ? boxField(x, y, w, h, r, n) : e; if (d >= edge) continue;
       q.round = q.x && q.y ? r2 - e : 1e9;                     // a straight edge is part of a very large circle
       fn(j * W + i, d, q);
+      // The horizontal straight has identical depth and normal. Never
+      // duplicate a dithered map pixel or cross into the rounded corners.
+      if (pixels && !q.x && x > c + edge && x < w - c - edge) {
+        const end = Math.min(W, Math.floor((w - c - edge - x0) * W / X));
+        if (end > i + 1) {
+          pixels.fill(pixels[j * W + i], j * W + i + 1, j * W + end);
+          i = end - 1;
+        }
+      }
     }
   }
 }
@@ -270,8 +280,12 @@ export function boxLight(w, h, r, o, dpr, whole = false) {
   const edge = EDGE * Math.max(1, o.scale || 1), t = whole ? { w, h, cx: 0, cy: 0 } : tileOf(w, h, r, edge);
   return once(['light', t.w, t.h, r, dpr, whole, o.light, o.shine, o.glow, o.rim, o.shade, o.back, o.side, o.scale], () => {
     const c = canvas(Math.round((t.w + HAIR * 2) * dpr), Math.round((t.h + HAIR * 2) * dpr)), x = pen(c), img = x.createImageData(c.width, c.height);
-    walkBox(t.w, t.h, r, edge, [-HAIR, t.w + HAIR * 2, c.width], [-HAIR, t.h + HAIR * 2, c.height], (i, d, q) => putLight(img.data, i, lightAt(d, q.x, q.y, o), shadeAt(d, o)));
+    walkBox(t.w, t.h, r, edge, [-HAIR, t.w + HAIR * 2, c.width], [-HAIR, t.h + HAIR * 2, c.height], (i, d, q) => putLight(img.data, i, lightAt(d, q.x, q.y, o), shadeAt(d, o)), pocket && whole ? new Uint32Array(img.data.buffer) : null);
     x.putImageData(img, 0, 0);
     return { url: c.toDataURL(), cx: t.cx + HAIR, cy: t.cy + HAIR, out: HAIR, dpr, whole };
   });
 }
+
+import monoMaps from './mono-maps.js';
+export const fixedTabs = pocket ? monoMaps : null;
+export { once, walkBox, grain, pen, fade, cutOf, ALL }; import { pocket } from './base.js';

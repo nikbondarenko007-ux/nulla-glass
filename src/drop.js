@@ -1,3 +1,4 @@
+// Modified by Nulla Glass: Mono 23 integration.
 // The drop: a small lens that lifts off, gives like water while it travels and settles again.
 // Tabs, the switch and the slider are all the same drop with different things under it.
 // How it moves is in water.js; here it gets its glass and is put on the page.
@@ -47,7 +48,7 @@ export const dpr = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
  */
 const flown = new Set();
 export function rehearse(drop, ink, night) {
-  if (drop.way !== 'live' || calm()) return;
+  if (drop.way !== 'live' || calm() || pocket) return;
   const { o, host, pane } = drop, w = ink ? drop.w.to : 56, h = ink ? drop.h.to : 40, W = ink ? host.clientWidth : 200, H = ink ? host.clientHeight : 60;
   const kind = [o.rainbow > 0, o.glint > 0, o.blur > 0, !!ink, !!night, w * h > 9e3, pane && [pane.o.blur * o.frost > 0, pane.o.rainbow > 0, pane.o.zoom !== 1]].join();
   if (flown.has(kind)) return;
@@ -57,7 +58,8 @@ export function rehearse(drop, ink, night) {
     stage.setAttribute('aria-hidden', 'true'); Object.assign(stage.style, { width: W + 'px', height: H + 'px' });
     const bar = pane && new pane.constructor(stage, { ...pane.o, radius: pane.b.r }); if (bar) d.lie(bar);
     if (ink) { const p = ink.cloneNode(true); p.style.display = ''; d.print(p, night); }
-    d.aim(at, drop.radius ?? 20); d.lift(true);
+    d.aim(at, drop.radius ?? 20);
+    d.lift(true);
     setTimeout(() => d.aim({ ...at, x: at.x + (at.x + w * 2 < W ? w : -w) }, drop.radius ?? 20), 120);
     setTimeout(() => { d.onrest = () => { d.destroy(); bar?.destroy(); stage.remove(); }; d.lift(false); }, 380);
   });
@@ -112,7 +114,9 @@ export class Drop {
    * the drop bends the page itself, as frosted as the pane is. Above that comes the veil, the pane's colour with its
    * edge, see edge.js. Where the drop has a copy of the page, it simply covers the pane.
    */
-  lie(pane) { this.pane = pane; pane.drop = this; pane.paint(); this.veil = make('lg-veil'); this.edge = new Edge(this.veil); this.arrange(); }
+  lie(pane) { this.pane = pane; pane.drop = this; pane.paint(); this.veil = make('lg-veil'); this.edge = new Edge(this.veil);
+    this.optics = pocket && this.way === "live" && this.o.mono23 ? mono23 : null;
+    this.arrange(); }
   /** Is its glass drawn by a shader, together with that of its pane, see bed.js, or by itself, see groove.js? */
   get drawn() { return !!this.lent || !!this.pane?.bed; }
   lend(on) {
@@ -141,11 +145,14 @@ export class Drop {
     const { pane, now: s, veil, o } = this, t = Math.min(1, k / CLEAR), h = t * t * (3 - 2 * t);
     // the veil is cut out in the same way as the hole it fills: a box that is moved and stretched would be off by half a pixel, and that is a line
     veil.style.clipPath = rect ? `path("${boxPath({ ...rect, x: rect.x + SPILL, y: rect.y + SPILL })}")` : '';
-    if (rect) { veil.style.opacity = pane.tint.style.opacity; this.edge.wash.style.opacity = (1 - (1 - o.veil) * h).toFixed(3); this.edge.draw(pane, rect, s, o.scale, k, hue); }
+    if (rect) { const alpha = pane.tint.style.opacity, wash = (1 - (1 - o.veil) * h).toFixed(3);
+      if (!this.edge.quiet || this.veilAlpha !== alpha) veil.style.opacity = this.veilAlpha = alpha;
+      if (!this.edge.quiet || this.washAlpha !== wash) this.edge.wash.style.opacity = this.washAlpha = wash; this.edge.draw(pane, rect, s, o.scale, k, hue); }
     if (!this.deep) return;
     const { lens, tint, light, halo, b: { w, h: H } } = pane;
     if (pane.bed) { if (this.spot) this.spot.there = h; } else lens?.hole(s.lens?.map, s.W, s.H, rect, h);
-    cut(tint, rect, 0, 0, w, H); cut(light, rect, -halo, -halo, w + halo * 2, H + halo * 2); if (pane.cast) cut(pane.cast, rect, 0, 0, w, H, 400);
+    cut(tint, rect, 0, 0, w, H);
+    cut(light, rect, -halo, -halo, w + halo * 2, H + halo * 2); if (pane.cast) cut(pane.cast, rect, 0, 0, w, H, 400);
   }
 
   /**
@@ -179,7 +186,7 @@ export class Drop {
   /** The lens for what is printed. */
   paper(s) {
     if (s.print || !this.inks.length || this.way === 'none') return;
-    s.print = new Print(s, this.o.scale * s.z, this.night, !!this.room);
+    s.print = new Print(s, this.o.scale * s.z, this.night, !!this.room, (this.optics?.flow & 4) ? this : null, this.optics?.single);
   }
 
   fit() { this.room?.fit(this.host); this.desks?.forEach((d) => d.fit(this.host)); }
@@ -207,9 +214,9 @@ export class Drop {
 
   tick(dt) {
     const { m, w, h, up, o } = this;
-    m.step(dt, o.speed, o.stretch, o.scale);
+    m.step(dt, o.speed, o.stretch, o.scale, o.damping);
     w.step(dt, o.speed, 1); h.step(dt, o.speed, 1);
-    up.step(dt, 24, 1);
+    up.step(dt, o.liftSpeed ?? 24, 1);
     // the faster it goes, the further its colours part
     const v = Math.min(1, m.v / (700 * o.scale));
     this.rush += (v - this.rush) * (1 - Math.exp(-dt * (v > this.rush ? 22 : 7)));
@@ -242,14 +249,14 @@ export class Drop {
     let s = this.shapes.get(key);
     if (!s) {
       const a = this.o, q = a.scale * z, o = { ...a, bezel: Math.min(a.bezel * q, W / 2, H / 2), depth: a.depth * q, gap: a.gap * q }, strip = { bezel: Math.min(o.bezel, STRIP * q) };
-      const lens = this.way === 'none' || this.drawn ? null : new Lens(copy), k = a.fine || Math.min(2, dpr()); let pad = BLEED, shaped = false;
+      const lens = this.way === 'none' || this.drawn || this.optics?.flatPane ? null : new Lens(copy), k = a.fine || Math.min(2, dpr()); let pad = BLEED, shaped = false;
       if (lens) {
         // a copy with see-through parts cannot be split into colours and put together again
         const turn = o.rainbow && !(copy && !this.mirror) ? boxTurn(W, H, R, strip, k, BLEED, !copy) : null, map = boxBend(W, H, R, { ...o, zoom: 1 }, k, BLEED, !copy);
         pad += Math.ceil(map.out); shaped = map.shaped;        // how far outside its outline the lens looks
-        lens.set(map, W, H, { turn, pad, blur: copy && this.glass.blur ? this.glass.blur * z : null, melt: Math.max(0.4, a.melt / dpr()) });
+          lens.set(map, W, H, { turn, pad, blur: copy && this.glass.blur ? this.glass.blur * z : null, melt: Math.max(0.4, a.melt / dpr()) });
       }
-      s = { W, H, R, o, lens, pad, band: bandOf(W, H, strip), pull: pullOf(o), shaped, light: boxLight(W / z, H / z, R / z, a, dpr(), true), z, key };
+      s = { W, H, R, o, lens, pad, band: bandOf(W, H, strip), pull: fixedTabs ? matchingPull(this,o) : pullOf(o), zeroOutside: pocket, shaped, light: boxLight(W / z, H / z, R / z, a, dpr(), true), z, key };
       this.shapes.set(key, s); this.paper(s);
       if (this.shapes.size > 40) { const [old] = this.shapes.keys(); if (old !== this.now?.key) { this.drown(this.shapes.get(old)); this.shapes.delete(old); } }
     }
@@ -265,18 +272,27 @@ export class Drop {
 
   /** Makes the lenses a flight will need before it starts. */
   warm(sizes) {
+    if (fixedTabs && this.o.mono23) {
+      this.widest = Math.max(...sizes.map(s=>s.w));
+      return;
+    }
     const list = sizes.map((s) => [s.w, s.h, s.r]), all = sizes.map((s) => s.w), least = Math.min(...all), most = this.widest = Math.max(...all);
     if (most - least > 1) for (let k = Math.ceil(least / STEP) * STEP; k < most + STEP - 1; k += STEP) list.push([sizes[0].w, sizes[0].h, sizes[0].r, k]);
-    clearTimeout(this.later);
-    const next = () => { const t = performance.now(); while (list.length && performance.now() - t < 6) this.lensFor(...list.shift()); if (list.length) this.later = setTimeout(next, 30); };
-    this.later = setTimeout(next, 120);
+    this.pendingShapes = list;
+    piecesAtRest(() => {
+      if (this.pendingShapes !== list || !list.length) return false;
+      const start = performance.now();
+      do { this.lensFor(...list.shift()); } while (list.length && performance.now()-start < 6);
+      return list.length > 0;
+    });
   }
 
   use(s) {
     const g = this.glass, look = [g.blur, g.contrast, g.saturate, g.bright].join(' ');
     if (this.now === s && this.look === look) return;
-    this.now = s; this.look = look;
+    this.now = s; this.look = look; s.lens?.select?.();
     for (const e of [this.el, this.top]) Object.assign(e.style, { width: s.W + 'px', height: s.H + 'px', borderRadius: s.R + 'px' });
+
     this.wear(s);
     this.bent.style.inset = -s.pad + 'px'; this.view.classList.toggle('lg-shaped', !!(s.lens && s.shaped));
     setLight(this.light, s.light);
@@ -288,7 +304,7 @@ export class Drop {
     this.k = -1; this.hue = -1;
     if (this.drawn) return;
     if (this.room) { s.lens?.frost(g.blur * s.z); this.bent.style.filter = filterCss({ blur: 0, saturate: this.o.saturate }, s.lens?.url || ''); }
-    else setBackdrop(this.bent, filterCss(g, s.lens?.url || ''));
+    else if (!this.optics?.clearLens) setBackdrop(this.bent, filterCss(g, s.lens?.url || ''));
   }
 
   /** Puts everything where it belongs now, and tells where that is: cx and cy are its middle, sx and sy how far it is stretched, k is how far it is up. */
@@ -308,7 +324,7 @@ export class Drop {
     const { s, up, k, cx, cy, sx, sy, box } = this.put(), { m, o } = this, { w: ww, h: hh } = box;
     const seen = k > 0.004;
     const woke = seen && !this.seen;
-    const pane = (this.mirror || this.deep) && this.pane, bed = pane?.bed;
+    const pane = !this.optics?.flatPane && (this.mirror || this.deep) && this.pane, bed = pane?.bed;
     if (seen !== this.seen) {
       this.seen = seen; this.el.style.display = seen ? 'block' : 'none';
       if (this.veil) Object.assign(this.veil.style, { display: seen && pane ? 'block' : 'none' });
@@ -320,7 +336,7 @@ export class Drop {
     if (open !== this.wide) { this.wide = open; this.top.style.display = open ? 'block' : 'none'; }
     const hue = o.rainbow * k * (1 + (o.rush - 1) * this.rush);
     if (bed) { this.spot = seen ? { ...this.glass, box, shape: s, k, hue: hue * o.scale * s.z, there: 0 } : null; bed.soon(); }
-    s.print?.draw(box, this.host, o.smear * k);
+    s.print?.draw(box, this.layoutBox || this.host, o.smear * k);
     this.rest.style.opacity = (1 - k).toFixed(3);
     if (seen) {
       this.light.style.opacity = k.toFixed(3);
@@ -336,6 +352,7 @@ export class Drop {
       }
     }
     if (open) this.desks?.forEach((d, i) => { const q = i ? s.print.small : 1; d.stay(cx, cy, sx / q, sy / q, (s.W / 2) * q, (s.H / 2) * q); });
+
     this.onframe?.(box, k, s.pad);
   }
 
@@ -351,11 +368,22 @@ export class Drop {
   drown(s) { s.lens?.destroy(); s.print?.destroy(); }
   forget() { this.shapes.forEach((s) => this.drown(s)); this.shapes.clear(); this.now = null; }
   set(o) { Object.assign(this.o, o); this.forget(); this.draw(); }
-  destroy() { stop(this); clearTimeout(this.later); this.forget(); this.mirror?.destroy(); for (const e of [this.el, this.top, this.rest, ...this.inks, this.veil]) e?.remove(); }
+  destroy() { stop(this);
+    this.pendingShapes = null; clearTimeout(this.later); this.forget(); this.mirror?.destroy(); for (const e of [this.el, this.top, this.rest, ...this.inks, this.veil]) e?.remove(); }
 }
 
 /** SVG path of a rounded box with elliptical corners. */
-export function boxPath({ x, y, w, h, rx, ry }) {
+let lastOutline;
+export function boxPath(rect) {
+  if (!pocket) return originalOutline(rect);
+  const { x, y, w, h, rx, ry } = rect, old = lastOutline;
+  if (old && w === old.w && h === old.h && rx === old.rx && ry === old.ry)
+    return 'M' + (x + rx).toFixed(2) + ' ' + y.toFixed(2) + old.relative;
+  const path = originalOutline(rect);
+  lastOutline = { w, h, rx, ry, relative:path.slice(path.indexOf('h')) };
+  return path;
+}
+function originalOutline({ x, y, w, h, rx, ry }) {
   const n = (v) => v.toFixed(2), a = `a${n(rx)} ${n(ry)} 0 0 1 `;
   return `M${n(x + rx)} ${n(y)}h${n(w - 2 * rx)}${a}${n(rx)} ${n(ry)}v${n(h - 2 * ry)}${a}${n(-rx)} ${n(ry)}h${n(2 * rx - w)}${a}${n(-rx)} ${n(-ry)}v${n(2 * ry - h)}${a}${n(rx)} ${n(-ry)}z`;
 }
@@ -364,3 +392,17 @@ export function boxPath({ x, y, w, h, rx, ry }) {
 export function cut(el, rect, x = 0, y = 0, w = 0, h = 0, far = 99) {
   el.style.clipPath = rect ? `path(evenodd,"M${-far}${-far}h${(w + far * 2).toFixed(0)}v${(h + far * 2).toFixed(0)}h${(-w - far * 2).toFixed(0)}z${boxPath({ ...rect, x: rect.x - x, y: rect.y - y })}")` : '';
 }
+
+
+import { fixedTabs } from './paint.js';
+function matchingPull(drop,o) {
+  const last=drop.pullOptions;
+  if (!last || last.bezel!==o.bezel || last.depth!==o.depth || last.gap!==o.gap ||
+      last.ior!==o.ior || last.profile!==o.profile || last.most!==o.most) {
+    drop.pullOptions=o;
+    drop.rimPull=pullOf(o);
+  }
+  return drop.rimPull;
+}
+
+import { mono23, pocket } from './base.js'; import { piecesAtRest } from './rest.js';
