@@ -18,7 +18,7 @@ test('package entry points, declarations and named imports still match 1.4.1', (
   for(const declaration of original(pkg.types).split('\n').filter(l=>l.startsWith('export '))) assert.ok(types.includes(declaration),declaration);
   assert.equal(typeof optics.bendTable,'function');
   assert.ok(Object.keys(water).length);
-  assert.deepEqual(Object.keys(library),['applyPreset','auto','config','defaults','glass','parsePreset','play','preset','presets','ranges']);
+  assert.deepEqual(Object.keys(library),['applyPreset','auto','config','defaults','glass','motionPresets','parsePreset','play','preset','presets','ranges','surfacePresets']);
   for (const k of ['get','remove','rim']) assert.equal(typeof library.glass[k],'function');
 });
 

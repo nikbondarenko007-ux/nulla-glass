@@ -1,28 +1,38 @@
+import {isMotion} from './motion-presets.js';
+import {installMotion} from './effects.js';
 import {preset,parsePreset,presets} from './presets.js';
 import {keepStyle,radiusOf} from './base.js';
 import {field,disclosure} from './interactions.js';
 
 const installed=new WeakMap();
 let observer, count=0;
-function watch(el,handle,clean) {
-  const previous=el.getAttribute('data-lg-preset');
-  installed.set(el,handle);
+function dispose(el){
+  const group=installed.get(el);
+  if(group)for(const handle of [...group.slots.values()])handle.destroy();
+}
+function watch(el,handle,clean,slot) {
+  const group=installed.get(el)||{previous:el.getAttribute('data-lg-preset'),slots:new Map()};
+  installed.set(el,group);
+  group.slots.set(slot,handle);
   el.setAttribute('data-lg-preset','');
   if(!count++){
     observer=new MutationObserver(records=>{
       for(const record of records) for(const n of record.removedNodes){
         if(n.nodeType!==1 || n.isConnected || n.localName==='lg-layer' || n instanceof SVGElement)continue;
-        installed.get(n)?.destroy();
-        for(const child of n.querySelectorAll('[data-lg-preset]'))installed.get(child)?.destroy();
+        dispose(n);
+        for(const child of n.querySelectorAll('[data-lg-preset]'))dispose(child);
       }
     });
     observer.observe(document,{childList:true,subtree:true});
   }
   clean.push(()=>{
+    group.slots.delete(slot);
+    if(!--count){observer.disconnect();observer=null}
+    if(group.slots.size)return;
+    const {previous}=group;
     installed.delete(el);
     if(previous===null)el.removeAttribute('data-lg-preset');
     else el.setAttribute('data-lg-preset',previous);
-    if(!--count){observer.disconnect();observer=null}
   });
 }
 
@@ -60,10 +70,11 @@ export function mount(glass,el,recipe,changes) {
   if(knob && !el.querySelector(name==='switch'?'input[type=checkbox]':'input[type=range]'))throw TypeError('Expected a native '+name+' input inside the host');
   if(name==='input' && !el.matches('input,textarea') && !el.querySelector('input,textarea'))throw TypeError('Missing input');
   if(name==='burger' && el.querySelectorAll(':scope > :not(lg-layer)').length<2)throw TypeError('Expected a trigger and a list');
-  installed.get(el)?.destroy();
-  const clean=[],listen=(node,type,fn)=>{
-    node.addEventListener(type,fn);
-    clean.push(()=>node.removeEventListener(type,fn));
+  const slot=!isMotion(name)?'glass':/Press$|Tilt$|Rail$|Caret$/.exec(name)?.[0].toLowerCase()||name;
+  installed.get(el)?.slots.get(slot)?.destroy();
+  const clean=[],listen=(node,type,fn,options)=>{
+    node.addEventListener(type,fn,options);
+    clean.push(()=>node.removeEventListener(type,fn,options));
   };
   let controller=null, actions={},dead=false;
   const destroy=()=>{
@@ -77,7 +88,8 @@ export function mount(glass,el,recipe,changes) {
     controller=glass(el,{...options,type});
   };
   try {
-    if(tabs||knob){
+    if(isMotion(name))actions=installMotion(el,name,o,listen,clean);
+    else if(tabs||knob){
       clean.push(keepStyle(el,['--glass-accent','--glass-pill']));
       el.style.setProperty('--glass-accent',o.accent);
       const {speed,damping,stretch,grow,liftSpeed,interrupt}=o;
@@ -94,6 +106,14 @@ export function mount(glass,el,recipe,changes) {
     } else if(name==='burger'){
       use('menu',{...paint(o),motion:o});
       actions={open:()=>controller.open(),close:()=>controller.close(),toggle:()=>controller.toggle(),cancel:()=>controller.close()};
+    } else if(name.endsWith('Glass')){
+      use('panel',paint(o));
+      if(name==='headerGlass'){
+        const mask='linear-gradient(to top,transparent 6px,#00000008 16px,#0003 28px,#0007 40px,#000b 51px,#000e 62px,#000000fb 72px,#000 80px)';
+        controller.view.style.webkitMaskImage=mask;
+        controller.view.style.maskImage=mask;
+      }
+      actions.cancel=()=>{};
     } else if(name==='input'){
       actions=field(el,o,listen,clean);
     } else if('openMs' in o){
@@ -113,8 +133,8 @@ export function mount(glass,el,recipe,changes) {
       actions.cancel=()=>{if(controller.press.to)controller.lift({pointerId:controller.id})};
     }
     const handle={controller,destroy};
-    for(const [key,fn] of Object.entries(actions))handle[key]=()=>{if(!dead)fn()};
-    watch(el,handle,clean);
+    for(const [key,fn] of Object.entries(actions))handle[key]=(...args)=>{if(!dead)return fn(...args);if(key==="play")return Promise.resolve(false)};
+    watch(el,handle,clean,slot);
     return handle;
   } catch(error) {destroy();throw error}
 }

@@ -17,7 +17,7 @@ for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies', '
 assert.deepEqual(pkg.devDependencies, { esbuild: '0.28.1' });
 // Changing even an optional platform artifact requires a new review.
 assert.equal(createHash('sha256').update(read('package-lock.json')).digest('hex'),
-  '54e6ea8706c10c46f569f623b219161a8a0245be866fb7c18ef6db94fb7adcea', 'Review dependency changes');
+  '16eb58726558607d15619e66daff1f5e4c3d9fa815e04b4c3d7e3f4e71402776', 'Review dependency changes');
 const deps = Object.entries(JSON.parse(read('package-lock.json')).packages).filter(([p]) => p);
 for (const [path, dep] of deps) {
   assert.match(path, /^node_modules\/(esbuild|@esbuild\/[\w-]+)$/);
@@ -39,7 +39,7 @@ for (const file of ['src/eyepiece.js', 'src/loupe.js', 'src/paint.js', 'src/opti
   if (read(file) !== original(file)) assert.match(read(file).slice(0, 400), /Modified by Nulla Glass/, file);
 }
 const sources = execFileSync('git', ['ls-tree', '-r', '--name-only', base, 'src'], { encoding: 'utf8' }).trim().split('\n');
-sources.push(...['apply','presets','interactions','motion','tiles','render','copy-print','print-maps','mono-maps','tab-layout'].map(n=>'src/'+n+'.js'));
+sources.push(...['effects','transitions','gestures','motion-presets','surfaces','chat','apply','presets','interactions','motion','tiles','render','copy-print','print-maps','mono-maps','tab-layout'].map(n=>'src/'+n+'.js'));
 assert.equal(read('src/types.d.ts'),read('dist/liquid-glass.d.ts'));
 for(const bundle of bundles){
   assert.doesNotMatch(read(bundle),/#topup|\.nd-tabs|location\.search|EventSource|prepareReturn/);

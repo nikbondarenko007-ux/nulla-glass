@@ -1,3 +1,4 @@
+import {checkMotion,isMotion} from './motion-presets.js';
 // Nulla Glass preset schema 1. Values refer to the dark Mono 23 controls.
 // The schema is also the lab's source for ranges, units and available controls.
 const optical = {ior:1.5, depth:7, gap:2, bezel:5, blur:1, saturate:1.04, amount:1,
@@ -31,6 +32,18 @@ const table = {
 };
 for (const item of Object.values(table)) Object.freeze(item);
 export const presets = Object.freeze(table);
+// Additional optical profiles use the same schema and original glass engine.
+export const surfacePresets=Object.freeze({
+  headerGlass:{...optical,blur:12,shine:0,shade:0,tint:'#000000',opacity:0},
+  badgeGlass:{...optical,blur:8,tint:'#000000',opacity:41/255},
+  mediaGlass:{...optical,blur:12,tint:'#000000',opacity:7/15},
+  messageGlass:{...optical,blur:8,tint:'#e3e3e3',opacity:.4},
+  cardIcon:{...button,tint:'#111111',opacity:1,shine:.045,shade:.025},
+  toolButton:{...button,tint:'#181818'},
+  mediaButton:{...button,tint:'#333333',opacity:11/15,blur:8,shade:.04},
+  chatButton:{...button,tint:'#e3e3e3',opacity:.4,blur:8,shade:.04}
+});
+for(const item of Object.values(surfacePresets))Object.freeze(item);
 const unit=[0,1,.01], speed=[5,55,.05], damp=[.2,1,.01], ms=[0,1600,5];
 export const ranges = Object.freeze({
   ior:[1,2.5,.01],depth:[0,64,.1],gap:[0,48,.1],bezel:[1,32,.1],blur:[0,32,.1],
@@ -47,8 +60,9 @@ const own=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
 const record=value=>value && typeof value==='object' && !Array.isArray(value) &&
   [Object.prototype,null].includes(Object.getPrototypeOf(value));
 export function preset(name, values={}) {
-  if (typeof name!=='string' || !own(presets,name) || !record(values)) throw TypeError('Unknown preset or invalid values');
-  const base=presets[name];
+  if(typeof name==='string'&&isMotion(name)&&record(values))return checkMotion(name,values);
+  if (typeof name!=='string' || (!own(presets,name)&&!own(surfacePresets,name)) || !record(values)) throw TypeError('Unknown preset or invalid values');
+  const base=presets[name]??surfacePresets[name];
   for (const [k,v] of Object.entries(values)) {
     if (!own(base,k)) throw TypeError('Unknown parameter: '+k);
     const range=ranges[k];

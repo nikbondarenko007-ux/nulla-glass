@@ -216,6 +216,7 @@ declare global {
     'glass:hidden': CustomEvent;
     'glass:open': CustomEvent;
     'glass:close': CustomEvent;
+    'glass:dismiss': CustomEvent;
   }
 }
 
@@ -229,6 +230,8 @@ type Knob = Optics & Travel & {glint:number; accent:string};
 type Timing = {openMs:number; closeMs:number; delay:number; interrupt:'continue'|'restart'};
 type Scale = {scaleX:number; scaleY:number; offsetY:number};
 export interface PresetValues {
+  headerGlass: Surface; badgeGlass: Surface; mediaGlass: Surface; messageGlass: Surface;
+  cardIcon: Press; toolButton: Press; mediaButton: Press; chatButton: Press;
   button: Press; primary: Press; icon: Press;
   tabs: Bar; strip: Bar & {itemShine:number; itemShade:number}; switch: Knob; slider: Knob;
   burger: Omit<Surface, "ior"|"gap"|"glow"> & {openSpeed:number; closeSpeed:number; openDamping:number; closeDamping:number; interrupt:'continue'|'stop'};
@@ -241,13 +244,98 @@ export interface PresetValues {
 export type PresetName = keyof PresetValues;
 export type Preset<K extends PresetName = PresetName> = K extends PresetName ?
   {version:1; name:K; values:PresetValues[K]} : never;
-export const presets: {readonly [K in PresetName]: Readonly<PresetValues[K]>};
+type ExtraSurface = 'headerGlass'|'badgeGlass'|'mediaGlass'|'messageGlass'|'cardIcon'|'toolButton'|'mediaButton'|'chatButton';
+export const surfacePresets: {readonly [K in ExtraSurface]: Readonly<PresetValues[K]>};
+export const presets: {readonly [K in Exclude<PresetName,ExtraSurface>]: Readonly<PresetValues[K]>};
 export const ranges: Readonly<Record<string, readonly [number,number,number] | undefined>>;
 export function preset<K extends PresetName>(name:K, values?:Partial<PresetValues[K]>): Preset<K>;
-export function parsePreset(input:unknown): Preset;
+export function parsePreset(input:unknown): Preset | MotionRecipe;
 type Controller<K> = K extends 'tabs'|'strip' ? GlassTabs : K extends 'burger' ? GlassMenu :
   K extends 'slider'|'switch' ? Glass<ControlOptions> : K extends 'input'|'popup'|'sheet' ? null : GlassPane;
 export type PresetHandle<K extends PresetName> = {controller:Controller<K>; cancel():void; destroy():void} &
   (K extends 'burger'|'popup'|'sheet'|'dropdown'|'notice' ? {open():void; close():void; toggle():void} : {});
 export function applyPreset<K extends PresetName>(element:HTMLElement, name:K, values?:Partial<PresetValues[K]>):PresetHandle<K>;
 export function applyPreset<K extends PresetName>(element:HTMLElement, data:Preset<K>):PresetHandle<K>;
+
+export interface MotionValues {
+  page: Record<'duration'|'sectionMs'|'underPercent'|'underOpacity'|'productScale',number>;
+  content: Record<'duration'|'x'|'y'|'delay',number>;
+  productEntry: Record<'duration'|'y',number>;
+  searchEntry: Record<'duration'|'maxOffset'|'fallbackOffset'|'scale'|'opacity',number>;
+  tabContent: Record<'duration'|'x'|'delay'|'exitMs'|'exitX',number>;
+  panelSwap: Record<'duration'|'maxOffset'|'travelRatio'|'angle',number>;
+  resize: Record<'duration',number>;
+  actions: Record<'duration'|'offsetY',number>;
+  list: Record<'duration'|'y'|'staggerMs'|'maxDelay'|'moveMs'|'maxShift'|'exitMs',number>;
+  removeCard: Record<'delay'|'duration',number>;
+  feedback: Record<'duration'|'y',number>;
+  favorite: Record<'beatMs'|'outlineMs'|'splitMs',number>;
+  typing: Record<'charMs'|'maxDuration'|'staggerMs'|'fadeWidth',number>;
+  message: Record<'duration'|'y'|'scale',number>;
+  reply: Record<'openMs'|'closeMs'|'childMs'|'radius',number>;
+  quote: Record<'duration'|'highlightMs',number>;
+  contextMenu: Record<'openMs'|'closeMs'|'holdMs'|'anchorMs'|'offsetY',number>;
+  chatPanel: Record<'duration'|'fadeMs',number>;
+  media: Record<'duration'|'scale',number>;
+  limit: Record<'duration'|'y'|'scale',number>;
+  menuList: Record<'openMs'|'closeMs'|'offsetY',number>;
+  reviewMenu: Record<'openMs'|'closeMs'|'offsetY',number>;
+  menuGlyph: Record<'duration'|'fadeMs',number>;
+  discussion: Record<'openMs'|'closeMs',number>;
+  backdrop: Record<'openMs'|'closeMs',number>;
+  sheetDrag: Record<'returnMs'|'closeMs'|'threshold'|'flickDistance'|'flickSpeed',number>;
+  surfacePress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate',number>;
+  cardPress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate',number>;
+  offerPress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate',number>;
+  cardTilt: Record<'enterMs'|'returnMs'|'inset',number>;
+  statTilt: Record<'enterMs'|'returnMs'|'inset',number>;
+  reviewTilt: Record<'enterMs'|'returnMs'|'angle'|'perspective'|'scale',number>;
+  scroll: Record<'nearEnd',number>;
+  directoryScroll: Record<'jumpMs'|'maxDuration'|'baseMs'|'viewports',number>;
+  rail: Record<'dragMs'|'wheelMs'|'coastMs'|'tabMs'|'fadeWidth',number>;
+  tagRail: Record<'dragMs'|'wheelMs'|'coastMs'|'tabMs'|'fadeWidth',number>;
+  tabRail: Record<'dragMs'|'wheelMs'|'coastMs'|'tabMs'|'fadeWidth',number>;
+  caret: Record<'period'|'width',number>;
+  searchCaret: Record<'period'|'width'|'height',number>;
+  launch: Record<'duration',number>;
+  homeGlow: Record<'duration'|'offsetY',number>;
+  searchShine: Record<'duration'|'delay',number>;
+  buttonState: Record<'duration'|'filterMs',number>;
+  activeFill: Record<'duration',number>;
+  navigation: Record<'duration',number>;
+  fieldState: Record<'duration',number>;
+  fieldFocus: Record<'duration',number>;
+  tabColor: Record<'duration',number>;
+  tagFill: Record<'duration',number>;
+  hoverFill: Record<'duration',number>;
+  ledgerFill: Record<'duration',number>;
+  optionColor: Record<'duration',number>;
+  indexExtra: Record<'duration'|'offsetY',number>;
+  repeatIcon: Record<'duration',number>;
+  serviceSwitch: Record<'duration'|'hoverMs'|'fillMs'|'stepY',number>;
+}
+export type MotionName = keyof MotionValues;
+export type MotionRecipe<K extends MotionName = MotionName> = K extends MotionName ?
+  {version:1;name:K;values:MotionValues[K]} : never;
+export const motionPresets: {readonly [K in MotionName]:Readonly<MotionValues[K]>};
+export interface MotionParams {
+  kind?:'forward'|'back'|'section'|'product-in'|'product-out'|'search'|'search-close';
+  update?:()=>void|HTMLElement|{header?:HTMLElement;content?:HTMLElement;target?:HTMLElement};
+  capture?:boolean; direction?:number; delay?:number; sourceTop?:number;
+  from?:HTMLElement; to?:HTMLElement; source?:HTMLElement; header?:HTMLElement; content?:HTMLElement;
+  target?:HTMLElement; obstacle?:HTMLElement; fade?:HTMLElement; empty?:HTMLElement;
+  cards?:Iterable<HTMLElement>; labels?:HTMLElement[]|((card:HTMLElement)=>HTMLElement[]);
+  key?:(element:HTMLElement)=>string|number; items?:()=>Iterable<HTMLElement>;
+  inset?:number; search?:boolean; index?:number; active?:boolean; animate?:boolean;
+  outline?:Element; heart?:Element; open?:boolean; up?:boolean; scroller?:HTMLElement;
+  anchor?:HTMLElement; point?:{x:number;y:number}; container?:HTMLElement; right?:boolean;
+  viewport?:{top:number;bottom:number}; keepSpace?:boolean; overlap?:number;
+  position?:number; end?:boolean; top?:number|(()=>number); mode?:'wheel'|'tab'|'coast'|'drag';
+}
+export interface MotionHandle {
+  controller:null; play(options?:MotionParams):Promise<boolean>; cancel():void; destroy():void;
+}
+export function preset<K extends MotionName>(name:K, values?:Partial<MotionValues[K]>):MotionRecipe<K>;
+export function applyPreset<K extends MotionName>(element:HTMLElement, name:K, values?:Partial<MotionValues[K]>):MotionHandle;
+export function applyPreset(element:HTMLElement, data:MotionRecipe):MotionHandle;
+export function applyPreset(element:HTMLElement, data:Preset|MotionRecipe):PresetHandle<PresetName>|MotionHandle;

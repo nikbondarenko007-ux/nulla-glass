@@ -94,7 +94,9 @@ glass.rim = (button,width,height,radius) => {
 };
 
 import { mount } from './apply.js';
-export { preset, presets, parsePreset, ranges } from './presets.js';
+export { preset, presets, surfacePresets, parsePreset, ranges } from './presets.js';
 export function applyPreset(element, name, overrides) {
   return mount(glass,element,name,overrides);
 }
+
+export {motionPresets} from './motion-presets.js';

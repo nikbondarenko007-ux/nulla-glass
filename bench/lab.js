@@ -229,6 +229,7 @@ $('#file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   if(file.size>65536)throw Error('Размер больше 64 КБ');
   const data=parsePreset(await file.text());
+  if(!Object.hasOwn(names,data.name))throw Error('Этот пресет доступен через applyPreset');
   drafts[data.name]=data;ref=false;select(data.name);message('Пресет загружен');
  }catch(error){message('Ошибка JSON · '+error.message.slice(0,90))}
  finally{e.target.value=''}
