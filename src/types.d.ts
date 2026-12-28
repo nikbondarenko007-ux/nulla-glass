@@ -230,7 +230,7 @@ type Knob = Optics & Travel & {glint:number; accent:string};
 type Timing = {openMs:number; closeMs:number; delay:number; interrupt:'continue'|'restart'};
 type Scale = {scaleX:number; scaleY:number; offsetY:number};
 export interface PresetValues {
-  headerGlass: Surface; badgeGlass: Surface; mediaGlass: Surface; messageGlass: Surface;
+  headerGlass: Surface; captionGlass: Surface; badgeGlass: Surface; mediaGlass: Surface; messageGlass: Surface;
   cardIcon: Press; toolButton: Press; mediaButton: Press; chatButton: Press;
   button: Press; primary: Press; icon: Press;
   tabs: Bar; strip: Bar & {itemShine:number; itemShade:number}; switch: Knob; slider: Knob;
@@ -244,13 +244,13 @@ export interface PresetValues {
 export type PresetName = keyof PresetValues;
 export type Preset<K extends PresetName = PresetName> = K extends PresetName ?
   {version:1; name:K; values:PresetValues[K]} : never;
-type ExtraSurface = 'headerGlass'|'badgeGlass'|'mediaGlass'|'messageGlass'|'cardIcon'|'toolButton'|'mediaButton'|'chatButton';
+type ExtraSurface = 'headerGlass'|'captionGlass'|'badgeGlass'|'mediaGlass'|'messageGlass'|'cardIcon'|'toolButton'|'mediaButton'|'chatButton';
 export const surfacePresets: {readonly [K in ExtraSurface]: Readonly<PresetValues[K]>};
 export const presets: {readonly [K in Exclude<PresetName,ExtraSurface>]: Readonly<PresetValues[K]>};
 export const ranges: Readonly<Record<string, readonly [number,number,number] | undefined>>;
 export function preset<K extends PresetName>(name:K, values?:Partial<PresetValues[K]>): Preset<K>;
 export function parsePreset(input:unknown): Preset | MotionRecipe;
-type Controller<K> = K extends 'tabs'|'strip' ? GlassTabs : K extends 'burger' ? GlassMenu :
+type Controller<K> = K extends 'cardIcon' ? GlassPane|null : K extends 'tabs'|'strip' ? GlassTabs : K extends 'burger' ? GlassMenu :
   K extends 'slider'|'switch' ? Glass<ControlOptions> : K extends 'input'|'popup'|'sheet' ? null : GlassPane;
 export type PresetHandle<K extends PresetName> = {controller:Controller<K>; cancel():void; destroy():void} &
   (K extends 'burger'|'popup'|'sheet'|'dropdown'|'notice' ? {open():void; close():void; toggle():void} : {});
@@ -284,9 +284,9 @@ export interface MotionValues {
   discussion: Record<'openMs'|'closeMs',number>;
   backdrop: Record<'openMs'|'closeMs',number>;
   sheetDrag: Record<'returnMs'|'closeMs'|'threshold'|'flickDistance'|'flickSpeed',number>;
-  surfacePress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate',number>;
-  cardPress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate',number>;
-  offerPress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate',number>;
+  surfacePress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate'|'holdDamping'|'releaseDamping'|'pressDamping'|'lightDamping'|'spotDamping'|'pullDistance',number>;
+  cardPress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate'|'holdDamping'|'releaseDamping'|'pressDamping'|'lightDamping'|'spotDamping'|'pullDistance',number>;
+  offerPress: Record<'holdMs'|'travel'|'stiffness'|'gain'|'zoomRate'|'holdDamping'|'releaseDamping'|'pressDamping'|'lightDamping'|'spotDamping'|'pullDistance',number>;
   cardTilt: Record<'enterMs'|'returnMs'|'inset',number>;
   statTilt: Record<'enterMs'|'returnMs'|'inset',number>;
   reviewTilt: Record<'enterMs'|'returnMs'|'angle'|'perspective'|'scale',number>;

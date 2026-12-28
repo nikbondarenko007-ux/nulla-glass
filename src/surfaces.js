@@ -228,7 +228,12 @@ export function bindEditor({el:input,name,o,listen,clean}){
   for(const event of ['keyup','pointerup','select','scroll','transitionend','compositionupdate'])listen(input,event,schedule);
   listen(document,'selectionchange',schedule);
   for(const event of ['resize','focus','blur'])listen(window,event,schedule);
-  listen(forced,'change',()=>{if(document.activeElement===input)focus()});
+  const refresh=()=>{if(document.activeElement===input)focus()};
+  listen(forced,'change',refresh);
+  listen(matchMedia('(prefers-reduced-motion: reduce)'),'change',refresh);
+  const changes=new MutationObserver(refresh);
+  changes.observe(input,{attributes:true,attributeFilter:['type','readonly','disabled']});
+  clean.push(()=>changes.disconnect());
   document.fonts.ready.then(schedule);
   if(document.activeElement===input)focus();
   clean.push(clear);
@@ -261,8 +266,34 @@ export function bindStates({name,el,o,start,restore,listen,clean}){
     transition(el,rules.join(','));
     return action(p=>p.update?.());
   }
+  if(name==='menuList'&&el.localName==='details'){
+    // Keep native keyboard and summary behaviour, including discrete close.
+    const css=document.createElement('style');
+    restore(el,'--lg-expand');
+    el.style.setProperty('--lg-expand',o.openMs+'ms '+curves.out);
+    el.setAttribute('data-lg-expand','');
+    css.textContent='@media(prefers-reduced-motion:no-preference){'+
+      '@supports (interpolate-size:allow-keywords) and selector(details::details-content){'+
+      'details[data-lg-expand]::details-content{interpolate-size:allow-keywords;height:0;overflow:clip;'+
+      'transition:height var(--lg-expand),content-visibility var(--lg-expand) allow-discrete}'+
+      'details[data-lg-expand][open]::details-content{height:auto}}'+
+      'details[data-lg-expand][open]>:not(summary){animation:lg-expand-in var(--lg-expand)}'+
+      '@keyframes lg-expand-in{from{opacity:0;translate:0 var(--lg-expand-y)}to{opacity:1;translate:0 0}}}';
+    restore(el,'--lg-expand-y');
+    el.style.setProperty('--lg-expand-y',o.offsetY+'px');
+    document.head.append(css);
+    clean.push(()=>{css.remove();el.removeAttribute('data-lg-expand')});
+    return {play({open=true}={}){
+      const t=start();
+      el.open=open;
+      for(const a of el.getAnimations({subtree:true})){
+        if(a.animationName==='lg-expand-in'||a.effect?.pseudoElement==='::details-content')t.wait(a.finished);
+      }
+      return t.done();
+    }};
+  }
   if(name==='menuGlyph'){
-    const [menu,close]=Array.from(el.children).filter(n=>n.localName!=='lg-layer');
+    const [menu,close]=Array.from(el.children).filter(n=>!n.matches('lg-layer,.lg-pane'));
     if(!menu||!close)throw TypeError('Expected two glyphs');
     function show(open){
       menu.style.opacity=open?'0':'1';close.style.opacity=open?'1':'0';

@@ -1,3 +1,4 @@
+import {keepStyle} from './base.js';
 import {calm} from './spring.js';
 import {curves as ease,motionPresets} from './motion-presets.js';
 
@@ -108,6 +109,7 @@ function reorder(t,list,p,o){
     layer.style.cssText='position:absolute;inset:0 '+(p.inset??12)+'px;overflow:clip;pointer-events:none';
     for(const {card,top} of before.values()){
       if(card.isConnected)continue;
+      t.clean.push(keepStyle(card,['position','inset-inline','top']));
       Object.assign(card.style,{position:'absolute',insetInline:'0',top:(top-origin)+'px'});
       layer.append(card);
     }
@@ -152,6 +154,7 @@ export function layout({el,name,o,start},p){
   if(name==='panelSwap')before.translate=css.translate;
   const t=start();
   from.inert=true;to.inert=false;
+  from.style.visibility='hidden';to.style.visibility='visible';
   p.update?.();
   if(calm()||!dir)return t.done();
   if(name==='tabContent'){
@@ -161,7 +164,7 @@ export function layout({el,name,o,start},p){
     const dx=dir*Math.min(o.maxOffset,el.clientWidth*o.travelRatio), tilt=dir*o.angle;
     const curve='cubic-bezier(.22,.72,.18,1)';
     const off=k=>({translate:k*dx+'px',transform:'rotateY('+k*tilt+'deg)',opacity:0});
-    t.animate(from,[before,off(-1)],o.duration,curve);
+    t.animate(from,[{...before,visibility:"visible"},{...off(-1),visibility:"visible"}],o.duration,curve);
     t.animate(to,[off(1),{translate:'0px',transform:'none',opacity:1}],o.duration,curve);
     if(height!==to.offsetHeight)t.animate(el,[{height:height+'px'},{height:to.offsetHeight+'px'}],o.duration,curve);
   }

@@ -7,7 +7,8 @@ export const curves = Object.freeze({
   switch:'cubic-bezier(.2,.8,.2,1)'
 });
 
-const press = {holdMs:170, travel:8, stiffness:780, gain:1, zoomRate:1};
+const press = {holdMs:170, travel:8, stiffness:780, gain:1, zoomRate:1,
+  holdDamping:34,releaseDamping:30,pressDamping:35,lightDamping:48,spotDamping:50,pullDistance:90};
 const tilt = {enterMs:300, returnMs:470};
 const rail = {dragMs:20,wheelMs:105,coastMs:120,tabMs:48,fadeWidth:23};
 const menu = {openMs:170,closeMs:0,offsetY:-4};
@@ -64,6 +65,8 @@ export function checkMotion(name,values){
     if(['scale','productScale','gain','zoomRate','viewports','flickSpeed'].includes(key))max=5;
     if(['scale','productScale','zoomRate','viewports','flickSpeed'].includes(key))min=.01;
     if(['dragMs','wheelMs','coastMs','tabMs','width','height','travel','period'].includes(key))min=1;
+    if(key.endsWith('Damping')){min=1;max=100}
+    if(key==='pullDistance')min=1;
     if(key==='stiffness'){min=1;max=1400}
     if(key==='perspective'){min=1;max=4000}
     if(!Number.isFinite(value)||value<min||value>max)throw RangeError('Invalid parameter: '+key);

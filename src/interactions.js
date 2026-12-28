@@ -3,6 +3,8 @@
 import {calm} from './spring.js';
 import {keepStyle} from './base.js';
 
+// A grip and an attached sheet share one close/reopen state.
+export const dragClose=new WeakMap();
 export function disclosure(el,name,o,listen,clean,controller) {
   const dialog=name==='popup'||name==='sheet', notice=name==='notice';
   const hidden=el.hidden, initialInert=el.inert;
@@ -15,10 +17,10 @@ export function disclosure(el,name,o,listen,clean,controller) {
     animations=[];
     revision++;
   }
-  function set(show) {
+  function set(show,dragTransform) {
     if (show===opened && !(notice && show)) return;
     const cs=animations.length && o.interrupt==='continue' ? getComputedStyle(el) : null;
-    const start=cs ? {transform:cs.transform,opacity:cs.opacity} : null;
+    const start=dragTransform ? {transform:dragTransform,opacity:1} : cs ? {transform:cs.transform,opacity:cs.opacity} : null;
     stop();
     const id=revision;
     opened=show;
@@ -34,17 +36,23 @@ export function disclosure(el,name,o,listen,clean,controller) {
     const play=(key,off,on,ms,easing)=>{
       if(calm() || !ms || !el.animate)return;
       const frames=[{[key]:start?.[key]??(show?off:on)},{[key]:show?on:off}];
+      if(name==='popup'&&key==='transform')for(const f of frames)f.transformOrigin='50% 35%';
       if(name==='dropdown' && key==='transform') for(const f of frames) f.transformOrigin='top center';
       animations.push(el.animate(frames,{duration:ms,delay:show?o.delay:0,easing,fill:'both'}));
     };
     const duration=show?o.openMs:o.closeMs;
     const ease=dialog?(show?'cubic-bezier(.32,.04,.18,1)':'cubic-bezier(.4,0,.55,1)'):'cubic-bezier(.22,.8,.25,1)';
-    play('transform',from,'none',duration,ease);
+    if(notice)play('translate','0 '+o.offsetY+'px','0 0',duration,ease);
+    else play('transform',from,'none',duration,ease);
     if(name!=='sheet')play('opacity',0,1,(show?o.fadeIn:o.fadeOut)??duration,dialog?'ease-in-out':ease);
     if(animations.length) Promise.allSettled(animations.map(a=>a.finished)).then(finish);
     else finish();
     if(notice && show && o.visibleMs)timer=setTimeout(()=>set(false),o.visibleMs+(calm()?0:o.delay));
     el.dispatchEvent(new CustomEvent(show?'glass:open':'glass:close',{bubbles:true}));
+  }
+  if(name==='sheet'){
+    dragClose.set(el,from=>set(false,from));
+    clean.push(()=>dragClose.delete(el));
   }
   listen(el,'keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented)set(false)});
   clean.push(()=>{stop();el.hidden=hidden;el.inert=initialInert});

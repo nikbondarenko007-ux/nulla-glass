@@ -62,13 +62,21 @@ function quote({el,o,start,cancel},{target,viewport=el.getBoundingClientRect(),o
 function menu({el,o,start,cancel,restore,listen,clean}){
   restore(el,'left','top','transform-origin');
   let anchor,reset,hold,held;
-  const release=()=>{if(reset){reset();reset=null}};
+  let returning;
+  function release(animate=false){
+    if(!reset)return;
+    const scale=getComputedStyle(anchor).scale;
+    reset();reset=null;
+    if(animate&&!calm()&&scale!=='none'&&o.anchorMs){
+      returning=anchor.animate([{scale},{scale:'1'}],{duration:o.anchorMs,easing:curves.out});
+    }
+  }
   function play({open=true,anchor:node=anchor,container=el.parentElement,point,
     viewport=container.getBoundingClientRect(),top=viewport.top,right=false}={}){
     if(open&&!node)throw TypeError('Expected a menu anchor');
     const {transform,opacity}=getComputedStyle(el);
     const t=start();
-    release();
+    returning?.cancel();release(!open);
     el.inert=!open;
     if(!open){
       if(!calm()&&!el.hidden)t.animate(el,[{transform,opacity},{transform:'scale(.86)',opacity:0}],o.closeMs);
@@ -106,6 +114,7 @@ function menu({el,o,start,cancel,restore,listen,clean}){
     });
     listen(trigger,'pointerdown',e=>{
       stop();held=false;
+      if(e.target.closest('button,a')&&e.target.closest('button,a')!==trigger)return;
       if(!e.isPrimary||e.button)return;
       const point={x:e.clientX,y:e.clientY};
       hold={...point,timer:setTimeout(()=>{hold=null;if(trigger.isConnected){held=true;show(point)}},o.holdMs)};
@@ -118,7 +127,7 @@ function menu({el,o,start,cancel,restore,listen,clean}){
   listen(el.parentElement,'scroll',dismiss,{passive:true});
   listen(document,'pointerdown',e=>{if(!el.contains(e.target)&&!anchor?.contains(e.target))dismiss()},true);
   listen(document,'keydown',e=>{if(e.key==='Escape'&&!el.hidden&&!el.inert){dismiss();anchor?.focus({preventScroll:true})}});
-  clean.push(release,stop);
+  clean.push(()=>returning?.cancel(),release,stop);
   return {play,cancel(){stop();cancel();release();el.hidden=true;el.inert=true}};
 }
 

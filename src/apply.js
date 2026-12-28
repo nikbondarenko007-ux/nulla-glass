@@ -36,6 +36,31 @@ function watch(el,handle,clean,slot) {
   });
 }
 
+// Reuse the store's two visibility bands for long lists. One observer pair
+// per document, not per icon. Focus and first contact bypass deferred work.
+let warm,retain,icons=0;
+const cards=new WeakMap();
+function observeCard(el,show,hide,listen,clean){
+  if(!icons++){
+    warm=new IntersectionObserver(entries=>{
+      for(const e of entries)if(e.isIntersecting)cards.get(e.target)?.show();
+    },{rootMargin:'200px'});
+    retain=new IntersectionObserver(entries=>{
+      for(const e of entries)if(!e.isIntersecting)cards.get(e.target)?.hide();
+    },{rootMargin:'700px'});
+  }
+  cards.set(el,{show,hide});
+  warm.observe(el);retain.observe(el);
+  listen(el,'focus',show);
+  listen(el,'pointerdown',show,true);
+  clean.push(()=>{
+    warm.unobserve(el);retain.unobserve(el);cards.delete(el);
+    if(!--icons){warm.disconnect();retain.disconnect();warm=retain=null}
+  });
+  const box=el.getBoundingClientRect();
+  if(box.top<=innerHeight+200&&box.bottom>=-200&&box.left<=innerWidth+200&&box.right>=-200)show();
+}
+
 function paint(o) {
   const {ior,depth,bezel,gap,blur,saturate,amount,shine,glow,rim,shade}=o;
   const rgb=o.tint.slice(1).match(/../g).map(hex=>parseInt(hex,16));
@@ -120,19 +145,27 @@ export function mount(glass,el,recipe,changes) {
       if(o.tint)use('panel',paint(o));
       actions=disclosure(el,name,o,listen,clean,controller);
     } else {
-      use('button',{...paint(o),motion:o});
+      const show=()=>{if(!dead&&!controller)use('button',{...paint(o),motion:o})};
+      if(name==='cardIcon'&&typeof IntersectionObserver!=='undefined'){
+        observeCard(el,show,()=>{
+          if(!controller||el.matches(':focus'))return;
+          if(glass.get(el)===controller)glass.remove(el);
+          controller=null;
+        },listen,clean);
+      }else show();
       const key=e=>e.key===' '||e.key==='Enter';
-      const release=()=>{if(controller.id===-1)controller.lift({pointerId:-1})};
+      const release=()=>{if(controller?.id===-1)controller.lift({pointerId:-1})};
       listen(el,'keydown',e=>{
-        if(!key(e)||e.repeat||e.defaultPrevented||controller.press.to)return;
+        if(!key(e)||e.repeat||e.defaultPrevented)return;
+        show();if(controller.press.to)return;
         const b=el.getBoundingClientRect();
         controller.down({pointerId:-1,clientX:b.x+b.width/2,clientY:b.y+b.height/2});
       });
       listen(el,'keyup',e=>{if(key(e))release()});
       listen(el,'blur',release);
-      actions.cancel=()=>{if(controller.press.to)controller.lift({pointerId:controller.id})};
+      actions.cancel=()=>{if(controller?.press.to)controller.lift({pointerId:controller.id})};
     }
-    const handle={controller,destroy};
+    const handle={get controller(){return controller},destroy};
     for(const [key,fn] of Object.entries(actions))handle[key]=(...args)=>{if(!dead)return fn(...args);if(key==="play")return Promise.resolve(false)};
     watch(el,handle,clean,slot);
     return handle;

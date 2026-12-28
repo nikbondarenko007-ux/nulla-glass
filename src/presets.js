@@ -35,6 +35,7 @@ export const presets = Object.freeze(table);
 // Additional optical profiles use the same schema and original glass engine.
 export const surfacePresets=Object.freeze({
   headerGlass:{...optical,blur:12,shine:0,shade:0,tint:'#000000',opacity:0},
+  captionGlass:{...optical,bezel:7,blur:8,tint:'#000000',opacity:.4},
   badgeGlass:{...optical,blur:8,tint:'#000000',opacity:41/255},
   mediaGlass:{...optical,blur:12,tint:'#000000',opacity:7/15},
   messageGlass:{...optical,blur:8,tint:'#e3e3e3',opacity:.4},

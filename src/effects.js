@@ -56,6 +56,10 @@ function timeline(){
 export function installMotion(el,name,o,listen,clean){
   const {start,cancel}=timeline();
   const ctx={el,name,o,listen,clean,start,cancel,restore:(target,...keys)=>clean.push(keepStyle(target,keys))};
+  if(name==='tabContent'||name==='panelSwap'){
+    const previous=[...el.children].map(node=>({node,inert:node.inert,restore:keepStyle(node,['visibility'])}));
+    clean.push(()=>{for(const p of previous){p.node.inert=p.inert;p.restore()}});
+  }
   let actions=bindGesture(ctx) || bindScroll(ctx) || bindEditor(ctx) || bindAura(ctx) || bindStates(ctx) || chat(ctx);
   if(!actions){
     function play(p={}){

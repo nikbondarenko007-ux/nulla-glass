@@ -1,4 +1,5 @@
 // Nulla Glass • shared pointer state for non-glass surfaces. Keep form controls native.
+import {dragClose} from './interactions.js';
 import {calm} from './spring.js';
 import {curves} from './motion-presets.js';
 const bindings=new WeakMap();
@@ -89,14 +90,15 @@ function presses(){
       if (growth.x >= .85) item.finishTap = false;
       const expanding = pressed || item.finishTap;
       const held = pressed && press.held;
-      const damping = held ? 34 : 30;
-      const targetX = held ? item.travel * Math.tanh((item.cx - press.x) / 90) : 0;
-      const targetY = held ? item.travel * Math.tanh((item.cy - press.y) / 90) : 0;
+      const {o}=item;
+      const damping = held ? o.holdDamping : o.releaseDamping;
+      const targetX = held ? item.travel * Math.tanh((item.cx - press.x) / o.pullDistance) : 0;
+      const targetY = held ? item.travel * Math.tanh((item.cy - press.y) / o.pullDistance) : 0;
       let running = spring(x, targetX, dt, damping);
       running = spring(y, targetY, dt, damping) || running;
       // Give offer tabs a little longer to expand and settle without damping the bounce.
-      running = spring(growth, expanding ? 1 : 0, dt * item.zoomRate, expanding ? 35 : 30) || running;
-      running = spring(light, pressed ? item.pressLight : active ? item.hoverLight : 0, dt, 48) || running;
+      running = spring(growth, expanding ? 1 : 0, dt * item.zoomRate, expanding ? o.pressDamping : o.releaseDamping) || running;
+      running = spring(light, pressed ? item.pressLight : active ? item.hoverLight : 0, dt, o.lightDamping) || running;
       // Exchange width for height as the finger pulls, preserving the enlarged area.
       const scale = 1 + item.zoom * growth.x;
       const pull = (Math.abs(x.x) - Math.abs(y.x)) / item.travel;
@@ -107,8 +109,8 @@ function presses(){
       const sy = scale / stretch;
       if (active) {
         const ratio = v => Math.min(1, Math.max(0, v));
-        running = spring(spotX, ratio(.5 + (item.cx - rect.left - rect.width / 2 - x.x) / (rect.width * sx)), dt, 50) || running;
-        running = spring(spotY, ratio(.5 + (item.cy - rect.top - rect.height / 2 - y.x) / (rect.height * sy)), dt, 50) || running;
+        running = spring(spotX, ratio(.5 + (item.cx - rect.left - rect.width / 2 - x.x) / (rect.width * sx)), dt, o.spotDamping) || running;
+        running = spring(spotY, ratio(.5 + (item.cy - rect.top - rect.height / 2 - y.x) / (rect.height * sy)), dt, o.spotDamping) || running;
       }
       if (!active && !running) {
         remove(item);
@@ -144,7 +146,7 @@ function presses(){
         const extent = Math.max(rect.width, rect.height);
         const zoom = card ? 9 / extent : Math.min(.14, 20 / extent);
         const elasticity = card ? .012 : Math.min(.06, 7 / extent);
-        current = {node, rect, travel, zoom:zoom*o.gain, zoomRate:o.zoomRate, elasticity, right:innerWidth - rect.right,
+        current = {node, rect, o, travel, zoom:zoom*o.gain, zoomRate:o.zoomRate, elasticity, right:innerWidth - rect.right,
           x:axis(), y:axis(), growth:axis(), light:axis(), spotX:axis(.5), spotY:axis(.5)};
         moving.set(node, current);
         const css = getComputedStyle(node);
@@ -291,7 +293,7 @@ export function bindGesture(ctx){
     if(!el.isConnected||calm())return reset();
     const rect=el.getBoundingClientRect(),event=point;
     if(!rect.width||!rect.height)return reset();
-    transition(o.enterMs);
+    transition(el.matches(':hover')?o.enterMs:o.returnMs);
     if(review){
       const x=Math.max(-1,Math.min(1,2*(event.clientX-rect.left)/rect.width-1));
       const y=Math.max(-1,Math.min(1,2*(event.clientY-rect.top)/rect.height-1));
@@ -327,10 +329,10 @@ export function bindGesture(ctx){
   }
   listen(el,'pointerdown',e=>{
     reset();
-    if(!review&&e.button===0)timer=setTimeout(()=>held=true,170);
+    if(!review&&e.button===0&&!bindings.has(el))timer=setTimeout(()=>held=true,170);
   });
   listen(el,'pointermove',e=>{
-    if(e.pointerType!=='mouse'||calm()||!matchMedia('(any-hover: hover)').matches)return reset();
+    if((review&&e.pointerType!=='mouse')||calm()||!matchMedia('(any-hover: hover)').matches)return reset();
     if(review&&e.buttons)return reset();
     if(!review&&!(session?.isHeld(e)||held))return;
     point=e;
@@ -376,6 +378,7 @@ function grip({el,o,listen,restore,start,cancel}){
     const from=getComputedStyle(el).transform;
     el.style.transform=initial;
     if(close&&!el.dispatchEvent(new CustomEvent('glass:dismiss',{bubbles:true,cancelable:true})))return;
+    if(close&&dragClose.has(el)){dragClose.get(el)(from);return}
     const t=start();
     if(!calm()&&(active||close))t.animate(el,[{transform:from},{transform:close?'translate3d(0,100%,0)':initial||'none'}],close?o.closeMs:o.returnMs,close?curves.exit:curves.travel,{fill:'both'});
     if(close)t.success.push(()=>{el.hidden=true;el.dispatchEvent(new CustomEvent('glass:close',{bubbles:true}))});
@@ -525,6 +528,14 @@ export function bindScroll(ctx){
   listen(el,'click',e=>{if(suppress&&e.detail){suppress=false;e.stopImmediatePropagation();e.preventDefault()}},true);
   return {cancel(){drag=null;cancel()},play({target,position,mode='tab'}={}){
     if(!['wheel','coast','tab','drag'].includes(mode))throw TypeError('Unknown scroll mode');
+    if(target&&!tabs){
+      const box=el.getBoundingClientRect(),rect=target.getBoundingClientRect();
+      if(rect.left<box.left-.5||rect.right>box.right+.5){
+        const right=box.right-parseFloat(getComputedStyle(el).paddingRight);
+        el.scrollLeft+=rect.left<box.left?rect.left-box.left:Math.max(0,rect.right-right);
+      }
+      return Promise.resolve(true);
+    }
     if(target){
       const left=target.offsetLeft-inset(),right=target.offsetLeft+target.offsetWidth+inset()-el.clientWidth;
       position=Math.max(right,Math.min(left,el.scrollLeft));
