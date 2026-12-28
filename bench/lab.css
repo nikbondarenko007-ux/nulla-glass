@@ -79,7 +79,7 @@ output{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:40
 @media(prefers-reduced-motion:no-preference){#demo .tabs button[aria-selected=true]{transition:color 170ms cubic-bezier(.22,.8,.25,1)}}
 #demo .strip{width:max-content;display:flex;gap:6px}
 #demo .strip button{background:#181818;min-width:92px;height:35px}
-#demo [data-glass-scroll]{width:min(86%,365px);overflow-x:auto;padding:10px 0}
+#demo [data-glass-scroll]{width:min(86%,365px);overflow-x:auto;padding-block:10px}
 #demo .slider{width:min(70%,270px)}
 #demo .burger{color:#eee;background:#181818;justify-self:center;translate:-70px -40px}
 #demo .burger .lg-list{left:0;right:auto;width:202px;border-radius:18px;padding:6px}

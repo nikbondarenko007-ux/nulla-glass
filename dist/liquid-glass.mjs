@@ -3096,7 +3096,14 @@ lg-layer,.lg-ink *,.lg-bent *,.lg-glint{pointer-events:none!important}
 .lg-tabs[data-lg-live] [data-lg-item] *{transition:none!important}
 .lg-tabs[data-lg-live=done] [data-lg-on]{color:var(--lg-accent)!important}
 .lg-pill{background:var(--glass-pill,var(--lg-pill))}
-:where(.lg-tabs[data-lg-strip]){box-shadow:none;overflow:clip;overflow-clip-margin:6px}
+:where([data-lg-strip-scroll]){
+  --lg-strip-fade:23px;
+  --lg-strip-mask:linear-gradient(90deg,transparent,#000 var(--lg-strip-fade),#000 calc(100% - var(--lg-strip-fade)),transparent);
+  -webkit-mask-image:var(--lg-strip-mask);mask-image:var(--lg-strip-mask);
+  padding-inline:var(--lg-strip-fade);scroll-padding-inline:var(--lg-strip-fade);scrollbar-width:none
+}
+:where([data-lg-strip-scroll])::-webkit-scrollbar{display:none}
+:where(.lg-tabs[data-lg-strip]){box-shadow:none;overflow:clip;overflow-clip-margin:12px}
 :where(.lg-tabs[data-lg-strip] [data-lg-item]){position:relative}
 .lg-tabs[data-lg-strip] [data-lg-item]::after{content:"";position:absolute;inset:var(--lg-rim-inset);pointer-events:none;border:solid transparent;border-width:var(--lg-rim-width);border-image:var(--lg-rim-image)}
 .lg-host[data-lg-coming]>.lg-pill{opacity:var(--lg-ink-o)!important}
@@ -5207,9 +5214,11 @@ var Give = class {
     else up.step(dt, 14.4, 0.355);
     const done2 = up.still(2e-3);
     if (done2) up.jump(up.to);
-    const held = Math.max(0, up.x);
-    this.tabs.drop.held = held;
-    if (bar) for (const e of [bar.tint, ...this.tabs.drop.washes]) e.style.setProperty("--lg-held", held.toFixed(3));
+    const { drop } = this.tabs;
+    if (bar && !drop.o.mono23) {
+      drop.held = Math.max(0, up.x);
+      for (const e of [bar.tint, ...drop.washes]) e.style.setProperty("--lg-held", drop.held.toFixed(3));
+    }
     if (this.tabs.way === "live") {
       const k = 1 + Math.min(10 * this.tabs.drop.o.scale, this.tabs.layoutWidth * 0.026) * up.x / this.tabs.layoutWidth;
       (this.hand ||= nudge(el)).put(0, 0, k, k);
@@ -10655,6 +10664,11 @@ function paint(o) {
   return { ior, depth, bezel, gap, blur, saturate, amount, shine, glow: glow2, rim, shade, tint: "rgba(" + rgb.join(",") + "," + o.opacity + ")" };
 }
 function stripRim(glass3, el, controller, o, clean2) {
+  const viewport = el.parentElement;
+  if (viewport == null ? void 0 : viewport.hasAttribute("data-glass-scroll")) {
+    viewport.setAttribute("data-lg-strip-scroll", "");
+    clean2.push(() => viewport.removeAttribute("data-lg-strip-scroll"));
+  }
   const icon = presets.icon;
   const lighting = { o: { ...icon, light: 0, back: 0.4, side: 0.4, scale: 1, rim: o.rim, shine: o.itemShine, shade: o.itemShade } };
   const restore = keepStyle(el, ["--lg-rim-image", "--lg-rim-width", "--lg-rim-inset"]);

@@ -33,9 +33,12 @@ class Give {
     const { up } = this, { el, bar } = this.tabs;
     if (up.to) up.step(dt, 45, 1); else up.step(dt, 14.4, 0.355);
     const done = up.still(0.002); if (done) up.jump(up.to);
-    const held = Math.max(0, up.x);
-    this.tabs.drop.held = held;
-    if (bar) for (const e of [bar.tint, ...this.tabs.drop.washes]) e.style.setProperty('--lg-held', held.toFixed(3));
+    // Nulla Glass: keep the Mono 23 spring without brightening the shared pane.
+    const { drop } = this.tabs;
+    if (bar && !drop.o.mono23) {
+      drop.held = Math.max(0, up.x);
+      for (const e of [bar.tint, ...drop.washes]) e.style.setProperty('--lg-held', drop.held.toFixed(3));
+    }
     // Not in Safari and Firefox: there everything on the bar would have to be copied again.
     if (this.tabs.way === 'live') {
       const k = 1 + (Math.min(10 * this.tabs.drop.o.scale, this.tabs.layoutWidth * 0.026) * up.x) / this.tabs.layoutWidth;

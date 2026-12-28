@@ -69,6 +69,11 @@ function paint(o) {
 // Reuse the same nine-slice rim as a dark navigation button. No separate
 // filter or event listeners per item, and no dependency on a header.
 function stripRim(glass,el,controller,o,clean) {
+  const viewport=el.parentElement;
+  if(viewport?.hasAttribute('data-glass-scroll')){
+    viewport.setAttribute('data-lg-strip-scroll','');
+    clean.push(()=>viewport.removeAttribute('data-lg-strip-scroll'));
+  }
   const icon=presets.icon;
   const lighting={o:{...icon,light:0,back:.4,side:.4,scale:1,rim:o.rim,shine:o.itemShine,shade:o.itemShade}};
   const restore=keepStyle(el,['--lg-rim-image','--lg-rim-width','--lg-rim-inset']);

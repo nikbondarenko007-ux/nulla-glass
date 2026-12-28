@@ -1,4 +1,4 @@
-// Modified by Nulla Glass: scrolling strips have no shared shadow.
+// Modified by Nulla Glass: transparent scrolling strips with soft edges.
 // All the CSS the library needs. `:where()` keeps it at zero specificity, so any
 // rule of yours wins without !important.
 const css = `
@@ -48,7 +48,14 @@ lg-layer,.lg-ink *,.lg-bent *,.lg-glint{pointer-events:none!important}
 .lg-tabs[data-lg-live] [data-lg-item] *{transition:none!important}
 .lg-tabs[data-lg-live=done] [data-lg-on]{color:var(--lg-accent)!important}
 .lg-pill{background:var(--glass-pill,var(--lg-pill))}
-:where(.lg-tabs[data-lg-strip]){box-shadow:none;overflow:clip;overflow-clip-margin:6px}
+:where([data-lg-strip-scroll]){
+  --lg-strip-fade:23px;
+  --lg-strip-mask:linear-gradient(90deg,transparent,#000 var(--lg-strip-fade),#000 calc(100% - var(--lg-strip-fade)),transparent);
+  -webkit-mask-image:var(--lg-strip-mask);mask-image:var(--lg-strip-mask);
+  padding-inline:var(--lg-strip-fade);scroll-padding-inline:var(--lg-strip-fade);scrollbar-width:none
+}
+:where([data-lg-strip-scroll])::-webkit-scrollbar{display:none}
+:where(.lg-tabs[data-lg-strip]){box-shadow:none;overflow:clip;overflow-clip-margin:12px}
 :where(.lg-tabs[data-lg-strip] [data-lg-item]){position:relative}
 .lg-tabs[data-lg-strip] [data-lg-item]::after{content:"";position:absolute;inset:var(--lg-rim-inset);pointer-events:none;border:solid transparent;border-width:var(--lg-rim-width);border-image:var(--lg-rim-image)}
 .lg-host[data-lg-coming]>.lg-pill{opacity:var(--lg-ink-o)!important}

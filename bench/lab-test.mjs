@@ -34,6 +34,15 @@ try {
      flow:tabs.drop.optics?.flow,glass:tabs.drop.glass,give:!!tabs.give,radius:tabs.roundness(tabs.items[0])};
  },compareInPlace);
  const stripLens=await lens();
+ const viewport=p.locator('#demo [data-glass-scroll]');
+ const edgeStyle=()=>viewport.evaluate(el=>{
+   const css=getComputedStyle(el);
+   return [css.scrollbarWidth,css.maskImage,css.overflowX];
+ });
+ const [scrollbar,mask,overflow]=await edgeStyle();
+ assert.equal(scrollbar,'none');
+ assert.match(mask,/linear-gradient\(90deg,.*23px.*23px/);
+ assert.equal(overflow,'auto');
  assert.equal(await p.locator('.strip .lg-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(68, 130, 193)');
  await action('hold');
  await p.waitForFunction(async()=>{
@@ -47,10 +56,22 @@ try {
  assert.deepEqual(track,['rgba(0, 0, 0, 0)','none','0px',false]);
  await action('release');
  assert.deepEqual(stripLens,await lens(true));
+ assert.deepEqual(await edgeStyle(),['auto','none','auto']);
  await select('tabs');
  const {way,flow,...stripSettings}=stripLens;
  const {way:tabWay,flow:tabFlow,...tabSettings}=await lens();
  assert.deepEqual(stripSettings,tabSettings);
+ await action('hold');
+ await p.waitForFunction(async()=>{
+   const {glass}=await import('/fork.mjs');
+   return glass.get(document.querySelector('#demo .tabs')).drop.up.x>.5;
+ });
+ assert.ok(await p.locator('#demo .tabs').evaluate(async el=>{
+   const {glass}=await import('/fork.mjs');
+   const {bar,drop}=glass.get(el);
+   return [bar.tint,...drop.washes].every(node=>getComputedStyle(node,'::after').opacity==='0');
+ }), 'Holding a tab must not brighten the shared pane');
+ await action('release');
  for(const name of Object.keys(presets)){
   await select(name);
   assert.equal(await p.locator('#demo [data-lg-preset]').count(),1,name);
