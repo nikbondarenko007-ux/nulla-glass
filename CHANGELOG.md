@@ -1,5 +1,12 @@
 # Changes
 
+## Nulla Glass · 1.5.0-rc.2 (local candidate)
+
+- Add 55 Mono 23 motion and interaction presets for navigation, tabs, lists, overlays, chat, gestures, input and loading. Keep route selection, data and assets with the application.
+- Add nine optical profiles, including the masked header and deferred card icons. Retain the 200/700 px observation margins.
+- Compose glass and motion on the same host with independent lifetimes. Support play, cancellation, repeat input, JSON v1 and TypeScript declarations.
+- Add cross-engine regression tests and eight pinned reference sequences. Device testing and rights review remain open before distribution.
+
 ## Nulla Glass · 1.5.0-rc.1 (local candidate)
 
 - Port Mono 23 from the nd3 preview and source-parity branch into the runtime. Keep Android maps, button playback, fractional tabs, rim(), clear() and scroll delay.

@@ -1,4 +1,4 @@
-/*! Nulla Glass v1.5.0-rc.1 | Modified from Liquid Glass 1.4.1 by the Nulla Glass project
+/*! Nulla Glass v1.5.0-rc.2 | Modified from Liquid Glass 1.4.1 by the Nulla Glass project
  * https://github.com/millkivey/liquid-glass | MIT AND Apache-2.0
 MIT License
 
@@ -282,20 +282,20 @@ var answers = {
 function bendTable(o) {
   const fine2 = o.profile === "dome" ? 16 : 2;
   const n2 = Math.max(2, Math.ceil(o.bezel * fine2) + 1);
-  const table2 = new Float32Array(n2), most = o.most || Infinity;
+  const table3 = new Float32Array(n2), most = o.most || Infinity;
   let max = 0, out = 0;
   for (let i = 0; i < n2; i++) {
-    table2[i] = Math.max(-most, Math.min(most, bendAt(i / fine2, o)));
-    max = Math.max(max, Math.abs(table2[i]));
-    out = Math.max(out, -table2[i] - i / fine2);
+    table3[i] = Math.max(-most, Math.min(most, bendAt(i / fine2, o)));
+    max = Math.max(max, Math.abs(table3[i]));
+    out = Math.max(out, -table3[i] - i / fine2);
   }
-  return { table: table2, max, out, at: (d) => lerpTable(table2, d * fine2) };
+  return { table: table3, max, out, at: (d) => lerpTable(table3, d * fine2) };
 }
-function lerpTable(table2, x) {
-  if (x <= 0) return table2[0];
+function lerpTable(table3, x) {
+  if (x <= 0) return table3[0];
   const i = Math.floor(x);
-  if (i >= table2.length - 1) return 0;
-  return table2[i] + (table2[i + 1] - table2[i]) * (x - i);
+  if (i >= table3.length - 1) return 0;
+  return table3[i] + (table3[i + 1] - table3[i]) * (x - i);
 }
 
 // src/field.js
@@ -836,13 +836,13 @@ function position(groups2, axis, extent2, offset, scale, direct) {
   }
 }
 function placeTiles(list, w, h, x, y, kx, ky, direct = false) {
-  let layout = layouts.get(list);
-  if (!layout || layout.w !== w || layout.h !== h || layout.count !== list.length) {
-    layout = { w, h, count: list.length, cols: groups(list, "x", w), rows: groups(list, "y", h) };
-    layouts.set(list, layout);
+  let layout2 = layouts.get(list);
+  if (!layout2 || layout2.w !== w || layout2.h !== h || layout2.count !== list.length) {
+    layout2 = { w, h, count: list.length, cols: groups(list, "x", w), rows: groups(list, "y", h) };
+    layouts.set(list, layout2);
   }
-  position(layout.cols, "x", "width", x, kx, direct);
-  position(layout.rows, "y", "height", y, ky, direct);
+  position(layout2.cols, "x", "width", x, kx, direct);
+  position(layout2.rows, "y", "height", y, ky, direct);
 }
 
 // src/render.js
@@ -1387,23 +1387,23 @@ function pageOf(source) {
 // src/film.js
 var films = /* @__PURE__ */ new WeakMap();
 function open(video) {
-  const users = /* @__PURE__ */ new Set(), all3 = (shown) => users.forEach((draw) => draw(shown));
-  const f2 = { users, still: null }, frames = "requestVideoFrameCallback" in video;
+  const users2 = /* @__PURE__ */ new Set(), all3 = (shown) => users2.forEach((draw) => draw(shown));
+  const f2 = { users: users2, still: null }, frames = "requestVideoFrameCallback" in video;
   let running2 = false;
   const next = () => frames ? video.requestVideoFrameCallback(step) : requestAnimationFrame(step);
   const step = () => {
     all3(frames || video.readyState > 1);
-    if (users.size && (frames || !video.paused)) next();
+    if (users2.size && (frames || !video.paused)) next();
     else running2 = false;
   };
   f2.run = () => {
-    if (!running2 && users.size && (frames || !video.paused)) {
+    if (!running2 && users2.size && (frames || !video.paused)) {
       running2 = true;
       next();
     }
   };
   for (const n2 of ["loadeddata", "seeked", "playing", "resize", "emptied"]) video.addEventListener(n2, () => {
-    if (users.size) {
+    if (users2.size) {
       all3();
       f2.run();
     }
@@ -5260,8 +5260,8 @@ var Tabs = class {
   /* ---- what is on the page ---- */
   read() {
     var _a, _b;
-    const layout = ((_a = this.drop.optics) == null ? void 0 : _a.flow) === 23 && tabLayout(this.el);
-    this.trackWidth = layout == null ? void 0 : layout.width;
+    const layout2 = ((_a = this.drop.optics) == null ? void 0 : _a.flow) === 23 && tabLayout(this.el);
+    this.trackWidth = layout2 == null ? void 0 : layout2.width;
     this.layoutWidth = this.el.offsetWidth;
     this.drop.layoutBox = { clientWidth: this.el.clientWidth, clientHeight: this.el.clientHeight };
     const { el } = this;
@@ -5270,7 +5270,7 @@ var Tabs = class {
       return !isOurs(i) && i.offsetWidth && !(up && up !== el && el.contains(up));
     }).map((i) => {
       i.dataset.lgItem = "";
-      const r = layout ? layout.item(i) : rectIn(el, i);
+      const r = layout2 ? layout2.item(i) : rectIn(el, i);
       return { el: i, ...r, r: radiusOf(i, r.w, r.h) };
     });
     const c = this.items.map(mid), same = (k) => c.every((p) => Math.abs(p[k] - c[0][k]) < 4);
@@ -5523,10 +5523,10 @@ var Tabs = class {
       if (i < 0) return;
       this.p = { id: e.pointerId, i, at, from: at, trail: [[performance.now(), at]] };
       this.mine = e.isTrusted;
-      const strip2 = el.parentElement, press = this.p;
+      const strip2 = el.parentElement, press2 = this.p;
       if (e.pointerType !== "touch" || !(strip2 == null ? void 0 : strip2.hasAttribute("data-glass-scroll")) || strip2.scrollWidth <= strip2.clientWidth) return this.grab();
-      press.timer = setTimeout(() => {
-        if (!this.dead && this.p === press && !press.moved) this.grab();
+      press2.timer = setTimeout(() => {
+        if (!this.dead && this.p === press2 && !press2.moved) this.grab();
       }, this.drop.o.holdDelay ?? 100);
     });
     on(window, "pointermove", (e) => {
@@ -6232,18 +6232,18 @@ var Scrubber = class {
     return this;
   }
   tick(dt) {
-    const { at, grip, pull, held } = this;
+    const { at, grip: grip2, pull, held } = this;
     if (calm()) {
       at.jump(at.to);
-      grip.jump(grip.to);
+      grip2.jump(grip2.to);
       pull.jump(0);
     } else {
       at.step(dt, held ? 55 : 32, 1);
-      grip.step(dt, held ? 34 : 28, held ? 0.72 : 0.9);
+      grip2.step(dt, held ? 34 : 28, held ? 0.72 : 0.9);
       pull.step(dt, held ? 40 : 17, held ? 1 : 0.42);
     }
-    const done2 = at.still(4e-4) && grip.still(4e-3) && pull.still(0.05);
-    if (done2) [at, grip, pull].forEach((s) => s.jump(s.to));
+    const done2 = at.still(4e-4) && grip2.still(4e-3) && pull.still(0.05);
+    if (done2) [at, grip2, pull].forEach((s) => s.jump(s.to));
     this.draw();
     return !done2;
   }
@@ -6275,9 +6275,9 @@ var Scrubber = class {
 
 // src/motion.js
 var copy = (axes) => axes.map((axis) => Object.assign(new Spring(), axis));
-function sample(button2, [press, x, y], dt) {
+function sample(button2, [press2, x, y], dt) {
   const model = {
-    press,
+    press: press2,
     x,
     y,
     motion: button2.motion,
@@ -6307,10 +6307,10 @@ var cache = /* @__PURE__ */ new Map();
 function prepared(button2) {
   const key = button2.layoutW + "/" + button2.layoutH + "/" + button2.motionKey;
   if (!cache.has(key)) {
-    const press = new Spring();
-    press.to = 1;
+    const press2 = new Spring();
+    press2.to = 1;
     if (cache.size >= 32) cache.delete(cache.keys().next().value);
-    cache.set(key, sequence(button2, [press, new Spring(), new Spring()]));
+    cache.set(key, sequence(button2, [press2, new Spring(), new Spring()]));
   }
   return cache.get(key);
 }
@@ -6459,16 +6459,16 @@ var Button = class extends Pane {
     removeEventListener("pointercancel", this.lift);
   }
   tick(dt) {
-    const { press, x, y, el } = this, held = press.to;
+    const { press: press2, x, y, el } = this, held = press2.to;
     const m = this.motion;
-    press.step(dt, held ? (m == null ? void 0 : m.pressSpeed) ?? 26 : (m == null ? void 0 : m.releaseSpeed) ?? 17, held ? (m == null ? void 0 : m.pressDamping) ?? 0.7 : (m == null ? void 0 : m.releaseDamping) ?? 0.5);
+    press2.step(dt, held ? (m == null ? void 0 : m.pressSpeed) ?? 26 : (m == null ? void 0 : m.releaseSpeed) ?? 17, held ? (m == null ? void 0 : m.pressDamping) ?? 0.7 : (m == null ? void 0 : m.releaseDamping) ?? 0.5);
     x.step(dt, 20, held ? 0.9 : 0.5);
     y.step(dt, 20, held ? 0.9 : 0.5);
-    const done2 = press.still(2e-3) && x.still() && y.still();
-    if (done2) [press, x, y].forEach((s) => s.jump(s.to));
-    this.glow.style.opacity = Math.max(0, Math.min(1, press.x)).toFixed(3);
+    const done2 = press2.still(2e-3) && x.still() && y.still();
+    if (done2) [press2, x, y].forEach((s) => s.jump(s.to));
+    this.glow.style.opacity = Math.max(0, Math.min(1, press2.x)).toFixed(3);
     if (!calm()) {
-      const w = this.layoutW || el.offsetWidth, h = this.layoutH || el.offsetHeight, swell = 1 + Math.min(0.2, 20 / w) * ((m == null ? void 0 : m.gain) ?? 1) * press.x;
+      const w = this.layoutW || el.offsetWidth, h = this.layoutH || el.offsetHeight, swell = 1 + Math.min(0.2, 20 / w) * ((m == null ? void 0 : m.gain) ?? 1) * press2.x;
       const sx = swell + (Math.abs(x.x) * 0.9 - Math.abs(y.x) * 0.35) / w, sy = swell + (Math.abs(y.x) * 0.9 - Math.abs(x.x) * 0.35) / h;
       this.push = done2 && !held ? null : [x.x, y.x, sx, sy];
       this.pose();
@@ -7180,17 +7180,17 @@ var Liquid = class extends Letters {
     cut2.sum.forEach((v, i) => {
       sum[i * 4] = v;
     });
-    const h = profiles[o.profile] || profiles.drop, table2 = new Float32Array(1024), e = 1e-3;
+    const h = profiles[o.profile] || profiles.drop, table3 = new Float32Array(1024), e = 1e-3;
     for (let i = 0; i < 256; i++) {
       const t = Math.min(1 - e, Math.max(e, i / 255));
-      table2[i * 4] = h(i / 255);
-      table2[i * 4 + 1] = (h(t + e) - h(t - e)) / (2 * e);
+      table3[i * 4] = h(i / 255);
+      table3[i * 4 + 1] = (h(t + e) - h(t - e)) / (2 * e);
     }
     yield;
     const { wet } = this, give2 = () => {
       wet.floats("F", W, H, data);
       wet.floats("S", cut2.W, cut2.H, sum);
-      wet.floats("L", 256, 1, table2);
+      wet.floats("L", 256, 1, table3);
     };
     const beads = new Beads(cut2.seeds, b.size, { x: 0, y: 0, w: b.w, h: b.h }), fresh = !this.beads;
     if (fresh) {
@@ -8311,193 +8311,482 @@ var Menu = class extends Pane {
   }
 };
 
-// src/presets.js
-var optical = {
-  ior: 1.5,
-  depth: 7,
-  gap: 2,
-  bezel: 5,
-  blur: 1,
-  saturate: 1.04,
-  amount: 1,
-  shine: 0.2,
-  glow: 0,
-  rim: 1,
-  shade: 0.06
-};
-var button = {
-  ...optical,
-  bezel: 4,
-  blur: 4,
-  tint: "#272727",
-  opacity: 0.9,
-  shine: 0.13,
-  shade: 0.05,
-  pressSpeed: 26,
-  releaseSpeed: 17,
-  pressDamping: 0.7,
-  releaseDamping: 0.5,
-  gain: 1,
-  offset: 1
-};
-var travel = { speed: 16.6, damping: 0.875, stretch: 1, grow: 0.16, liftSpeed: 24, interrupt: "continue" };
-var tabs = {
-  ...optical,
-  tint: "#0a0a0a",
-  opacity: 1,
-  shine: 0.08,
-  pill: "#272727",
-  accent: "#e3e3e3",
-  ...travel,
-  holdDelay: 100,
-  zoom: 1.13
-};
-var knob2 = {
-  ior: 1.5,
-  depth: 16,
-  gap: 13,
-  bezel: 6,
-  blur: 0,
-  saturate: 1,
-  shine: 0.26,
-  glow: 0,
-  rim: 1,
-  shade: 0.27,
-  ...travel,
-  grow: 0.38,
-  speed: 21,
-  glint: 1,
-  accent: "#34c759"
-};
-var popup = {
-  openMs: 300,
-  closeMs: 240,
-  fadeIn: 230,
-  fadeOut: 210,
-  offsetY: 14,
-  scaleX: 0.975,
-  scaleY: 0.975,
-  delay: 0,
-  interrupt: "continue"
-};
-var floating = { ...optical, blur: 8, tint: "#0a0a0a", opacity: 0.8, closeMs: 0, delay: 0, interrupt: "restart" };
-var table = {
-  button,
-  primary: { ...button, tint: "#4482c1", opacity: 0.94 },
-  icon: { ...button, tint: "#000000", opacity: 0, shine: 0.06, shade: 0.04 },
-  tabs,
-  strip: { ...tabs, itemShine: 0.06, itemShade: 0.04, opacity: 0, shine: 0, shade: 0, blur: 0, pill: "#4482c1", accent: "#f1faff" },
-  switch: knob2,
-  slider: { ...knob2, bezel: 8, depth: 18, gap: 14, speed: 30, accent: "#0a84ff" },
-  burger: {
-    amount: 1,
-    rim: 1,
-    bezel: 16,
-    depth: 36,
-    blur: 8,
-    saturate: 1.4,
-    tint: "#181818",
-    opacity: 1,
-    shine: 0.13,
-    shade: 0.32,
-    openSpeed: 21.6,
-    closeSpeed: 12.75,
-    openDamping: 0.8,
-    closeDamping: 0.83,
-    interrupt: "continue"
-  },
-  dropdown: { ...floating, openMs: 170, offsetY: -4, scaleX: 0.98, scaleY: 0.94 },
-  popup,
-  sheet: { openMs: 320, closeMs: 240, travelPercent: 100, delay: 0, interrupt: "continue" },
-  notice: { ...floating, openMs: 185, offsetY: 7, visibleMs: 2600 },
-  input: {
-    hoverLight: 0.304,
-    stiffness: 780,
-    lightDamping: 48,
-    spotDamping: 50,
-    spotRadius: 150,
-    focus: "#929292",
-    idle: "#373737",
-    textMs: 170
-  }
-};
-for (const item of Object.values(table)) Object.freeze(item);
-var presets = Object.freeze(table);
-var unit = [0, 1, 0.01];
-var speed = [5, 55, 0.05];
-var damp = [0.2, 1, 0.01];
-var ms = [0, 1600, 5];
-var ranges = Object.freeze({
-  ior: [1, 2.5, 0.01],
-  depth: [0, 64, 0.1],
-  gap: [0, 48, 0.1],
-  bezel: [1, 32, 0.1],
-  blur: [0, 32, 0.1],
-  saturate: [0, 3, 0.01],
-  amount: unit,
-  opacity: unit,
-  itemShine: unit,
-  itemShade: unit,
-  shine: unit,
-  glow: unit,
-  rim: [0, 3, 0.05],
-  shade: unit,
-  pressSpeed: speed,
-  releaseSpeed: speed,
-  pressDamping: damp,
-  releaseDamping: damp,
-  gain: [0, 2, 0.01],
-  offset: [0, 2, 0.01],
-  speed,
-  damping: [0.2, 1, 5e-3],
-  stretch: [0, 1.5, 0.01],
-  grow: [0, 0.5, 0.01],
-  liftSpeed: speed,
-  holdDelay: [0, 600, 5],
-  zoom: [1, 1.4, 0.01],
-  glint: [0, 2, 0.01],
-  openSpeed: speed,
-  closeSpeed: speed,
-  openDamping: damp,
-  closeDamping: damp,
-  openMs: ms,
-  closeMs: ms,
-  fadeIn: ms,
-  fadeOut: ms,
-  offsetY: [-100, 100, 1],
-  scaleX: [0.5, 1.5, 5e-3],
-  scaleY: [0.5, 1.5, 5e-3],
-  delay: ms,
-  travelPercent: [0, 120, 1],
-  visibleMs: [0, 15e3, 50],
-  hoverLight: [0, 1, 1e-3],
-  stiffness: [100, 1400, 5],
-  lightDamping: [15, 80, 1],
-  spotDamping: [15, 80, 1],
-  spotRadius: [20, 350, 1],
-  textMs: ms
+// src/motion-presets.js
+var curves = Object.freeze({
+  out: "cubic-bezier(.22,.8,.25,1)",
+  travel: "cubic-bezier(.32,.04,.18,1)",
+  glide: "cubic-bezier(.2,.8,.22,1)",
+  tilt: "cubic-bezier(.2,.7,.25,1)",
+  typing: "cubic-bezier(.45,0,.8,.55)",
+  reply: "cubic-bezier(.3,0,.2,1)",
+  exit: "cubic-bezier(.4,0,.55,1)",
+  state: "cubic-bezier(.25,.75,.25,1)",
+  switch: "cubic-bezier(.2,.8,.2,1)"
 });
-for (const range of Object.values(ranges)) Object.freeze(range);
-var own = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
-var record = (value) => value && typeof value === "object" && !Array.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-function preset(name, values = {}) {
-  if (typeof name !== "string" || !own(presets, name) || !record(values)) throw TypeError("Unknown preset or invalid values");
-  const base = presets[name];
-  for (const [k, v] of Object.entries(values)) {
-    if (!own(base, k)) throw TypeError("Unknown parameter: " + k);
-    const range = ranges[k];
-    const ok = range ? Number.isFinite(v) && v >= range[0] && v <= range[1] : k === "interrupt" ? ["continue", "openMs" in base ? "restart" : "stop"].includes(v) : typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
-    if (!ok) throw RangeError("Invalid parameter: " + k);
+var press = {
+  holdMs: 170,
+  travel: 8,
+  stiffness: 780,
+  gain: 1,
+  zoomRate: 1,
+  holdDamping: 34,
+  releaseDamping: 30,
+  pressDamping: 35,
+  lightDamping: 48,
+  spotDamping: 50,
+  pullDistance: 90
+};
+var tilt = { enterMs: 300, returnMs: 470 };
+var rail = { dragMs: 20, wheelMs: 105, coastMs: 120, tabMs: 48, fadeWidth: 23 };
+var menu = { openMs: 170, closeMs: 0, offsetY: -4 };
+var table = {
+  page: { duration: 360, sectionMs: 290, underPercent: 12, underOpacity: 0.8, productScale: 0.98 },
+  content: { duration: 300, x: 16, y: 9, delay: 0 },
+  productEntry: { duration: 340, y: 32 },
+  searchEntry: { duration: 300, maxOffset: 72, fallbackOffset: 12, scale: 0.97, opacity: 0.2 },
+  tabContent: { duration: 300, x: 16, delay: 24, exitMs: 112, exitX: 10 },
+  panelSwap: { duration: 260, maxOffset: 64, travelRatio: 0.18, angle: 12 },
+  resize: { duration: 170 },
+  actions: { duration: 175, offsetY: -4 },
+  list: { duration: 340, y: 6, staggerMs: 20, maxDelay: 60, moveMs: 260, maxShift: 80, exitMs: 160 },
+  removeCard: { delay: 3e3, duration: 160 },
+  feedback: { duration: 230, y: 6 },
+  favorite: { beatMs: 1250, outlineMs: 150, splitMs: 410 },
+  typing: { charMs: 15, maxDuration: 200, staggerMs: 45, fadeWidth: 5 },
+  message: { duration: 330, y: 12, scale: 0.94 },
+  reply: { openMs: 170, closeMs: 180, childMs: 40, radius: 20 },
+  quote: { duration: 240, highlightMs: 1150 },
+  contextMenu: { openMs: 170, closeMs: 120, holdMs: 420, anchorMs: 160, offsetY: 6 },
+  chatPanel: { duration: 260, fadeMs: 210 },
+  media: { duration: 300, scale: 0.975 },
+  limit: { duration: 460, y: 9, scale: 0.97 },
+  menuList: menu,
+  reviewMenu: { ...menu, openMs: 100, closeMs: 100 },
+  menuGlyph: { duration: 240, fadeMs: 170 },
+  discussion: { openMs: 360, closeMs: 240 },
+  backdrop: { openMs: 260, closeMs: 220 },
+  sheetDrag: { returnMs: 320, closeMs: 240, threshold: 55, flickDistance: 18, flickSpeed: 0.65 },
+  surfacePress: press,
+  cardPress: { ...press },
+  offerPress: { ...press, travel: 6, zoomRate: 0.8 },
+  cardTilt: { ...tilt, inset: 4 },
+  statTilt: { ...tilt, inset: 6 },
+  reviewTilt: { ...tilt, angle: 8, perspective: 680, scale: 1.025 },
+  scroll: { nearEnd: 96 },
+  directoryScroll: { jumpMs: 390, maxDuration: 350, baseMs: 200, viewports: 1.15 },
+  rail,
+  tagRail: { ...rail },
+  tabRail: { ...rail },
+  caret: { period: 1e3, width: 2 },
+  searchCaret: { period: 1e3, width: 2, height: 15 },
+  launch: { duration: 320 },
+  homeGlow: { duration: 1350, offsetY: -180 },
+  searchShine: { duration: 800, delay: 110 },
+  buttonState: { duration: 280, filterMs: 220 },
+  activeFill: { duration: 260 },
+  navigation: { duration: 220 },
+  fieldState: { duration: 170 },
+  fieldFocus: { duration: 140 },
+  tabColor: { duration: 170 },
+  tagFill: { duration: 280 },
+  hoverFill: { duration: 150 },
+  ledgerFill: { duration: 180 },
+  optionColor: { duration: 180 },
+  indexExtra: { duration: 220, offsetY: -4 },
+  repeatIcon: { duration: 280 },
+  serviceSwitch: { duration: 170, hoverMs: 200, fillMs: 260, stepY: 56.333 }
+};
+for (const options of Object.values(table)) Object.freeze(options);
+var motionPresets = Object.freeze(table);
+var isMotion = (name) => Object.prototype.hasOwnProperty.call(table, name);
+function checkMotion(name, values) {
+  for (const [key, value] of Object.entries(values)) {
+    if (!Object.prototype.hasOwnProperty.call(table[name], key)) throw TypeError("Unknown parameter: " + key);
+    let min = 0, max = 500;
+    if (key === "period" || /Ms$|duration|^delay$|Duration$|Delay$/.test(key)) max = 6e4;
+    if (key === "offsetY") min = -500;
+    if (["opacity", "underOpacity", "travelRatio"].includes(key)) max = 1;
+    if (["underPercent", "angle"].includes(key)) max = 100;
+    if (["scale", "productScale", "gain", "zoomRate", "viewports", "flickSpeed"].includes(key)) max = 5;
+    if (["scale", "productScale", "zoomRate", "viewports", "flickSpeed"].includes(key)) min = 0.01;
+    if (["dragMs", "wheelMs", "coastMs", "tabMs", "width", "height", "travel", "period"].includes(key)) min = 1;
+    if (key.endsWith("Damping")) {
+      min = 1;
+      max = 100;
+    }
+    if (key === "pullDistance") min = 1;
+    if (key === "stiffness") {
+      min = 1;
+      max = 1400;
+    }
+    if (key === "perspective") {
+      min = 1;
+      max = 4e3;
+    }
+    if (!Number.isFinite(value) || value < min || value > max) throw RangeError("Invalid parameter: " + key);
   }
-  return { version: 1, name, values: { ...base, ...values } };
+  return { version: 1, name, values: { ...table[name], ...values } };
 }
-function parsePreset(input) {
-  const data = typeof input === "string" ? JSON.parse(input) : input;
-  if (!record(data) || data.version !== 1 || !record(data.values) || Object.keys(data).some((k) => !["version", "name", "values"].includes(k))) throw TypeError("Invalid preset schema (expected v1)");
-  return preset(data.name, data.values);
+
+// src/transitions.js
+var incoming = (t, el, x, y, duration, delay) => t.animate(el, [
+  { transform: x ? "translateX(" + x + "px)" : "translateY(" + y + "px)", opacity: 0 },
+  { transform: "translate(0)", opacity: 1 }
+], duration, curves.travel, { delay, fill: "backwards" });
+function content(t, el, name, o, p) {
+  const direction = Math.sign(p.direction || 0);
+  const fade3 = (transform, end = "none", easing = curves.travel, extra = {}) => t.animate(el, [{ transform, opacity: 0 }, { transform: end, opacity: 1 }], o.duration, easing, extra);
+  switch (name) {
+    case "content":
+      return incoming(t, el, direction * o.x, o.y, o.duration, p.delay ?? o.delay);
+    case "productEntry":
+      return fade3("translate3d(0," + o.y + "px,0)");
+    case "searchEntry": {
+      const offset = p.sourceTop == null ? o.fallbackOffset : Math.min(o.maxOffset, Math.max(0, p.sourceTop - (p.target || el).getBoundingClientRect().top));
+      t.animate(el, [{ translate: "0 " + offset + "px", opacity: o.opacity, scale: String(o.scale) }, { translate: "0 0", opacity: 1, scale: "1" }], o.duration, curves.travel);
+      if (p.content) content(t, p.content, "content", motionPresets.content, {});
+      return;
+    }
+    case "actions":
+      return t.animate(el, [{ translate: "0 " + o.offsetY + "px", opacity: 0 }, { translate: "0 0", opacity: 1 }], o.duration);
+    case "feedback":
+      return t.animate(el, [{ opacity: 0.4, translate: "0 " + o.y + "px" }, { opacity: 1, translate: "0 0" }], o.duration);
+    case "message":
+    case "limit": {
+      const msg = name === "message", transformOrigin = msg ? "right bottom" : "bottom center";
+      return t.animate(el, [
+        { transformOrigin, opacity: 0, transform: "translateY(" + o.y + "px) scale(" + o.scale + ")" },
+        { transformOrigin, opacity: 1, transform: "translateY(0) scale(1)" }
+      ], o.duration, msg ? curves.glide : "cubic-bezier(.22,.8,.24,1)", msg ? {} : { fill: "both" });
+    }
+    case "media":
+      return fade3("scale(" + o.scale + ")");
+    case "homeGlow":
+      return fade3("translateY(" + o.offsetY + "px)", "translateY(0)", "cubic-bezier(.24,.65,.3,1)", { fill: "backwards" });
+    default:
+      throw TypeError("Unsupported effect: " + name);
+  }
+}
+var travel;
+function navigate({ start, el, o }, p) {
+  var _a;
+  const kind2 = p.kind || "forward";
+  if (!["forward", "back", "product-in", "product-out", "section", "search", "search-close"].includes(kind2) || typeof p.update !== "function") throw TypeError("Expected navigation kind and update()");
+  travel == null ? void 0 : travel.finish(false);
+  const t = start();
+  const winKit = navigator.platform === "Win32" && /Version\/[\d.]+ Safari\//.test(navigator.userAgent);
+  const sourceTop = (_a = p.source) == null ? void 0 : _a.getBoundingClientRect().top;
+  if (calm() || !document.startViewTransition || winKit || p.capture === false || kind2 === "search" || kind2 === "search-close") {
+    const next = p.update() || {};
+    if (!calm()) {
+      const target = next.content || p.content || el;
+      if (kind2 === "product-in") content(t, el, "productEntry", motionPresets.productEntry, {});
+      else if (kind2 === "search") content(t, next.header || p.header || el, "searchEntry", motionPresets.searchEntry, { sourceTop, target: next.target || p.target, content: target });
+      else {
+        const direction = kind2 === "section" ? 0 : kind2 === "forward" ? 1 : -1;
+        const header = next.header || p.header;
+        if (header && header !== target) content(t, header, "content", motionPresets.content, { direction });
+        content(t, target, "content", motionPresets.content, { direction });
+      }
+    }
+    return t.done();
+  }
+  const back = kind2 === "back" || kind2 === "product-out", product = kind2.startsWith("product"), section = kind2 === "section";
+  const front = product ? "translate3d(0,100%,0)" : "translate3d(100%,0,0)";
+  const under = product ? "scale(" + o.productScale + ")" : "translate3d(-" + o.underPercent + "%,0,0)";
+  const duration = (section ? o.sectionMs : o.duration) + "ms " + curves.travel + " both";
+  const style = document.createElement("style");
+  style.textContent = [
+    "::view-transition-group(root){animation:none}",
+    "::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}",
+    "::view-transition-old(root){animation:" + (section ? "none" : (back ? "lg-page-out " : "lg-page-under ") + duration) + (back ? ";z-index:1" : "") + "}",
+    "::view-transition-new(root){animation:" + (section ? "lg-section " : back ? "lg-return " : "lg-page-in ") + duration + "}",
+    "@keyframes lg-section{from{opacity:0}}",
+    "@keyframes lg-page-out{to{transform:" + front + "}}",
+    "@keyframes lg-page-in{from{transform:" + front + "}}",
+    "@keyframes lg-page-under{to{transform:" + under + ";opacity:" + o.underOpacity + "}}",
+    "@keyframes lg-return{from{transform:" + under + ";opacity:" + o.underOpacity + "}}"
+  ].join("\n");
+  document.head.append(style);
+  travel = t;
+  let view;
+  t.clean.push(() => {
+    style.remove();
+    if (travel === t) travel = null;
+  });
+  try {
+    view = document.startViewTransition(() => {
+      if (t.alive) {
+        p.update();
+      }
+    });
+    view.ready.catch(() => {
+    });
+    t.clean.push(() => {
+      if (travel === t) view.skipTransition();
+    });
+    t.wait(view.finished);
+    return t.done();
+  } catch (e) {
+    t.finish(false);
+    throw e;
+  }
+}
+function visible2(list, p) {
+  const map = /* @__PURE__ */ new Map();
+  const items = p.items ? p.items() : list.children;
+  for (const card of items) {
+    const { top, bottom } = card.getBoundingClientRect();
+    if (top >= innerHeight) break;
+    const id = p.key ? p.key(card) : card.dataset.key;
+    if (bottom > 0 && id != null) map.set(id, { card, top });
+  }
+  return map;
+}
+function reorder(t, list, p, o) {
+  const before = visible2(list, p);
+  p.update();
+  if (calm()) return;
+  const after = visible2(list, p);
+  if (before.size && after.size && ![...after.keys()].some((id) => before.has(id))) {
+    const layer = document.createElement("div"), origin = list.getBoundingClientRect().top;
+    layer.inert = true;
+    layer.style.cssText = "position:absolute;inset:0 " + (p.inset ?? 12) + "px;overflow:clip;pointer-events:none";
+    for (const { card, top } of before.values()) {
+      if (card.isConnected) continue;
+      t.clean.push(keepStyle(card, ["position", "inset-inline", "top"]));
+      Object.assign(card.style, { position: "absolute", insetInline: "0", top: top - origin + "px" });
+      layer.append(card);
+    }
+    list.append(layer);
+    t.clean.push(() => layer.remove());
+    const exit = t.animate(layer, [{ opacity: 1 }, { opacity: 0 }], o.exitMs, "ease-out", { fill: "forwards" });
+    if (exit) exit.finished.then(() => layer.remove(), () => layer.remove());
+    else layer.remove();
+  }
+  let delay = 0;
+  for (const [id, { card, top }] of after) {
+    const old = before.get(id);
+    if (!old) {
+      t.animate(
+        card,
+        [{ opacity: 0, transform: "translateY(" + o.y + "px)" }, { opacity: 1, transform: "translateY(0)" }],
+        o.duration,
+        "cubic-bezier(.25,.65,.25,1)",
+        { delay, fill: "backwards" }
+      );
+      delay = Math.min(o.maxDelay, delay + o.staggerMs);
+    } else if (Math.abs(old.top - top) > 1) {
+      const dy = Math.max(-o.maxShift, Math.min(o.maxShift, old.top - top));
+      t.animate(card, [{ transform: "translateY(" + dy + "px)", opacity: 0.6 }, { transform: "translateY(0)", opacity: 1 }], o.moveMs, curves.glide);
+    }
+  }
+  if (!after.size && before.size && p.empty) content(t, p.empty, "content", motionPresets.content, {});
+}
+function layout({ el, name, o, start }, p) {
+  var _a;
+  if (name === "list" || name === "resize") {
+    if (typeof p.update !== "function") throw TypeError("Expected synchronous update()");
+    const height2 = el.getBoundingClientRect().height;
+    const t2 = start();
+    if (name === "list") reorder(t2, el, p, o);
+    else {
+      const next = p.update();
+      const current = next instanceof HTMLElement ? next : el;
+      const end = current.getBoundingClientRect().height;
+      if (!calm() && height2 !== end) t2.animate(current, [{ height: height2 + "px", overflow: "hidden" }, { height: end + "px", overflow: "hidden" }], o.duration);
+    }
+    return t2.done();
+  }
+  const { from, to } = p;
+  if (!from || !to || from === to) throw TypeError("Expected different from/to elements");
+  const css2 = getComputedStyle(from), before = { transform: css2.transform, opacity: css2.opacity }, height = el.offsetHeight;
+  const dir = Math.sign(p.direction ?? 1);
+  if (name === "panelSwap") before.translate = css2.translate;
+  const t = start();
+  from.inert = true;
+  to.inert = false;
+  from.style.visibility = "hidden";
+  to.style.visibility = "visible";
+  (_a = p.update) == null ? void 0 : _a.call(p);
+  if (calm() || !dir) return t.done();
+  if (name === "tabContent") {
+    incoming(t, to, dir * o.x, 0, o.duration, o.delay);
+    t.animate(from, [{ ...before, visibility: "visible" }, { transform: "translateX(" + -dir * o.exitX + "px)", opacity: 0, visibility: "visible" }], o.exitMs, "ease-out");
+  } else if (el.clientWidth) {
+    const dx = dir * Math.min(o.maxOffset, el.clientWidth * o.travelRatio), tilt2 = dir * o.angle;
+    const curve = "cubic-bezier(.22,.72,.18,1)";
+    const off = (k) => ({ translate: k * dx + "px", transform: "rotateY(" + k * tilt2 + "deg)", opacity: 0 });
+    t.animate(from, [{ ...before, visibility: "visible" }, { ...off(-1), visibility: "visible" }], o.duration, curve);
+    t.animate(to, [off(1), { translate: "0px", transform: "none", opacity: 1 }], o.duration, curve);
+    if (height !== to.offsetHeight) t.animate(el, [{ height: height + "px" }, { height: to.offsetHeight + "px" }], o.duration, curve);
+  }
+  return t.done();
+}
+function typingMaskFrame(edge, top, bottom) {
+  const y = Math.max(0, top);
+  return {
+    // Keep earlier rows opaque while the active row fades at the moving edge.
+    maskSize: `100% ${y}px, ${Math.max(0, edge)}px ${Math.max(0, bottom - y)}px`,
+    maskPosition: `0 0, 0 ${y}px`
+  };
+}
+function typingFrames(label, range, typingFadeWidth) {
+  const node2 = label.firstChild;
+  if (!(node2 == null ? void 0 : node2.data)) return [];
+  const box = label.getBoundingClientRect();
+  const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+  const frames = [];
+  let offset = 0;
+  for (const char of node2.data) {
+    range.setStart(node2, offset);
+    offset += char.length;
+    range.setEnd(node2, offset);
+    const rect = range.getBoundingClientRect();
+    const x = rect.right - box.left;
+    const y = rect.top - box.top + (rect.height - lineHeight) / 2;
+    if (frames.length === 0) frames.push(typingMaskFrame(0, 0, y + lineHeight));
+    frames.push(offset === node2.length ? typingMaskFrame(Math.max(x, box.width) + typingFadeWidth, y, Math.max(y + lineHeight, box.height + 4)) : typingMaskFrame(x, y, y + lineHeight));
+  }
+  return frames;
+}
+function directoryCardReveal(card, range, labels, o) {
+  const box = card.getBoundingClientRect();
+  const lines = [];
+  let longestLabel = 0;
+  for (const label of labels) {
+    longestLabel = Math.max(longestLabel, [...label.textContent].length);
+    range.selectNodeContents(label);
+    for (const rect of range.getClientRects()) {
+      if (rect.width > 0) lines.push(rect);
+    }
+  }
+  lines.sort((a, b) => a.top - b.top || a.left - b.left);
+  const rows = [];
+  for (const line2 of lines) {
+    const row = rows.at(-1);
+    if (row && Math.abs(line2.top - row.top) < 2) {
+      row.left = Math.min(row.left, line2.left);
+      row.right = Math.max(row.right, line2.right);
+      row.bottom = Math.max(row.bottom, line2.bottom);
+    } else {
+      rows.push({ left: line2.left, right: line2.right, top: line2.top, bottom: line2.bottom });
+    }
+  }
+  if (!rows.length) return;
+  const totalWidth = rows.reduce((width, row) => width + row.right - row.left, 0);
+  let revealedWidth = 0;
+  const frames = [];
+  for (const [index, row] of rows.entries()) {
+    const top = index === 0 ? -4 : row.top - box.top - 2;
+    const bottom = row.bottom - box.top + 2;
+    const frame2 = (edge, offset) => ({ ...typingMaskFrame(edge - box.left, top, bottom), offset });
+    frames.push(frame2(index === 0 ? box.left : row.left - 2, revealedWidth / totalWidth));
+    revealedWidth += row.right - row.left;
+    const end = index === rows.length - 1 ? 1 : revealedWidth / totalWidth;
+    frames.push(frame2(row.right + o.fadeWidth + 2, end));
+  }
+  return { frames, duration: Math.min(o.maxDuration, longestLabel * o.charMs) };
+}
+function typing({ el, o }, t, p) {
+  const range = document.createRange();
+  const cards2 = p.cards ? Array.from(p.cards) : [el], batch = [];
+  for (const [index, card] of cards2.entries()) {
+    const labels = typeof p.labels === "function" ? p.labels(card) : p.labels;
+    const reveal = labels ? directoryCardReveal(card, range, labels, o) : {
+      frames: typingFrames(card, range, o.fadeWidth),
+      duration: Math.min(o.maxDuration, [...card.textContent].length * o.charMs)
+    };
+    if (reveal == null ? void 0 : reveal.frames.length) batch.push({ card, ...reveal, delay: (p.search ? index : Math.ceil(index / 2)) * o.staggerMs });
+  }
+  for (const { card, frames, duration, delay } of batch) {
+    t.animate(card, frames.map((frame2) => ({
+      ...frame2,
+      maskImage: "linear-gradient(black, black), linear-gradient(to right, black calc(100% - " + o.fadeWidth + "px), transparent)",
+      maskRepeat: "no-repeat",
+      maskClip: "no-clip"
+    })), duration, curves.typing, { delay, fill: "backwards" });
+  }
+}
+function favorite({ el: button2, o }, t, p) {
+  const [first, second] = button2.querySelectorAll("img,svg");
+  const { outline: outline2 = first, heart = second, active } = p;
+  if (!outline2 || !heart || typeof active !== "boolean") throw TypeError("Expected two icon layers and active");
+  button2.setAttribute("aria-pressed", String(active));
+  outline2.style.visibility = active ? "hidden" : "visible";
+  heart.style.visibility = active ? "visible" : "hidden";
+  if (calm() || p.animate === false) return;
+  const saved = ["box-shadow", "background-color", "transition"].map((key) => [key, button2.style.getPropertyValue(key), button2.style.getPropertyPriority(key)]);
+  for (const [key, value] of [["transition", "none"], ["background-color", "transparent"], ["box-shadow", "none"]]) button2.style.setProperty(key, value, "important");
+  t.clean.push(() => {
+    for (const [key, value, priority] of saved) button2.style.setProperty(key, value, priority);
+  });
+  const pane = button2.querySelector(":scope > .lg-pane");
+  const prior = pane == null ? void 0 : pane.style.visibility, stack = button2.style.zIndex;
+  if (pane) pane.style.visibility = "hidden";
+  button2.style.zIndex = "21";
+  t.clean.push(() => {
+    button2.style.zIndex = stack;
+    if (pane) pane.style.visibility = prior;
+  });
+  function layer(frames, duration, delay = 0, cut2) {
+    const shape = heart.cloneNode(true);
+    shape.removeAttribute("id");
+    shape.setAttribute("aria-hidden", "true");
+    Object.assign(shape.style, { gridArea: "1/1", pointerEvents: "none", visibility: "visible", opacity: "0" });
+    shape.style.transformOrigin = "50% 55%";
+    if (cut2) shape.style.clipPath = cut2;
+    button2.append(shape);
+    t.clean.push(() => shape.remove());
+    const a = t.animate(shape, frames, duration, "linear", { delay });
+    a == null ? void 0 : a.finished.then(() => shape.remove(), () => shape.remove());
+  }
+  if (active) {
+    t.animate(outline2, [
+      { visibility: "visible", opacity: 1, offset: 0 },
+      { visibility: "visible", opacity: 1, offset: 0.65 },
+      { visibility: "visible", opacity: 0 }
+    ], o.outlineMs);
+    const origin = heart.style.transformOrigin;
+    heart.style.transformOrigin = "50% 55%";
+    t.clean.push(() => heart.style.transformOrigin = origin);
+    t.animate(heart, [
+      { transform: "scale(0)", offset: 0 },
+      { transform: "scale(.6,.48)", offset: 0.04 },
+      { transform: "scale(1.15,.78)", offset: 0.085 },
+      { transform: "scale(1.28,1)", offset: 0.11 },
+      { transform: "translateY(-1px) scale(1.9,1.85)", offset: 0.14, easing: "ease-out" },
+      { transform: "translateY(-4px) rotate(-6deg) scale(2.14,2)", offset: 0.3, easing: "ease-in" },
+      { transform: "translateY(-3.7px) rotate(-4deg) scale(2.12,2)", offset: 0.36, easing: "ease-in-out" },
+      { transform: "scale(1.44)", offset: 0.44, easing: "ease-in-out" },
+      { transform: "translateY(-3.7px) rotate(5deg) scale(2.06,1.96)", offset: 0.545, easing: "ease-out" },
+      { transform: "translateY(-4px) rotate(7deg) scale(2.14,2)", offset: 0.65, easing: "ease-in" },
+      { transform: "translateY(-3.6px) rotate(5deg) scale(2.1,2)", offset: 0.69, easing: "ease-in-out" },
+      { transform: "translateY(-1px) scale(1.27,1.6)", offset: 0.785, easing: "ease-out" },
+      { transform: "scale(1.04,1.12)", offset: 0.84, easing: "ease-in-out" },
+      { transform: "scale(1.1,.95)", offset: 0.9, easing: "ease-out" },
+      { transform: "scale(1)" }
+    ], o.beatMs, "linear");
+    return;
+  }
+  layer([
+    { transform: "scale(.72)", opacity: 0.2, easing: "cubic-bezier(.6,0,.9,.55)" },
+    { transform: "scale(1)", opacity: 1, offset: 0.9, easing: "ease-in" },
+    { transform: "scale(1.2)", opacity: 1 }
+  ], o.splitMs);
+  const crack = "54% 0%,45% 35%,58% 46%,45% 59%,54% 70%,48% 100%";
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? "0%" : "100%";
+    layer([
+      { transform: "scale(1.2)", opacity: 1, easing: "cubic-bezier(.15,.65,.3,1)" },
+      { transform: `translateX(${side * 8.5}px) rotate(${side * 12}deg) scale(1.23)`, opacity: 1, offset: 0.68 },
+      { transform: `translateX(${side * 9.5}px) rotate(${side * 14}deg) scale(1.23)`, opacity: 0 }
+    ], o.splitMs, o.splitMs, `polygon(${edge} 0%,${crack},${edge} 100%)`);
+  }
 }
 
 // src/interactions.js
+var dragClose = /* @__PURE__ */ new WeakMap();
 function disclosure(el, name, o, listen, clean2, controller) {
   const dialog = name === "popup" || name === "sheet", notice = name === "notice";
   const hidden = el.hidden, initialInert = el.inert;
@@ -8509,10 +8798,10 @@ function disclosure(el, name, o, listen, clean2, controller) {
     animations = [];
     revision++;
   }
-  function set(show) {
+  function set(show, dragTransform) {
     if (show === opened && !(notice && show)) return;
     const cs = animations.length && o.interrupt === "continue" ? getComputedStyle(el) : null;
-    const start = cs ? { transform: cs.transform, opacity: cs.opacity } : null;
+    const start = dragTransform ? { transform: dragTransform, opacity: 1 } : cs ? { transform: cs.transform, opacity: cs.opacity } : null;
     stop2();
     const id = revision;
     opened = show;
@@ -8528,17 +8817,23 @@ function disclosure(el, name, o, listen, clean2, controller) {
     const play2 = (key, off, on, ms2, easing) => {
       if (calm() || !ms2 || !el.animate) return;
       const frames = [{ [key]: (start == null ? void 0 : start[key]) ?? (show ? off : on) }, { [key]: show ? on : off }];
+      if (name === "popup" && key === "transform") for (const f2 of frames) f2.transformOrigin = "50% 35%";
       if (name === "dropdown" && key === "transform") for (const f2 of frames) f2.transformOrigin = "top center";
       animations.push(el.animate(frames, { duration: ms2, delay: show ? o.delay : 0, easing, fill: "both" }));
     };
     const duration = show ? o.openMs : o.closeMs;
     const ease3 = dialog ? show ? "cubic-bezier(.32,.04,.18,1)" : "cubic-bezier(.4,0,.55,1)" : "cubic-bezier(.22,.8,.25,1)";
-    play2("transform", from, "none", duration, ease3);
+    if (notice) play2("translate", "0 " + o.offsetY + "px", "0 0", duration, ease3);
+    else play2("transform", from, "none", duration, ease3);
     if (name !== "sheet") play2("opacity", 0, 1, (show ? o.fadeIn : o.fadeOut) ?? duration, dialog ? "ease-in-out" : ease3);
     if (animations.length) Promise.allSettled(animations.map((a) => a.finished)).then(finish);
     else finish();
     if (notice && show && o.visibleMs) timer2 = setTimeout(() => set(false), o.visibleMs + (calm() ? 0 : o.delay));
     el.dispatchEvent(new CustomEvent(show ? "glass:open" : "glass:close", { bubbles: true }));
+  }
+  if (name === "sheet") {
+    dragClose.set(el, (from2) => set(false, from2));
+    clean2.push(() => dragClose.delete(el));
   }
   listen(el, "keydown", (e) => {
     if (e.key === "Escape" && !e.defaultPrevented) set(false);
@@ -8622,34 +8917,1726 @@ function field(el, o, listen, clean2) {
   return { cancel };
 }
 
+// src/gestures.js
+var bindings = /* @__PURE__ */ new WeakMap();
+var session;
+var users = 0;
+function presses() {
+  const style = document.createElement("style");
+  style.textContent = `@media(prefers-reduced-motion:no-preference){
+    [data-lg-spring]{translate:var(--lg-pull-x,0px) var(--lg-pull-y,0px);scale:var(--lg-grow-x,1) var(--lg-grow-y,1)}
+    [data-lg-spring-static]{position:relative}
+    [data-lg-spring-raised]{z-index:1}
+    [data-lg-spring-light]::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;opacity:var(--lg-light,0);
+      background:radial-gradient(circle at var(--lg-light-x,50%) var(--lg-light-y,50%),rgb(255 255 255 / 25%),transparent 150px)}
+  }`;
+  document.head.append(style);
+  const off = [];
+  const on = (el, type, fn, opts) => {
+    el.addEventListener(type, fn, opts);
+    off.push(() => el.removeEventListener(type, fn, opts));
+  };
+  const listen = (type, fn) => on(document, type, fn, { capture: true, passive: true });
+  const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
+  const properties2 = ["--lg-pull-x", "--lg-pull-y", "--lg-grow-x", "--lg-grow-y", "--lg-light", "--lg-light-x", "--lg-light-y"];
+  const moving2 = /* @__PURE__ */ new Map();
+  let current, press2, frame2, previous, cancelledClick, holdTimer;
+  function surface(target) {
+    var _a;
+    const node2 = (_a = target == null ? void 0 : target.closest) == null ? void 0 : _a.call(target, "[data-lg-touch]");
+    if (!node2 || !bindings.has(node2) || node2.closest("[inert]") || node2.matches(":disabled,[aria-disabled=true]")) return;
+    if (target.closest("button,input,select,a,textarea,[role=button]") && !target.closest("button,input,select,a,textarea,[role=button]").contains(node2)) return;
+    return node2;
+  }
+  function remove(item) {
+    const { node: node2 } = item;
+    moving2.delete(node2);
+    node2.removeAttribute("data-lg-spring");
+    node2.removeAttribute("data-lg-spring-static");
+    node2.removeAttribute("data-lg-spring-raised");
+    node2.removeAttribute("data-lg-spring-light");
+    for (const key of properties2) node2.style.removeProperty(key);
+    if (item === current) cancel();
+  }
+  function wake2() {
+    if (frame2 || !moving2.size) return;
+    previous = performance.now();
+    frame2 = requestAnimationFrame(tick2);
+  }
+  function cancel() {
+    clearTimeout(holdTimer);
+    document.removeEventListener("touchmove", holdTouch, true);
+    current = press2 = null;
+    wake2();
+  }
+  function reset() {
+    cancel();
+    cancelAnimationFrame(frame2);
+    frame2 = 0;
+    for (const item of moving2.values()) remove(item);
+  }
+  function spring(axis, goal, dt, damping) {
+    const steps = Math.ceil(dt * 240);
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      axis.v += ((goal - axis.x) * axis.stiffness - axis.v * damping) * h;
+      axis.x += axis.v * h;
+    }
+    if (Math.abs(goal - axis.x) > 1e-3 || Math.abs(axis.v) > 0.025) return true;
+    axis.x = goal;
+    axis.v = 0;
+    return false;
+  }
+  function tick2(now) {
+    frame2 = 0;
+    const dt = Math.max(1e-3, Math.min(0.04, (now - previous) / 1e3));
+    previous = now;
+    for (const item of moving2.values()) {
+      const { node: node2, x, y, growth, light, spotX, spotY, rect } = item;
+      if (!node2.isConnected) {
+        remove(item);
+        continue;
+      }
+      if (item === current && node2.matches(":disabled,[aria-disabled=true]")) cancel();
+      const active = item === current;
+      const pressed = active && press2;
+      if (growth.x >= 0.85) item.finishTap = false;
+      const expanding = pressed || item.finishTap;
+      const held = pressed && press2.held;
+      const { o } = item;
+      const damping = held ? o.holdDamping : o.releaseDamping;
+      const targetX = held ? item.travel * Math.tanh((item.cx - press2.x) / o.pullDistance) : 0;
+      const targetY = held ? item.travel * Math.tanh((item.cy - press2.y) / o.pullDistance) : 0;
+      let running2 = spring(x, targetX, dt, damping);
+      running2 = spring(y, targetY, dt, damping) || running2;
+      running2 = spring(growth, expanding ? 1 : 0, dt * item.zoomRate, expanding ? o.pressDamping : o.releaseDamping) || running2;
+      running2 = spring(light, pressed ? item.pressLight : active ? item.hoverLight : 0, dt, o.lightDamping) || running2;
+      const scale = 1 + item.zoom * growth.x;
+      const pull = (Math.abs(x.x) - Math.abs(y.x)) / item.travel;
+      const stretch = 1 + pull * growth.x * item.elasticity;
+      const room2 = x.x > 0 ? item.right : rect.left;
+      const sx = Math.min(scale * stretch, 1 + 2 * Math.max(0, room2 - Math.abs(x.x) - 3) / rect.width);
+      const sy = scale / stretch;
+      if (active) {
+        const ratio = (v) => Math.min(1, Math.max(0, v));
+        running2 = spring(spotX, ratio(0.5 + (item.cx - rect.left - rect.width / 2 - x.x) / (rect.width * sx)), dt, o.spotDamping) || running2;
+        running2 = spring(spotY, ratio(0.5 + (item.cy - rect.top - rect.height / 2 - y.x) / (rect.height * sy)), dt, o.spotDamping) || running2;
+      }
+      if (!active && !running2) {
+        remove(item);
+        continue;
+      }
+      const style2 = node2.style;
+      if (node2.hasAttribute("data-lg-spring")) {
+        style2.setProperty("--lg-pull-x", x.x + "px");
+        style2.setProperty("--lg-pull-y", y.x + "px");
+        style2.setProperty("--lg-grow-x", sx);
+        style2.setProperty("--lg-grow-y", sy);
+      }
+      if (running2 && !frame2) frame2 = requestAnimationFrame(tick2);
+      if (!node2.hasAttribute("data-lg-spring-light")) continue;
+      style2.setProperty("--lg-light", light.x);
+      if (active) {
+        style2.setProperty("--lg-light-x", spotX.x * 100 + "%");
+        style2.setProperty("--lg-light-y", spotY.x * 100 + "%");
+      }
+    }
+  }
+  function point(node2, event) {
+    if (!node2 || reduced2.matches) return cancel();
+    if ((current == null ? void 0 : current.node) !== node2) {
+      current = moving2.get(node2);
+      if (!current) {
+        const rect2 = node2.getBoundingClientRect();
+        if (!rect2.width || !rect2.height) return cancel();
+        const { name, o } = bindings.get(node2);
+        const axis = (x = 0) => ({ x, v: 0, stiffness: o.stiffness });
+        const card = rect2.height > 84 || name === "cardPress", travel3 = o.travel;
+        const extent2 = Math.max(rect2.width, rect2.height);
+        const zoom = card ? 9 / extent2 : Math.min(0.14, 20 / extent2);
+        const elasticity = card ? 0.012 : Math.min(0.06, 7 / extent2);
+        current = {
+          node: node2,
+          rect: rect2,
+          o,
+          travel: travel3,
+          zoom: zoom * o.gain,
+          zoomRate: o.zoomRate,
+          elasticity,
+          right: innerWidth - rect2.right,
+          x: axis(),
+          y: axis(),
+          growth: axis(),
+          light: axis(),
+          spotX: axis(0.5),
+          spotY: axis(0.5)
+        };
+        moving2.set(node2, current);
+        const css2 = getComputedStyle(node2);
+        const rgb = css2.backgroundColor.match(/^rgba?\((\d+), (\d+), (\d+)/);
+        const neutral = rgb && rgb[1] === rgb[2] && rgb[2] === rgb[3];
+        const dim = node2.localName === "summary" || neutral && !css2.backgroundImage.includes("gradient(") && !node2.hasAttribute("data-lg-art");
+        current.hoverLight = (dim ? 0.304 : 0.352) * (card ? 0.5 : 1);
+        current.pressLight = dim || card ? 0.62 : 1;
+        const staticPosition = css2.position === "static";
+        const raise = css2.zIndex === "auto";
+        const free = getComputedStyle(node2, "::before").content === "none";
+        node2.toggleAttribute("data-lg-spring-static", staticPosition && free);
+        node2.toggleAttribute("data-lg-spring-raised", raise);
+        node2.toggleAttribute("data-lg-spring-light", free);
+        node2.setAttribute("data-lg-spring", "");
+      }
+    }
+    const { rect } = current;
+    current.cx = (event == null ? void 0 : event.clientX) ?? rect.left + rect.width / 2;
+    current.cy = (event == null ? void 0 : event.clientY) ?? rect.top + rect.height / 2;
+    wake2();
+  }
+  function begin(node2, id, event) {
+    point(node2, event);
+    if (!current) return;
+    clearTimeout(holdTimer);
+    press2 = { id, x: current.cx, y: current.cy, held: false };
+    if (event && !node2.closest("[data-no-pull]")) holdTimer = setTimeout(() => {
+      if (!press2 || press2.id !== id) return;
+      press2.held = true;
+      if (event.pointerType === "touch") document.addEventListener("touchmove", holdTouch, { capture: true, passive: false });
+      wake2();
+    }, bindings.get(node2).o.holdMs);
+    current.spotX.x = (press2.x - current.rect.left) / current.rect.width;
+    current.spotY.x = (press2.y - current.rect.top) / current.rect.height;
+    current.growth.v = Math.max(12, current.growth.v);
+  }
+  const isPressed = (event) => !!press2 && press2.id === event.pointerId;
+  const isHeld = (event) => isPressed(event) && press2.held;
+  listen("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    cancelledClick = null;
+    begin(surface(event.target), event.pointerId, event);
+  });
+  function holdTouch(event) {
+    if (event.touches.length > 1) return cancel();
+    if ((press2 == null ? void 0 : press2.held) && event.cancelable) event.preventDefault();
+  }
+  listen("pointermove", (event) => {
+    if (!event.isPrimary) return;
+    if (isPressed(event)) {
+      if (!(event.buttons & 1)) return cancel();
+      point(current.node, event);
+    } else if (!press2 && !event.buttons && event.pointerType === "mouse") {
+      point(surface(event.target), event);
+    }
+  });
+  listen("pointerout", (event) => {
+    if (!press2 && current && !current.node.contains(event.relatedTarget)) cancel();
+  });
+  listen("pointerup", (event) => {
+    var _a;
+    if (!isPressed(event)) return;
+    const { rect, node: node2 } = current;
+    clearTimeout(holdTimer);
+    document.removeEventListener("touchmove", holdTouch, true);
+    press2 = null;
+    const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+    if (!outside && ((_a = bindings.get(node2)) == null ? void 0 : _a.name) === "offerPress" && current.growth.x < 0.85) {
+      current.finishTap = true;
+    }
+    if (outside) cancelledClick = node2;
+    if (!outside && event.pointerType === "mouse") point(node2, event);
+    else cancel();
+  });
+  on(document, "click", (event) => {
+    if (!event.detail || !(cancelledClick == null ? void 0 : cancelledClick.contains(event.target))) return;
+    cancelledClick = null;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  on(document, "dragstart", (event) => {
+    if (press2 && current.node.contains(event.target)) event.preventDefault();
+  }, true);
+  listen("pointercancel", (event) => {
+    if (isPressed(event)) cancel();
+  });
+  listen("keydown", (event) => {
+    if (event.key === "Escape") cancel();
+    if (!press2 && !event.repeat && [" ", "Enter"].includes(event.key)) begin(surface(event.target), event.key);
+  });
+  listen("keyup", (event) => {
+    if ((press2 == null ? void 0 : press2.id) === event.key) cancel();
+  });
+  listen("focusout", () => {
+    if (typeof (press2 == null ? void 0 : press2.id) === "string") cancel();
+  });
+  listen("scroll", cancel);
+  on(window, "blur", reset);
+  on(window, "resize", reset);
+  on(document, "visibilitychange", reset);
+  on(reduced2, "change", reset);
+  return { isHeld, cancel, release(node2) {
+    if (cancelledClick === node2) cancelledClick = null;
+    if ((current == null ? void 0 : current.node) === node2) cancel();
+    if (moving2.has(node2)) remove(moving2.get(node2));
+  }, destroy() {
+    reset();
+    style.remove();
+    off.forEach((f2) => f2());
+  } };
+}
+function bindGesture(ctx) {
+  const { el, name, o, listen, clean: clean2, restore } = ctx;
+  if (["surfacePress", "cardPress", "offerPress"].includes(name)) {
+    if (!users++) session = presses();
+    bindings.set(el, { name, o });
+    el.setAttribute("data-lg-touch", "");
+    const cancel = () => session.release(el);
+    clean2.push(() => {
+      bindings.delete(el);
+      el.removeAttribute("data-lg-touch");
+      if (!--users) {
+        session.destroy();
+        session = null;
+      }
+    });
+    return { cancel };
+  }
+  if (name === "sheetDrag") return grip(ctx);
+  if (!["cardTilt", "statTilt", "reviewTilt"].includes(name)) return;
+  const review = name === "reviewTilt", face = el.querySelector("[data-lg-face]") || el.firstElementChild || el;
+  const props = ["--lg-sx", "--lg-sy", "--lg-px", "--lg-py"];
+  restore(face, "transition", "transform", ...props);
+  const original2 = face.style.transform;
+  let frame2 = 0, point, held = false, timer2;
+  const media = matchMedia("(prefers-reduced-motion: reduce)");
+  const transition = (ms2) => {
+    face.style.transition = (review ? ["transform"] : props).map((k) => k + " " + ms2 + "ms " + curves.tilt).join(",");
+  };
+  if (!review) {
+    if (typeof CSS !== "undefined" && CSS.registerProperty && !registered) {
+      for (const [i, key] of props.entries()) try {
+        CSS.registerProperty({ name: key, syntax: "<number>", inherits: true, initialValue: i < 2 ? "1" : "0" });
+      } catch {
+      }
+      registered = true;
+    }
+    face.style.transform = "matrix3d(var(--lg-sx,1),0,0,var(--lg-px,0),0,var(--lg-sy,1),0,var(--lg-py,0),0,0,1,0,0,0,0,1)";
+  }
+  function reset() {
+    clearTimeout(timer2);
+    held = false;
+    cancelAnimationFrame(frame2);
+    frame2 = 0;
+    transition(calm() ? 0 : el.matches(":hover") ? o.enterMs : o.returnMs);
+    if (review) face.style.transform = original2;
+    else for (const prop of props) face.style.removeProperty(prop);
+  }
+  function update() {
+    frame2 = 0;
+    if (!el.isConnected || calm()) return reset();
+    const rect = el.getBoundingClientRect(), event = point;
+    if (!rect.width || !rect.height) return reset();
+    transition(el.matches(":hover") ? o.enterMs : o.returnMs);
+    if (review) {
+      const x = Math.max(-1, Math.min(1, 2 * (event.clientX - rect.left) / rect.width - 1));
+      const y = Math.max(-1, Math.min(1, 2 * (event.clientY - rect.top) / rect.height - 1));
+      face.style.transform = "perspective(" + o.perspective + "px) rotateX(" + -y * o.angle + "deg) rotateY(" + x * o.angle + "deg) scale(" + o.scale + ")";
+    } else {
+      const group = el.parentElement, maxInset = o.inset;
+      const halfWidth = rect.width / 2;
+      const halfHeight = rect.height / 2;
+      if (!halfWidth || !halfHeight) return;
+      const x = Math.max(-1, Math.min(1, (event.clientX - rect.left) / halfWidth - 1));
+      const y = Math.max(-1, Math.min(1, (event.clientY - rect.top) / halfHeight - 1));
+      const strength = Math.max(Math.abs(x), Math.abs(y));
+      const gaps = getComputedStyle(group);
+      const outwardX = Math.max(0, ((parseFloat(gaps.columnGap) || 0) - 6) / 2);
+      const outwardY = Math.max(0, ((parseFloat(gaps.rowGap) || 0) - 6) / 2);
+      const inset = Math.min(maxInset, halfWidth / 2, halfHeight / 2);
+      const depth = strength * Math.min(
+        (inset + outwardX) / (rect.width - inset + outwardX),
+        (inset + outwardY) / (rect.height - inset + outwardY)
+      );
+      const direction = Math.abs(x) + Math.abs(y) || 1;
+      const values = [
+        (1 - depth) * (1 + outwardX * strength / halfWidth),
+        (1 - depth) * (1 + outwardY * strength / halfHeight),
+        depth * x / (direction * halfWidth),
+        depth * y / (direction * halfHeight)
+      ];
+      props.forEach((k, i) => face.style.setProperty(k, values[i]));
+    }
+  }
+  listen(el, "pointerdown", (e) => {
+    reset();
+    if (!review && e.button === 0 && !bindings.has(el)) timer2 = setTimeout(() => held = true, 170);
+  });
+  listen(el, "pointermove", (e) => {
+    if (review && e.pointerType !== "mouse" || calm() || !matchMedia("(any-hover: hover)").matches) return reset();
+    if (review && e.buttons) return reset();
+    if (!review && !((session == null ? void 0 : session.isHeld(e)) || held)) return;
+    point = e;
+    if (!review) update();
+    else if (!frame2) frame2 = requestAnimationFrame(update);
+  }, { passive: true });
+  for (const type of ["pointercancel", "lostpointercapture", "pointerleave", "pointerup"]) listen(el, type, reset);
+  listen(window, "blur", reset);
+  listen(window, "scroll", reset, true);
+  listen(media, "change", reset);
+  return { cancel: reset };
+}
+var registered = false;
+function grip({ el, o, listen, restore, start, cancel }) {
+  const handle = el.querySelector("[data-lg-grip]") || el;
+  let drag, moved2 = false;
+  restore(handle, "touch-action");
+  handle.style.touchAction = "none";
+  restore(el, "transform");
+  const initial = el.style.transform;
+  listen(handle, "pointerdown", (e) => {
+    if (!e.isPrimary || e.button) return;
+    cancel();
+    moved2 = false;
+    drag = { id: e.pointerId, start: e.clientY, y: e.clientY, time: e.timeStamp, velocity: 0 };
+    if (e.isTrusted) handle.setPointerCapture(e.pointerId);
+  });
+  listen(handle, "pointermove", (e) => {
+    if ((drag == null ? void 0 : drag.id) !== e.pointerId) return;
+    const dt = e.timeStamp - drag.time;
+    if (dt > 0) {
+      const speed2 = (e.clientY - drag.y) / dt;
+      drag.velocity = dt > 80 ? speed2 : 0.35 * drag.velocity + 0.65 * speed2;
+      drag.y = e.clientY;
+      drag.time = e.timeStamp;
+    }
+    const distance = e.clientY - drag.start;
+    moved2 ||= Math.abs(distance) >= 5;
+    if (calm() || !drag.active && distance < 5) return;
+    drag.active = true;
+    el.style.transform = "translate3d(0," + Math.max(0, distance) + "px,0)";
+  });
+  function end(e) {
+    if (e.pointerId !== (drag == null ? void 0 : drag.id)) return;
+    const d = e.clientY - drag.start, v = e.timeStamp - drag.time < 80 ? drag.velocity : 0;
+    const close = e.type === "pointerup" && (d > o.threshold || d > o.flickDistance && v > o.flickSpeed);
+    const active = drag.active;
+    drag = null;
+    const from = getComputedStyle(el).transform;
+    el.style.transform = initial;
+    if (close && !el.dispatchEvent(new CustomEvent("glass:dismiss", { bubbles: true, cancelable: true }))) return;
+    if (close && dragClose.has(el)) {
+      dragClose.get(el)(from);
+      return;
+    }
+    const t = start();
+    if (!calm() && (active || close)) t.animate(el, [{ transform: from }, { transform: close ? "translate3d(0,100%,0)" : initial || "none" }], close ? o.closeMs : o.returnMs, close ? curves.exit : curves.travel, { fill: "both" });
+    if (close) t.success.push(() => {
+      el.hidden = true;
+      el.dispatchEvent(new CustomEvent("glass:close", { bubbles: true }));
+    });
+    t.done();
+  }
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) listen(handle, type, end);
+  listen(el, "click", (e) => {
+    if (moved2 && e.detail) {
+      moved2 = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+  return { cancel() {
+    cancel();
+    drag = null;
+    el.style.transform = initial;
+  } };
+}
+function bindScroll(ctx) {
+  const { name, el, o, start, cancel, listen, restore, clean: clean2 } = ctx;
+  if (name === "scroll") {
+    return { play({ target, position: position2 = 0, obstacle, end: end2 = false, update } = {}) {
+      const t = start(), near = el.scrollHeight - el.clientHeight - el.scrollTop <= o.nearEnd;
+      update == null ? void 0 : update();
+      const offset = (obstacle == null ? void 0 : obstacle.getBoundingClientRect().bottom) ?? (el === document.scrollingElement ? 0 : el.getBoundingClientRect().top);
+      const top = end2 ? el.scrollHeight : target ? el.scrollTop + target.getBoundingClientRect().top - offset : position2;
+      const smooth3 = !calm() && (!end2 || near);
+      const dest = Math.max(0, Math.min(top, el.scrollHeight - el.clientHeight));
+      el.scrollTo({ top, behavior: smooth3 ? "smooth" : "instant" });
+      if (!smooth3 || Math.abs(dest - el.scrollTop) < 1) return t.done();
+      let prior = el.scrollTop, still = 0;
+      t.clean.push(() => el.scrollTo({ top: el.scrollTop, behavior: "instant" }));
+      return t.frame(() => {
+        still = prior === el.scrollTop ? still + 1 : 0;
+        prior = el.scrollTop;
+        return Math.abs(prior - dest) >= 1 && still < 8;
+      });
+    } };
+  }
+  if (name === "directoryScroll") {
+    const target = el === document.scrollingElement ? window : el;
+    for (const type of ["wheel", "pointerdown", "touchstart", "keydown"]) listen(target, type, cancel, { passive: true, capture: true });
+    return { play(p = {}) {
+      const t = start();
+      const destination = () => p.target ? el.scrollTop + p.target.getBoundingClientRect().top - (typeof p.top === "function" ? p.top() : p.top ?? (target === window ? 0 : el.getBoundingClientRect().top)) - (parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) : p.position || 0;
+      const from = el.scrollTop;
+      const distance = Math.max(0, Math.min(destination(), el.scrollHeight - el.clientHeight)) - from;
+      if (calm() || !distance) {
+        el.scrollTop = from + distance;
+        return t.done();
+      }
+      const travel3 = Math.sign(distance) * Math.min(Math.abs(distance), el.clientHeight * o.viewports);
+      const skip = distance - travel3, fade3 = p.fade || el, old = fade3.style.opacity;
+      const duration = skip ? o.jumpMs : Math.min(o.maxDuration, o.baseMs + Math.sqrt(Math.abs(distance)) * 6);
+      if (skip) t.clean.push(() => fade3.style.opacity = old);
+      let begin;
+      return t.frame((now) => {
+        begin ??= now;
+        const k = calm() || !duration ? 1 : Math.min(1, (now - begin) / duration);
+        const f2 = 1 - (1 - k) ** 3 * (1 + 3 * k);
+        if (skip) {
+          const a = Math.min(1, Math.abs(f2 - 0.5) * 3);
+          fade3.style.opacity = a * a * (3 - 2 * a);
+        }
+        target.scrollTo({ top: f2 >= 0.5 ? destination() - travel3 * (1 - f2) : from + travel3 * f2, behavior: "instant" });
+        return k < 1;
+      });
+    } };
+  }
+  if (!["rail", "tagRail", "tabRail"].includes(name)) return;
+  const tabs2 = name === "tabRail", limit = () => Math.max(0, el.scrollWidth - el.clientWidth);
+  const clamp6 = (n2) => Math.max(0, Math.min(limit(), n2));
+  const inset = () => parseFloat(getComputedStyle(el).paddingLeft) + o.fadeWidth;
+  let motion2, drag, suppress = false;
+  function edges() {
+    const x = clamp6(el.scrollLeft), y = limit() - x, w = o.fadeWidth;
+    if (tabs2) {
+      const left = Math.min(inset(), x), right = Math.min(inset(), y);
+      el.style.maskImage = "linear-gradient(90deg,transparent " + (left - w) + "px,#000 " + left + "px,#000 calc(100% - " + right + "px),transparent calc(100% - " + (right - w) + "px))";
+    } else if (name === "tagRail") {
+      el.style.maskImage = x > 0.5 || y > 0.5 ? "linear-gradient(90deg," + (x > 0.5 ? "transparent" : "#000") + ",#000 " + w + "px,#000 calc(100% - " + w + "px)," + (y > 0.5 ? "transparent" : "#000") + ")" : "none";
+    }
+  }
+  if (name !== "rail") {
+    restore(el, "mask-image", "-webkit-mask-image");
+    const size = new ResizeObserver(edges);
+    size.observe(el);
+    clean2.push(() => size.disconnect());
+    listen(el, "scroll", edges, { passive: true });
+    if (document.fonts) listen(document.fonts, "loadingdone", edges);
+    edges();
+  }
+  function glide(x, mode) {
+    const target = clamp6(x);
+    if (calm()) {
+      cancel();
+      el.scrollLeft = target;
+      return Promise.resolve(true);
+    }
+    if (motion2) {
+      Object.assign(motion2, { target, mode });
+      return motion2.t.result;
+    }
+    const position2 = el.scrollLeft;
+    if (position2 === target) return Promise.resolve(true);
+    const t = start();
+    motion2 = { position: position2, target, mode, speed: 0, last: performance.now(), t };
+    t.clean.push(() => motion2 = null);
+    return t.frame((now) => {
+      if (calm()) {
+        if (motion2.mode !== "coast") el.scrollLeft = motion2.target;
+        return false;
+      }
+      const elapsed = Math.max(0, Math.min(now - motion2.last, 32));
+      motion2.last = Math.max(now, motion2.last);
+      const remaining = motion2.target - motion2.position, tau = o[motion2.mode + "Ms"], decay = Math.exp(-elapsed / tau);
+      const velocity = remaining > 0 ? Math.min(motion2.speed, remaining / tau) : Math.max(motion2.speed, remaining / tau);
+      const rate = velocity - remaining / tau;
+      motion2.position = motion2.target + (rate * elapsed - remaining) * decay;
+      motion2.speed = (velocity - rate * elapsed / tau) * decay;
+      if (Math.abs(motion2.target - motion2.position) < 0.5 && Math.abs(motion2.speed) < 0.015) {
+        el.scrollLeft = motion2.target;
+        return false;
+      }
+      el.scrollLeft = motion2.position;
+    });
+  }
+  listen(el, "wheel", (e) => {
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches || e.ctrlKey || e.defaultPrevented || !e.cancelable || (drag == null ? void 0 : drag.active)) return;
+    if (!e.shiftKey && (!tabs2 || e.deltaX)) {
+      if (e.deltaX) cancel();
+      return;
+    }
+    const delta = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1);
+    if (!delta || !limit()) return;
+    const continuing = (motion2 == null ? void 0 : motion2.mode) === "wheel" && (motion2.target - motion2.position) * delta > 0;
+    const from = continuing ? motion2.target : (motion2 == null ? void 0 : motion2.position) ?? el.scrollLeft;
+    const next = clamp6(from + Math.min(el.clientWidth * 0.6, Math.abs(delta)) * Math.sign(delta));
+    if (next === from && !e.shiftKey) return;
+    e.preventDefault();
+    glide(next, "wheel");
+  }, { passive: false });
+  listen(el, "pointerdown", (e) => {
+    if (!e.isPrimary) return;
+    cancel();
+    suppress = false;
+    if (e.button || e.pointerType !== "mouse" || !limit() || e.target.closest("input,textarea,select,[contenteditable]") || getComputedStyle(e.target).userSelect === "text") return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastTime: e.timeStamp, speed: 0 };
+    if (tabs2) e.stopPropagation();
+  }, true);
+  listen(window, "pointermove", (e) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!(e.buttons & 1)) {
+      drag = null;
+      return;
+    }
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.active) {
+      if (session == null ? void 0 : session.isHeld(e)) {
+        drag = null;
+        return;
+      }
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
+      if (Math.abs(dx) <= Math.abs(dy)) {
+        drag = null;
+        return;
+      }
+      session == null ? void 0 : session.cancel();
+      drag.active = suppress = true;
+      drag.start = el.scrollLeft;
+      if (e.isTrusted) el.setPointerCapture(e.pointerId);
+    }
+    const dt = e.timeStamp - drag.lastTime;
+    if (dt > 0) {
+      const v = Math.max(-2, Math.min(2, (drag.lastX - e.clientX) / dt));
+      drag.speed += (v - drag.speed) * (1 - Math.exp(-dt / (v * drag.speed < 0 ? 12 : 36)));
+      drag.lastX = e.clientX;
+      drag.lastTime = e.timeStamp;
+    }
+    drag.next = clamp6(drag.start - dx);
+    glide(drag.next, "drag");
+  }, true);
+  function end(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    const { active, next, speed: speed2, lastTime } = drag;
+    drag = null;
+    if (!active || e.type !== "pointerup" || calm()) return;
+    const target = clamp6(next + speed2 * Math.exp(-Math.max(0, e.timeStamp - lastTime - 16) / 32) * 185);
+    if (Math.abs(target - next) > 2) glide(target, "coast");
+  }
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) listen(window, type, end, true);
+  listen(window, "blur", () => {
+    drag = null;
+  });
+  for (const type of ["dragstart", "selectstart"]) listen(el, type, (e) => {
+    if (drag) e.preventDefault();
+  });
+  listen(el, "click", (e) => {
+    if (suppress && e.detail) {
+      suppress = false;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+  return { cancel() {
+    drag = null;
+    cancel();
+  }, play({ target, position: position2, mode = "tab" } = {}) {
+    if (!["wheel", "coast", "tab", "drag"].includes(mode)) throw TypeError("Unknown scroll mode");
+    if (target && !tabs2) {
+      const box = el.getBoundingClientRect(), rect = target.getBoundingClientRect();
+      if (rect.left < box.left - 0.5 || rect.right > box.right + 0.5) {
+        const right = box.right - parseFloat(getComputedStyle(el).paddingRight);
+        el.scrollLeft += rect.left < box.left ? rect.left - box.left : Math.max(0, rect.right - right);
+      }
+      return Promise.resolve(true);
+    }
+    if (target) {
+      const left = target.offsetLeft - inset(), right = target.offsetLeft + target.offsetWidth + inset() - el.clientWidth;
+      position2 = Math.max(right, Math.min(left, el.scrollLeft));
+    }
+    if (!Number.isFinite(position2)) throw TypeError("Expected a scroll target or position");
+    return glide(position2, mode);
+  } };
+}
+
+// src/chat.js
+function interrupt(el, stop2) {
+  const abort = new AbortController();
+  for (const event of ["wheel", "pointerdown", "keydown"]) el.addEventListener(event, stop2, { passive: true, signal: abort.signal });
+  return () => abort.abort();
+}
+function reply({ el, o, start }, { open: open3 = true, scroller, animate: animate2 = true }) {
+  const atEnd = scroller && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+  if (open3 && !el.hidden && !el.inert) return Promise.resolve(true);
+  const motion2 = animate2 && !calm() && (open3 || !el.hidden);
+  const { marginBottom, clipPath, opacity } = getComputedStyle(el);
+  const before = el.hidden ? null : { marginBottom, clipPath, opacity };
+  const t = start();
+  el.inert = !open3;
+  el.hidden = false;
+  let follow2 = atEnd;
+  t.clean.push(() => {
+    el.hidden = !open3;
+    if (follow2) scroller.scrollTop = scroller.scrollHeight;
+  });
+  if (!motion2) return t.done();
+  const collapsed = { marginBottom: -el.offsetHeight + "px", clipPath: "inset(0 0 100% round " + o.radius + "px)", opacity: 0 };
+  const expanded = { marginBottom: getComputedStyle(el).marginBottom, clipPath: "inset(0 round " + o.radius + "px)", opacity: 1 };
+  if ((before == null ? void 0 : before.clipPath) === "none") before.clipPath = expanded.clipPath;
+  const first = before ?? collapsed;
+  t.animate(el, [open3 ? { ...first, opacity: 1 } : first, open3 ? expanded : collapsed], open3 ? o.openMs : o.closeMs, curves.reply, { fill: "both" });
+  if (open3) for (const child of el.children) t.animate(child, [{ opacity: 0 }, { opacity: 1 }], o.childMs, "ease-out");
+  if (atEnd) {
+    const resize = new ResizeObserver(() => {
+      if (follow2) scroller.scrollTop = scroller.scrollHeight;
+    });
+    resize.observe(scroller);
+    t.clean.push(() => resize.disconnect(), interrupt(scroller, () => {
+      follow2 = false;
+      resize.disconnect();
+    }));
+  }
+  return t.done();
+}
+function quote({ el, o, start, cancel }, { target, viewport = el.getBoundingClientRect(), obstacle }) {
+  if (!target) throw TypeError("Expected a quote target");
+  const t = start();
+  const top = Math.max(viewport.top, (obstacle == null ? void 0 : obstacle.getBoundingClientRect().bottom) ?? viewport.top);
+  const rect = target.getBoundingClientRect(), from = el.scrollTop;
+  const to = Math.max(0, Math.min(
+    el.scrollHeight - el.clientHeight,
+    from + rect.top - top - Math.max(0, (viewport.bottom - top - rect.height) / 2)
+  ));
+  function highlight() {
+    const lit = { backgroundColor: "#adccef", boxShadow: "0 0 0 3px #4482c138" };
+    const rest2 = { backgroundColor: getComputedStyle(target).backgroundColor, boxShadow: "0 0 0 3px #4482c100" };
+    t.animate(target, calm() ? [lit, lit] : [rest2, { ...lit, offset: 0.1 }, { ...lit, offset: 0.46 }, rest2], o.highlightMs, "ease-out");
+    t.done();
+  }
+  if (calm() || !o.duration || Math.abs(to - from) < 1) {
+    el.scrollTop = to;
+    highlight();
+    return t.result;
+  }
+  const begin = performance.now(), stop2 = interrupt(el, cancel);
+  let frame2;
+  function step(now) {
+    const k = Math.max(0, Math.min(1, (now - begin) / o.duration));
+    el.scrollTop = from + (to - from) * k * k * (3 - 2 * k);
+    if (k < 1) frame2 = requestAnimationFrame(step);
+    else {
+      stop2();
+      highlight();
+    }
+  }
+  frame2 = requestAnimationFrame(step);
+  t.clean.push(stop2, () => cancelAnimationFrame(frame2));
+  return t.result;
+}
+function menu2({ el, o, start, cancel, restore, listen, clean: clean2 }) {
+  restore(el, "left", "top", "transform-origin");
+  let anchor, reset, hold, held;
+  let returning;
+  function release(animate2 = false) {
+    if (!reset) return;
+    const scale = getComputedStyle(anchor).scale;
+    reset();
+    reset = null;
+    if (animate2 && !calm() && scale !== "none" && o.anchorMs) {
+      returning = anchor.animate([{ scale }, { scale: "1" }], { duration: o.anchorMs, easing: curves.out });
+    }
+  }
+  function play2({
+    open: open3 = true,
+    anchor: node2 = anchor,
+    container = el.parentElement,
+    point,
+    viewport = container.getBoundingClientRect(),
+    top = viewport.top,
+    right = false
+  } = {}) {
+    var _a, _b;
+    if (open3 && !node2) throw TypeError("Expected a menu anchor");
+    const { transform, opacity } = getComputedStyle(el);
+    const t = start();
+    returning == null ? void 0 : returning.cancel();
+    release(!open3);
+    el.inert = !open3;
+    if (!open3) {
+      if (!calm() && !el.hidden) t.animate(el, [{ transform, opacity }, { transform: "scale(.86)", opacity: 0 }], o.closeMs);
+      t.clean.push(() => {
+        el.hidden = true;
+      });
+      return t.done();
+    }
+    anchor = node2;
+    el.hidden = false;
+    const bounds = container.getBoundingClientRect();
+    const rect = point ? { top: point.y, bottom: point.y, left: point.x, right: point.x } : anchor.getBoundingClientRect();
+    const alignRight = point ? point.x > bounds.left + bounds.width / 2 : right;
+    top += 6;
+    const bottom = viewport.bottom - el.offsetHeight, above2 = rect.top - el.offsetHeight - 8;
+    const below = above2 < top && viewport.bottom - rect.bottom > rect.top - top;
+    const x = alignRight ? rect.right - el.offsetWidth : rect.left;
+    el.style.left = Math.max(12, Math.min(x - bounds.left, bounds.width - el.offsetWidth - 12)) + "px";
+    el.style.top = Math.min(bottom, Math.max(top, below ? rect.bottom + 8 : above2)) - bounds.top + "px";
+    el.style.transformOrigin = (alignRight ? "right " : "left ") + (below ? "top" : "bottom");
+    reset = keepStyle(anchor, ["scale", "transition"]);
+    if (!calm()) {
+      anchor.style.transition = "scale " + o.anchorMs + "ms " + curves.out;
+      t.animate(el, [
+        { transform: "translateY(" + (below ? -o.offsetY : o.offsetY) + "px) scale(.96)", opacity: 0 },
+        { transform: "translateY(0) scale(1)", opacity: 1 }
+      ], o.openMs, "cubic-bezier(.25,.1,.25,1)");
+    }
+    anchor.style.scale = ".97";
+    if (!point || !((_a = document.activeElement) == null ? void 0 : _a.matches("input,textarea"))) (_b = el.firstElementChild) == null ? void 0 : _b.focus({ preventScroll: true });
+    return t.done();
+  }
+  const stop2 = () => {
+    clearTimeout(hold == null ? void 0 : hold.timer);
+    hold = null;
+  };
+  const trigger = el.id && document.querySelector('[aria-controls="' + CSS.escape(el.id) + '"]');
+  if (trigger) {
+    const show = (point) => play2({ anchor: trigger, point });
+    listen(trigger, "contextmenu", (e) => {
+      e.preventDefault();
+      stop2();
+      if (!held) show(e.detail || e.clientX ? { x: e.clientX, y: e.clientY } : null);
+    });
+    listen(trigger, "keydown", (e) => {
+      if (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") {
+        e.preventDefault();
+        show();
+      }
+    });
+    listen(trigger, "pointerdown", (e) => {
+      stop2();
+      held = false;
+      if (e.target.closest("button,a") && e.target.closest("button,a") !== trigger) return;
+      if (!e.isPrimary || e.button) return;
+      const point = { x: e.clientX, y: e.clientY };
+      hold = { ...point, timer: setTimeout(() => {
+        hold = null;
+        if (trigger.isConnected) {
+          held = true;
+          show(point);
+        }
+      }, o.holdMs) };
+    });
+    listen(trigger, "pointermove", (e) => {
+      if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 6) stop2();
+    });
+    for (const event of ["pointerup", "pointercancel", "pointerleave"]) listen(trigger, event, stop2);
+    listen(trigger, "click", (e) => {
+      if (held && e.detail) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      held = false;
+    }, true);
+  }
+  const dismiss = () => {
+    stop2();
+    if (!el.hidden && !el.inert) play2({ open: false });
+  };
+  listen(el.parentElement, "scroll", dismiss, { passive: true });
+  listen(document, "pointerdown", (e) => {
+    if (!el.contains(e.target) && !(anchor == null ? void 0 : anchor.contains(e.target))) dismiss();
+  }, true);
+  listen(document, "keydown", (e) => {
+    if (e.key === "Escape" && !el.hidden && !el.inert) {
+      dismiss();
+      anchor == null ? void 0 : anchor.focus({ preventScroll: true });
+    }
+  });
+  clean2.push(() => returning == null ? void 0 : returning.cancel(), release, stop2);
+  return { play: play2, cancel() {
+    stop2();
+    cancel();
+    release();
+    el.hidden = true;
+    el.inert = true;
+  } };
+}
+function chat(ctx) {
+  const { name, el, o, restore, clean: clean2, start } = ctx;
+  if (name === "quote") return { play: (p) => quote(ctx, p || {}) };
+  if (!["reply", "contextMenu", "chatPanel"].includes(name)) return;
+  const { hidden, inert } = el;
+  clean2.push(() => {
+    el.hidden = hidden;
+    el.inert = inert;
+  });
+  if (name === "reply") return { play: (p) => reply(ctx, p || {}) };
+  if (name === "contextMenu") return menu2(ctx);
+  const box = el.firstElementChild, body = el.querySelector("[data-lg-content]") || box;
+  if (!body) throw TypeError("Expected a panel body");
+  const spacer = el.querySelector("[data-lg-spacer]");
+  restore(el, "grid-template-rows", "transition");
+  restore(box, "visibility", "transition");
+  restore(body, "translate", "opacity", "transition");
+  if (spacer) restore(spacer, "translate", "transition");
+  const motion2 = o.duration + "ms ease-in-out";
+  if (!calm()) {
+    el.style.transition = "grid-template-rows " + motion2;
+    box.style.transition = "visibility " + o.duration + "ms";
+    body.style.transition = (body === box ? box.style.transition + "," : "") + "translate " + motion2 + ", opacity " + o.fadeMs + "ms ease-in-out";
+    if (spacer) spacer.style.transition = "translate " + motion2;
+  }
+  function play2({ open: open3 = true, keepSpace = false, overlap = 0 } = {}) {
+    const t = start();
+    el.inert = !open3;
+    el.hidden = false;
+    el.style.gridTemplateRows = open3 || keepSpace ? "1fr" : "0fr";
+    box.style.visibility = open3 ? "visible" : "hidden";
+    body.style.translate = open3 ? "0 0" : "0 -100%";
+    body.style.opacity = open3 ? "1" : "0";
+    if (spacer) spacer.style.translate = open3 || !keepSpace ? "0 0" : "0 calc(-100% + " + overlap + "px)";
+    for (const node2 of /* @__PURE__ */ new Set([el, box, body, spacer])) if (node2) {
+      for (const a of node2.getAnimations()) if (a.transitionProperty) t.wait(a.finished);
+    }
+    return t.done();
+  }
+  return { play: play2 };
+}
+
+// src/surfaces.js
+var lastRegion;
+function bindAura({ name, el: canvas2, o, start: begin, clean: clean2, listen, restore }) {
+  if (name !== "launch") return;
+  const dimensions = [canvas2.width, canvas2.height];
+  restore(canvas2, "opacity");
+  const ctx = canvas2.getContext("2d", { alpha: false });
+  if (!ctx) throw TypeError("Expected a 2D canvas");
+  const random2 = (low, high) => low + Math.random() * (high - low);
+  const forms = [
+    [[1.35, 1.02], [0.78, 0.94], [0.34, 0.83], [0.21, 0.62], [0.38, 0.46], [0.68, 0.44], [0.75, 0.2], [1.05, 0.22], [1.42, 0.22], [2.2, 0.45], [2.4, 1.22], [1.76, 1.85]],
+    [[-0.45, 0.5], [0.02, 0.39], [0.32, 0.36], [0.45, 0.44], [0.56, 0.62], [0.71, 0.56], [0.93, 0.59], [1.06, 0.7], [1.48, 0.74], [2, 2], [0.5, 2.4], [-1, 2]],
+    [[-0.55, 0.43], [-0.03, 0.44], [0.35, 0.45], [0.49, 0.62], [0.38, 0.83], [0.61, 0.81], [0.76, 0.89], [0.78, 1.05], [0.9, 1.42], [0.24, 2.1], [-1.4, 1.72], [-1.4, 0.56]],
+    [[1.14, -0.34], [0.99, 0.2], [0.8, 0.28], [0.97, 0.58], [0.71, 0.76], [0.31, 0.74], [0.05, 0.66], [-0.02, 0.5], [-0.5, 0.43], [-1.5, 0.1], [-1.1, -0.98], [0.48, -1.3]],
+    [[1.5, 0.42], [1.01, 0.31], [0.74, 0.28], [0.51, 0.42], [0.48, 0.71], [0.32, 0.64], [0.12, 0.7], [-0.06, 0.83], [-0.48, 0.89], [-0.96, -1], [0.5, -1.2], [2, -1]]
+  ];
+  let region = Math.floor(random2(0, forms.length));
+  if (region === lastRegion) region = (region + Math.floor(random2(1, forms.length))) % forms.length;
+  lastRegion = region;
+  const seed = random2(0, Math.PI * 2);
+  const direction = Math.random() < 0.5 ? -1 : 1;
+  const duration = random2(3.5, 4.4);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const start = performance.now();
+  const { sin, cos, exp, max, min, round: round4 } = Math;
+  const mask = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const points = forms[0].map(() => [0, 0]);
+  let pixels, w, h, pad, radius, mw, mh, coverage, temp;
+  function size() {
+    const ratio = 100 / max(innerWidth, innerHeight, 1);
+    w = canvas2.width = max(1, round4(innerWidth * ratio));
+    h = canvas2.height = max(1, round4(innerHeight * ratio));
+    pixels = ctx.createImageData(w, h);
+    radius = max(2, round4(min(w, h) * 0.13));
+    pad = radius * 3;
+    mw = mask.canvas.width = w + 2 * pad;
+    mh = mask.canvas.height = h + 2 * pad;
+    coverage = new Float32Array(mw * mh);
+    temp = new Float32Array(mw * mh);
+  }
+  function soften(src, dst, lines, length, stride, step) {
+    const weight = 1 / (2 * radius + 1);
+    for (let line2 = 0; line2 < lines; line2++) {
+      const first = line2 * stride, last2 = first + (length - 1) * step;
+      let sum = src[first] * radius;
+      for (let k = 0; k <= radius; k++) sum += src[first + k * step];
+      for (let p = first; p <= last2; p += step) {
+        dst[p] = sum * weight;
+        sum += src[min(last2, p + (radius + 1) * step)] - src[max(first, p - radius * step)];
+      }
+    }
+  }
+  function paint2(now) {
+    if (!canvas2.isConnected) return;
+    const t = (now - start) * 1e-3;
+    const phase = t / duration;
+    const index = Math.floor(phase);
+    const mix4 = 0.5 - 0.5 * cos(Math.PI * (phase - index));
+    const current = (region + direction * index % forms.length + forms.length) % forms.length;
+    const next = (current + direction + forms.length) % forms.length;
+    const a = seed + t * 0.65;
+    const shiftX = 0.09 * sin(a), shiftY = 0.075 * cos(a * 1.3);
+    for (let k = 0; k < points.length; k++) {
+      const from = forms[current][k], to = forms[next][k];
+      points[k][0] = pad + w * (from[0] + (to[0] - from[0]) * mix4 + shiftX + 0.04 * sin(a * 1.4 + k));
+      points[k][1] = pad + h * (from[1] + (to[1] - from[1]) * mix4 + shiftY + 0.032 * cos(a + k * 1.5));
+    }
+    mask.clearRect(0, 0, mw, mh);
+    mask.beginPath();
+    const last2 = points[points.length - 1];
+    mask.moveTo((last2[0] + points[0][0]) / 2, (last2[1] + points[0][1]) / 2);
+    for (let k = 0; k < points.length; k++) {
+      const p = points[k], q = points[(k + 1) % points.length];
+      mask.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    }
+    mask.closePath();
+    mask.fill();
+    const alpha = mask.getImageData(0, 0, mw, mh).data;
+    for (let k = 0; k < coverage.length; k++) coverage[k] = alpha[4 * k + 3] / 255;
+    for (let pass = 0; pass < 3; pass++) {
+      soften(coverage, temp, mh, mw, mw, 1);
+      soften(temp, coverage, mw, mh, 1, mw);
+    }
+    const data = pixels.data;
+    const dx = 0.17 * cos(a), dy = 0.14 * sin(a);
+    for (let j = 0, p = 0; j < h; j++) {
+      const y = j / h - 0.5;
+      for (let i = 0; i < w; i++, p += 4) {
+        const x = i / w - 0.5;
+        const fill = coverage[(j + pad) * mw + i + pad];
+        const blue = exp(-3.6 * (x + dx) ** 2 - 5 * (y + dy) ** 2);
+        const cyan = exp(-5 * (x - dx) ** 2 - 6 * (y - dy) ** 2);
+        const b = 0.7 * fill * (0.18 + 0.82 * blue);
+        const c = 0.5 * fill * cyan * (1 - b);
+        data[p] = 17 + (29 - 17) * b + (25 - 17) * c;
+        data[p + 1] = 17 + (113 - 17) * b + (163 - 17) * c;
+        data[p + 2] = 17 + (197 - 17) * b + (232 - 17) * c;
+        data[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+  let id, leaving = false;
+  function animate2(now) {
+    if (leaving || !canvas2.isConnected) return;
+    paint2(now);
+    if (!still.matches) id = requestAnimationFrame(animate2);
+  }
+  function reset() {
+    cancelAnimationFrame(id);
+    leaving = false;
+    canvas2.style.opacity = "1";
+    animate2(still.matches ? start : performance.now());
+  }
+  const resize = new ResizeObserver(() => {
+    size();
+    paint2(still.matches ? start : performance.now());
+  });
+  resize.observe(canvas2);
+  listen(still, "change", () => {
+    if (!leaving) reset();
+  });
+  clean2.push(() => {
+    resize.disconnect();
+    cancelAnimationFrame(id);
+    [canvas2.width, canvas2.height] = dimensions;
+  });
+  size();
+  animate2(start);
+  return { play({ open: open3 = false } = {}) {
+    const t = begin();
+    if (open3) {
+      reset();
+      return t.done();
+    }
+    let frame2, timer2;
+    t.clean.push(() => {
+      clearTimeout(timer2);
+      cancelAnimationFrame(frame2);
+    });
+    const hide = () => {
+      leaving = true;
+      canvas2.style.opacity = "0";
+      cancelAnimationFrame(id);
+    };
+    if (calm()) {
+      hide();
+      return t.done();
+    }
+    const twice = (fn) => {
+      frame2 = requestAnimationFrame(() => {
+        frame2 = requestAnimationFrame(fn);
+      });
+    };
+    twice(() => {
+      hide();
+      const fade3 = t.animate(canvas2, [{ opacity: 1 }, { opacity: 0 }], o.duration, "cubic-bezier(.32,0,.48,1)");
+      const end = () => {
+        clearTimeout(timer2);
+        if (t.alive) twice(() => t.finish(true));
+      };
+      if (fade3) {
+        timer2 = setTimeout(() => fade3.finish(), o.duration + 530);
+        fade3.finished.then(end, () => t.finish(false));
+      } else end();
+    });
+    return t.result;
+  } };
+}
+function bindEditor({ el: input, name, o, listen, clean: clean2 }) {
+  if (!["caret", "searchCaret"].includes(name)) return;
+  if (!input.matches("input,textarea")) throw TypeError("Expected a text editor");
+  const search = name === "searchCaret", forced = matchMedia("(forced-colors: active)");
+  const mirror = document.createElement("div"), caret = document.createElement("i");
+  const text = mirror.appendChild(document.createTextNode("")), range = document.createRange();
+  for (const node2 of [mirror, caret]) node2.setAttribute("aria-hidden", "true");
+  caret.style.cssText = "position:absolute;pointer-events:none;z-index:4;width:" + o.width + "px;border-radius:" + (search ? 0 : 1) + "px";
+  const resize = new ResizeObserver(schedule);
+  let frame2, composing, restore, blink;
+  function clear() {
+    cancelAnimationFrame(frame2);
+    frame2 = 0;
+    resize.disconnect();
+    blink == null ? void 0 : blink.cancel();
+    restore == null ? void 0 : restore();
+    restore = null;
+    caret.remove();
+    mirror.remove();
+    text.data = "";
+  }
+  function draw() {
+    frame2 = 0;
+    if (document.activeElement !== input || !input.isConnected || input.type === "password" || input.readOnly || forced.matches) return clear();
+    const pos = input.selectionEnd;
+    if (pos == null) return clear();
+    const showText = search && composing;
+    caret.hidden = !showText && (composing || pos !== input.selectionStart || !document.hasFocus());
+    restore();
+    mirror.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;overflow:hidden;height:0";
+    if (caret.hidden) {
+      text.data = "";
+      return;
+    }
+    input.style.setProperty("caret-color", "transparent", "important");
+    const css2 = getComputedStyle(input);
+    const multiline = input instanceof HTMLTextAreaElement;
+    const left = parseFloat(css2.paddingLeft);
+    const edge = multiline ? input.clientLeft : parseFloat(css2.borderLeftWidth);
+    const innerWidth2 = multiline ? input.clientWidth : input.offsetWidth - edge - parseFloat(css2.borderRightWidth);
+    const width = innerWidth2 - left - parseFloat(css2.paddingRight);
+    const height = o.height ?? parseFloat(css2.fontSize);
+    const line2 = parseFloat(css2.lineHeight) || height * 1.2;
+    for (const key of ["font", "letterSpacing", "wordSpacing", "textAlign", "textIndent", "direction", "textTransform", "fontFeatureSettings"]) {
+      mirror.style[key] = css2[key];
+    }
+    mirror.style.width = width + "px";
+    mirror.style.whiteSpace = multiline ? "pre-wrap" : "pre";
+    mirror.style.overflowWrap = "break-word";
+    mirror.style.lineHeight = line2 + "px";
+    text.data = input.value + "\u200B";
+    range.setStart(text, pos);
+    range.collapse(true);
+    const rect = range.getBoundingClientRect();
+    const x = Math.max(0, Math.min(width - o.width, rect.left - input.scrollLeft));
+    const y = multiline ? parseFloat(css2.paddingTop) + rect.top + (rect.height - height) / 2 - input.scrollTop : (input.clientHeight - height) / 2;
+    caret.hidden = y + height <= 0 || y >= input.clientHeight;
+    caret.style.left = input.offsetLeft + edge + left + x + "px";
+    caret.style.top = input.offsetTop + input.clientTop + y + "px";
+    caret.style.height = height + "px";
+    caret.style.backgroundColor = search ? "#181818" : css2.color;
+    if (showText) {
+      Object.assign(mirror.style, {
+        position: "absolute",
+        left: input.offsetLeft + edge + left + "px",
+        top: input.offsetTop + (input.offsetHeight - line2) / 2 + "px",
+        height: line2 + "px",
+        visibility: "visible",
+        color: css2.color
+      });
+      mirror.scrollLeft = input.scrollLeft;
+      input.style.opacity = "0";
+    }
+  }
+  function schedule() {
+    if (restore && !frame2) frame2 = requestAnimationFrame(draw);
+  }
+  function focus() {
+    clear();
+    if (input.selectionEnd == null || input.type === "password" || input.readOnly || forced.matches) return;
+    composing = false;
+    restore = keepStyle(input, ["caret-color", "opacity"]);
+    (search ? input.offsetParent || document.body : document.body).append(mirror);
+    (input.offsetParent || document.body).append(caret);
+    if (!calm()) blink = caret.animate([{ opacity: 1, easing: "step-end" }, { opacity: 0, easing: "step-end" }, { opacity: 1 }], { duration: o.period, iterations: Infinity });
+    resize.observe(input);
+    schedule();
+  }
+  listen(input, "focus", focus);
+  listen(input, "blur", clear);
+  listen(input, "compositionstart", () => {
+    composing = true;
+    schedule();
+  });
+  listen(input, "compositionend", () => {
+    composing = false;
+    schedule();
+  });
+  listen(input, "input", () => {
+    if (blink && !search) blink.currentTime = 0;
+    schedule();
+  });
+  for (const event of ["keyup", "pointerup", "select", "scroll", "transitionend", "compositionupdate"]) listen(input, event, schedule);
+  listen(document, "selectionchange", schedule);
+  for (const event of ["resize", "focus", "blur"]) listen(window, event, schedule);
+  const refresh = () => {
+    if (document.activeElement === input) focus();
+  };
+  listen(forced, "change", refresh);
+  listen(matchMedia("(prefers-reduced-motion: reduce)"), "change", refresh);
+  const changes = new MutationObserver(refresh);
+  changes.observe(input, { attributes: true, attributeFilter: ["type", "readonly", "disabled"] });
+  clean2.push(() => changes.disconnect());
+  document.fonts.ready.then(schedule);
+  if (document.activeElement === input) focus();
+  clean2.push(clear);
+  return { cancel: clear };
+}
+var properties = {
+  fieldState: "color background-color",
+  activeFill: "background-color",
+  navigation: "color",
+  fieldFocus: "box-shadow",
+  tabColor: "color",
+  tagFill: "background-color",
+  repeatIcon: "opacity",
+  hoverFill: "background-color",
+  ledgerFill: "background-color",
+  optionColor: "color",
+  buttonState: "background-color color border-color opacity box-shadow"
+};
+function bindStates({ name, el, o, start, restore, listen, clean: clean2 }) {
+  const state = properties[name];
+  const transition = (node2, css2, ...keys) => {
+    restore(node2, "transition", ...keys);
+    node2.style.transition = calm() ? "none" : css2;
+  };
+  const action = (apply) => ({ play(p = {}) {
+    const t = start();
+    const previous = new Set(el.getAnimations({ subtree: true }));
+    apply(p);
+    for (const a of el.getAnimations({ subtree: true })) if (!previous.has(a) && a.transitionProperty) t.wait(a.finished);
+    return t.done();
+  } });
+  if (state) {
+    const ease3 = name === "fieldState" ? "ease-in-out" : name === "buttonState" ? curves.state : ["hoverFill", "ledgerFill", "optionColor"].includes(name) ? "ease" : curves.out;
+    const rules = state.split(" ").map((k) => k + " " + o.duration + "ms " + ease3);
+    if (name === "buttonState") rules.push("filter " + o.filterMs + "ms " + curves.out);
+    transition(el, rules.join(","));
+    return action((p) => {
+      var _a;
+      return (_a = p.update) == null ? void 0 : _a.call(p);
+    });
+  }
+  if (name === "menuList" && el.localName === "details") {
+    const css2 = document.createElement("style");
+    restore(el, "--lg-expand");
+    el.style.setProperty("--lg-expand", o.openMs + "ms " + curves.out);
+    el.setAttribute("data-lg-expand", "");
+    css2.textContent = "@media(prefers-reduced-motion:no-preference){@supports (interpolate-size:allow-keywords) and selector(details::details-content){details[data-lg-expand]::details-content{interpolate-size:allow-keywords;height:0;overflow:clip;transition:height var(--lg-expand),content-visibility var(--lg-expand) allow-discrete}details[data-lg-expand][open]::details-content{height:auto}}details[data-lg-expand][open]>:not(summary){animation:lg-expand-in var(--lg-expand)}@keyframes lg-expand-in{from{opacity:0;translate:0 var(--lg-expand-y)}to{opacity:1;translate:0 0}}}";
+    restore(el, "--lg-expand-y");
+    el.style.setProperty("--lg-expand-y", o.offsetY + "px");
+    document.head.append(css2);
+    clean2.push(() => {
+      css2.remove();
+      el.removeAttribute("data-lg-expand");
+    });
+    return { play({ open: open3 = true } = {}) {
+      var _a;
+      const t = start();
+      el.open = open3;
+      for (const a of el.getAnimations({ subtree: true })) {
+        if (a.animationName === "lg-expand-in" || ((_a = a.effect) == null ? void 0 : _a.pseudoElement) === "::details-content") t.wait(a.finished);
+      }
+      return t.done();
+    } };
+  }
+  if (name === "menuGlyph") {
+    let show = function(open3) {
+      menu3.style.opacity = open3 ? "0" : "1";
+      close.style.opacity = open3 ? "1" : "0";
+      menu3.style.transform = open3 ? "rotate(36deg) scale(.72)" : "none";
+      close.style.transform = open3 ? "none" : "rotate(-42deg) scale(1.44)";
+    };
+    const [menu3, close] = Array.from(el.children).filter((n2) => !n2.matches("lg-layer,.lg-pane"));
+    if (!menu3 || !close) throw TypeError("Expected two glyphs");
+    for (const node2 of [menu3, close]) transition(node2, "opacity " + o.fadeMs + "ms ease, transform " + o.duration + "ms " + curves.out, "opacity", "transform");
+    show(el.getAttribute("aria-expanded") === "true");
+    const sync = new MutationObserver(() => show(el.getAttribute("aria-expanded") === "true"));
+    sync.observe(el, { attributes: true, attributeFilter: ["aria-expanded"] });
+    clean2.push(() => sync.disconnect());
+    return action((p) => show(p.open !== false));
+  }
+  if (name === "serviceSwitch") {
+    let select = function(index) {
+      if (!buttons[index]) return;
+      if (marker) marker.style.transform = "translateY(" + index * o.stepY + "px)";
+      buttons.forEach((b, i) => {
+        b.setAttribute("aria-pressed", String(index === i));
+        b.style.backgroundColor = index === i ? "#6096ce" : "white";
+        const pair = b.querySelectorAll("img,svg");
+        if (pair.length === 2) {
+          pair[0].style.opacity = i === index ? "0" : "1";
+          pair[1].style.opacity = i === index ? "1" : "0";
+        }
+        hover(b, b.matches(":hover"));
+      });
+    }, hover = function(b, on) {
+      const hint = b.querySelector("[data-lg-hint]");
+      if (!hint) return;
+      const active = on && matchMedia("(hover:hover)").matches && b.getAttribute("aria-pressed") === "false";
+      hint.style.height = active ? "25px" : "10px";
+      hint.style.opacity = active ? "1" : "0";
+    };
+    const buttons = [...el.querySelectorAll("button")], marker = el.querySelector("[data-lg-marker]");
+    const duration = o.duration + "ms " + curves.switch;
+    if (marker) transition(marker, "transform " + duration, "transform");
+    buttons.forEach((b, i) => {
+      const was = b.getAttribute("aria-pressed");
+      clean2.push(() => was === null ? b.removeAttribute("aria-pressed") : b.setAttribute("aria-pressed", was));
+      transition(b, "background-color " + o.fillMs + "ms " + curves.out, "background-color");
+      for (const icon of b.querySelectorAll("img,svg")) transition(icon, "opacity " + duration, "opacity");
+      const hint = b.querySelector("[data-lg-hint]");
+      if (hint) transition(hint, "height " + o.hoverMs + "ms ease-out, opacity " + o.hoverMs + "ms ease-out", "height", "opacity");
+      listen(b, "pointerenter", () => hover(b, true));
+      listen(b, "pointerleave", () => hover(b, false));
+      listen(b, "click", () => select(i));
+    });
+    select(buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true"));
+    return action((p) => select(p.index));
+  }
+  if (name === "searchShine") {
+    restore(el, "position", "isolation");
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    el.style.isolation = "isolate";
+    return { play() {
+      const t = start();
+      if (!calm() && !el.classList.contains("lg-button")) {
+        const light = document.createElement("span");
+        light.style.cssText = 'content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none; background:linear-gradient( 112deg, transparent 37%,rgb(255 255 255 / 5%) 42%,rgb(255 255 255 / 16%) 47%, rgb(255 255 255 / 27%) 51%,rgb(255 255 255 / 17%) 55%, rgb(255 255 255 / 5%) 60%,transparent 64% ) no-repeat; background-size:285% 100%;';
+        el.append(light);
+        t.clean.push(() => light.remove());
+        t.animate(light, [{ backgroundPosition: "100% center" }, { backgroundPosition: "0% center" }], o.duration, "cubic-bezier(.45,.02,.28,1)", { delay: o.delay, fill: "both" });
+      }
+      return t.done();
+    } };
+  }
+  if (name === "homeGlow") {
+    let align = function() {
+      let top = 0;
+      for (let box = el.offsetParent; box; box = box.offsetParent) top += box.offsetTop;
+      el.style.setProperty("--lg-glow-offset", -Math.max(0, top) + "px");
+    };
+    restore(el, "--lg-glow-offset");
+    align();
+    listen(window, "resize", align);
+    return;
+  }
+  if (!["reviewMenu", "menuList", "indexExtra", "discussion", "backdrop"].includes(name)) return;
+  const { hidden, inert } = el;
+  clean2.push(() => {
+    el.hidden = hidden;
+    el.inert = inert;
+  });
+  let running2 = false;
+  function play2({ open: open3 = true, up = false } = {}) {
+    const css2 = getComputedStyle(el);
+    const first = running2 ? { translate: css2.translate, transform: css2.transform, opacity: css2.opacity } : null;
+    const t = start();
+    running2 = true;
+    el.hidden = false;
+    el.inert = !open3;
+    t.clean.push(() => {
+      running2 = false;
+      el.hidden = !open3;
+    });
+    if (calm()) return t.done();
+    const duration = o.duration ?? (open3 ? o.openMs : o.closeMs);
+    const move = (key, off, on, easing) => t.animate(el, [{ [key]: (first == null ? void 0 : first[key]) ?? (open3 ? off : on) }, { [key]: open3 ? on : off }], duration, easing, { fill: "both" });
+    if (name === "discussion") move("transform", "translate3d(100%,0,0)", "translate3d(0,0,0)", open3 ? curves.travel : curves.exit);
+    else {
+      const ease3 = name === "reviewMenu" ? "ease-out" : name === "backdrop" ? "ease-in-out" : curves.out;
+      move("opacity", 0, 1, ease3);
+      if (name !== "backdrop") move("translate", "0 " + (up ? -o.offsetY : o.offsetY) + "px", "0 0", ease3);
+    }
+    return t.done();
+  }
+  if (name !== "backdrop") listen(el, "keydown", (e) => {
+    if (e.key === "Escape" && !el.inert) play2({ open: false });
+  });
+  return { play: play2 };
+}
+
+// src/effects.js
+function timeline() {
+  let active;
+  function cancel() {
+    active == null ? void 0 : active.finish(false);
+  }
+  function start() {
+    cancel();
+    const jobs2 = [], clean2 = [], success = [];
+    let resolve;
+    const result = new Promise((done2) => {
+      resolve = done2;
+    });
+    const t = {
+      result,
+      clean: clean2,
+      success,
+      get alive() {
+        return active === t;
+      },
+      finish(ok) {
+        if (!t.alive) return;
+        active = null;
+        try {
+          if (ok) for (const fn of success) fn();
+        } finally {
+          for (const fn of clean2.reverse()) fn();
+          resolve(ok);
+        }
+      },
+      animate(el, frames, duration, easing = curves.out, extra = {}) {
+        if (!el || !t.alive || !el.animate || !duration && !extra.delay) return;
+        const a = el.animate(frames, { duration, easing, ...extra });
+        jobs2.push(a.finished);
+        clean2.push(() => a.cancel());
+        return a;
+      },
+      wait(task) {
+        jobs2.push(task);
+      },
+      done() {
+        if (!jobs2.length) t.finish(true);
+        else Promise.all(jobs2).then(() => t.finish(true), () => t.finish(false));
+        return result;
+      },
+      frame(draw) {
+        let id;
+        const next = (now) => {
+          if (!t.alive) return;
+          if (draw(now) === false) t.finish(true);
+          else if (t.alive) id = requestAnimationFrame(next);
+        };
+        id = requestAnimationFrame(next);
+        clean2.push(() => cancelAnimationFrame(id));
+        return result;
+      }
+    };
+    active = t;
+    return t;
+  }
+  return { start, cancel };
+}
+function installMotion(el, name, o, listen, clean2) {
+  const { start, cancel } = timeline();
+  const ctx = { el, name, o, listen, clean: clean2, start, cancel, restore: (target, ...keys) => clean2.push(keepStyle(target, keys)) };
+  if (name === "tabContent" || name === "panelSwap") {
+    const previous = [...el.children].map((node2) => ({ node: node2, inert: node2.inert, restore: keepStyle(node2, ["visibility"]) }));
+    clean2.push(() => {
+      for (const p of previous) {
+        p.node.inert = p.inert;
+        p.restore();
+      }
+    });
+  }
+  let actions = bindGesture(ctx) || bindScroll(ctx) || bindEditor(ctx) || bindAura(ctx) || bindStates(ctx) || chat(ctx);
+  if (!actions) {
+    let play2 = function(p = {}) {
+      if (name === "page") return navigate(ctx, p);
+      if (["tabContent", "panelSwap", "resize", "list"].includes(name)) return layout(ctx, p);
+      const t = start();
+      try {
+        if (name === "removeCard") t.success.push(() => {
+          el.hidden = true;
+        });
+        if (name === "favorite") favorite(ctx, t, p);
+        else if (!calm()) {
+          if (name === "typing") typing(ctx, t, p);
+          else if (name === "removeCard") {
+            t.animate(el, [{ opacity: 1 }, { opacity: 0 }], o.duration, curves.out, { delay: o.delay });
+          } else content(t, el, name, o, p);
+        } else if (name === "removeCard" && o.delay) {
+          t.wait(new Promise((done2) => {
+            const timer2 = setTimeout(done2, o.delay);
+            t.clean.push(() => clearTimeout(timer2));
+          }));
+        }
+        return t.done();
+      } catch (error) {
+        cancel();
+        throw error;
+      }
+    };
+    actions = { play: play2 };
+  }
+  const stop2 = actions.cancel || cancel;
+  clean2.push(stop2);
+  return { cancel: stop2, play: actions.play || (() => Promise.resolve(true)) };
+}
+
+// src/presets.js
+var optical = {
+  ior: 1.5,
+  depth: 7,
+  gap: 2,
+  bezel: 5,
+  blur: 1,
+  saturate: 1.04,
+  amount: 1,
+  shine: 0.2,
+  glow: 0,
+  rim: 1,
+  shade: 0.06
+};
+var button = {
+  ...optical,
+  bezel: 4,
+  blur: 4,
+  tint: "#272727",
+  opacity: 0.9,
+  shine: 0.13,
+  shade: 0.05,
+  pressSpeed: 26,
+  releaseSpeed: 17,
+  pressDamping: 0.7,
+  releaseDamping: 0.5,
+  gain: 1,
+  offset: 1
+};
+var travel2 = { speed: 16.6, damping: 0.875, stretch: 1, grow: 0.16, liftSpeed: 24, interrupt: "continue" };
+var tabs = {
+  ...optical,
+  tint: "#0a0a0a",
+  opacity: 1,
+  shine: 0.08,
+  pill: "#272727",
+  accent: "#e3e3e3",
+  ...travel2,
+  holdDelay: 100,
+  zoom: 1.13
+};
+var knob2 = {
+  ior: 1.5,
+  depth: 16,
+  gap: 13,
+  bezel: 6,
+  blur: 0,
+  saturate: 1,
+  shine: 0.26,
+  glow: 0,
+  rim: 1,
+  shade: 0.27,
+  ...travel2,
+  grow: 0.38,
+  speed: 21,
+  glint: 1,
+  accent: "#34c759"
+};
+var popup = {
+  openMs: 300,
+  closeMs: 240,
+  fadeIn: 230,
+  fadeOut: 210,
+  offsetY: 14,
+  scaleX: 0.975,
+  scaleY: 0.975,
+  delay: 0,
+  interrupt: "continue"
+};
+var floating = { ...optical, blur: 8, tint: "#0a0a0a", opacity: 0.8, closeMs: 0, delay: 0, interrupt: "restart" };
+var table2 = {
+  button,
+  primary: { ...button, tint: "#4482c1", opacity: 0.94 },
+  icon: { ...button, tint: "#000000", opacity: 0, shine: 0.06, shade: 0.04 },
+  tabs,
+  strip: { ...tabs, itemShine: 0.06, itemShade: 0.04, opacity: 0, shine: 0, shade: 0, blur: 0, pill: "#4482c1", accent: "#f1faff" },
+  switch: knob2,
+  slider: { ...knob2, bezel: 8, depth: 18, gap: 14, speed: 30, accent: "#0a84ff" },
+  burger: {
+    amount: 1,
+    rim: 1,
+    bezel: 16,
+    depth: 36,
+    blur: 8,
+    saturate: 1.4,
+    tint: "#181818",
+    opacity: 1,
+    shine: 0.13,
+    shade: 0.32,
+    openSpeed: 21.6,
+    closeSpeed: 12.75,
+    openDamping: 0.8,
+    closeDamping: 0.83,
+    interrupt: "continue"
+  },
+  dropdown: { ...floating, openMs: 170, offsetY: -4, scaleX: 0.98, scaleY: 0.94 },
+  popup,
+  sheet: { openMs: 320, closeMs: 240, travelPercent: 100, delay: 0, interrupt: "continue" },
+  notice: { ...floating, openMs: 185, offsetY: 7, visibleMs: 2600 },
+  input: {
+    hoverLight: 0.304,
+    stiffness: 780,
+    lightDamping: 48,
+    spotDamping: 50,
+    spotRadius: 150,
+    focus: "#929292",
+    idle: "#373737",
+    textMs: 170
+  }
+};
+for (const item of Object.values(table2)) Object.freeze(item);
+var presets = Object.freeze(table2);
+var surfacePresets = Object.freeze({
+  headerGlass: { ...optical, blur: 12, shine: 0, shade: 0, tint: "#000000", opacity: 0 },
+  captionGlass: { ...optical, bezel: 7, blur: 8, tint: "#000000", opacity: 0.4 },
+  badgeGlass: { ...optical, blur: 8, tint: "#000000", opacity: 41 / 255 },
+  mediaGlass: { ...optical, blur: 12, tint: "#000000", opacity: 7 / 15 },
+  messageGlass: { ...optical, blur: 8, tint: "#e3e3e3", opacity: 0.4 },
+  cardIcon: { ...button, tint: "#111111", opacity: 1, shine: 0.045, shade: 0.025 },
+  toolButton: { ...button, tint: "#181818" },
+  mediaButton: { ...button, tint: "#333333", opacity: 11 / 15, blur: 8, shade: 0.04 },
+  chatButton: { ...button, tint: "#e3e3e3", opacity: 0.4, blur: 8, shade: 0.04 }
+});
+for (const item of Object.values(surfacePresets)) Object.freeze(item);
+var unit = [0, 1, 0.01];
+var speed = [5, 55, 0.05];
+var damp = [0.2, 1, 0.01];
+var ms = [0, 1600, 5];
+var ranges = Object.freeze({
+  ior: [1, 2.5, 0.01],
+  depth: [0, 64, 0.1],
+  gap: [0, 48, 0.1],
+  bezel: [1, 32, 0.1],
+  blur: [0, 32, 0.1],
+  saturate: [0, 3, 0.01],
+  amount: unit,
+  opacity: unit,
+  itemShine: unit,
+  itemShade: unit,
+  shine: unit,
+  glow: unit,
+  rim: [0, 3, 0.05],
+  shade: unit,
+  pressSpeed: speed,
+  releaseSpeed: speed,
+  pressDamping: damp,
+  releaseDamping: damp,
+  gain: [0, 2, 0.01],
+  offset: [0, 2, 0.01],
+  speed,
+  damping: [0.2, 1, 5e-3],
+  stretch: [0, 1.5, 0.01],
+  grow: [0, 0.5, 0.01],
+  liftSpeed: speed,
+  holdDelay: [0, 600, 5],
+  zoom: [1, 1.4, 0.01],
+  glint: [0, 2, 0.01],
+  openSpeed: speed,
+  closeSpeed: speed,
+  openDamping: damp,
+  closeDamping: damp,
+  openMs: ms,
+  closeMs: ms,
+  fadeIn: ms,
+  fadeOut: ms,
+  offsetY: [-100, 100, 1],
+  scaleX: [0.5, 1.5, 5e-3],
+  scaleY: [0.5, 1.5, 5e-3],
+  delay: ms,
+  travelPercent: [0, 120, 1],
+  visibleMs: [0, 15e3, 50],
+  hoverLight: [0, 1, 1e-3],
+  stiffness: [100, 1400, 5],
+  lightDamping: [15, 80, 1],
+  spotDamping: [15, 80, 1],
+  spotRadius: [20, 350, 1],
+  textMs: ms
+});
+for (const range of Object.values(ranges)) Object.freeze(range);
+var own = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
+var record = (value) => value && typeof value === "object" && !Array.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+function preset(name, values = {}) {
+  if (typeof name === "string" && isMotion(name) && record(values)) return checkMotion(name, values);
+  if (typeof name !== "string" || !own(presets, name) && !own(surfacePresets, name) || !record(values)) throw TypeError("Unknown preset or invalid values");
+  const base = presets[name] ?? surfacePresets[name];
+  for (const [k, v] of Object.entries(values)) {
+    if (!own(base, k)) throw TypeError("Unknown parameter: " + k);
+    const range = ranges[k];
+    const ok = range ? Number.isFinite(v) && v >= range[0] && v <= range[1] : k === "interrupt" ? ["continue", "openMs" in base ? "restart" : "stop"].includes(v) : typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+    if (!ok) throw RangeError("Invalid parameter: " + k);
+  }
+  return { version: 1, name, values: { ...base, ...values } };
+}
+function parsePreset(input) {
+  const data = typeof input === "string" ? JSON.parse(input) : input;
+  if (!record(data) || data.version !== 1 || !record(data.values) || Object.keys(data).some((k) => !["version", "name", "values"].includes(k))) throw TypeError("Invalid preset schema (expected v1)");
+  return preset(data.name, data.values);
+}
+
 // src/apply.js
 var installed = /* @__PURE__ */ new WeakMap();
 var observer;
 var count2 = 0;
-function watch(el, handle, clean2) {
-  const previous = el.getAttribute("data-lg-preset");
-  installed.set(el, handle);
+function dispose(el) {
+  const group = installed.get(el);
+  if (group) for (const handle of [...group.slots.values()]) handle.destroy();
+}
+function watch(el, handle, clean2, slot) {
+  const group = installed.get(el) || { previous: el.getAttribute("data-lg-preset"), slots: /* @__PURE__ */ new Map() };
+  installed.set(el, group);
+  group.slots.set(slot, handle);
   el.setAttribute("data-lg-preset", "");
   if (!count2++) {
     observer = new MutationObserver((records) => {
-      var _a, _b;
       for (const record2 of records) for (const n2 of record2.removedNodes) {
         if (n2.nodeType !== 1 || n2.isConnected || n2.localName === "lg-layer" || n2 instanceof SVGElement) continue;
-        (_a = installed.get(n2)) == null ? void 0 : _a.destroy();
-        for (const child of n2.querySelectorAll("[data-lg-preset]")) (_b = installed.get(child)) == null ? void 0 : _b.destroy();
+        dispose(n2);
+        for (const child of n2.querySelectorAll("[data-lg-preset]")) dispose(child);
       }
     });
     observer.observe(document, { childList: true, subtree: true });
   }
   clean2.push(() => {
-    installed.delete(el);
-    if (previous === null) el.removeAttribute("data-lg-preset");
-    else el.setAttribute("data-lg-preset", previous);
+    group.slots.delete(slot);
     if (!--count2) {
       observer.disconnect();
       observer = null;
     }
+    if (group.slots.size) return;
+    const { previous } = group;
+    installed.delete(el);
+    if (previous === null) el.removeAttribute("data-lg-preset");
+    else el.setAttribute("data-lg-preset", previous);
   });
+}
+var warm2;
+var retain;
+var icons = 0;
+var cards = /* @__PURE__ */ new WeakMap();
+function observeCard(el, show, hide, listen, clean2) {
+  if (!icons++) {
+    warm2 = new IntersectionObserver((entries) => {
+      var _a;
+      for (const e of entries) if (e.isIntersecting) (_a = cards.get(e.target)) == null ? void 0 : _a.show();
+    }, { rootMargin: "200px" });
+    retain = new IntersectionObserver((entries) => {
+      var _a;
+      for (const e of entries) if (!e.isIntersecting) (_a = cards.get(e.target)) == null ? void 0 : _a.hide();
+    }, { rootMargin: "700px" });
+  }
+  cards.set(el, { show, hide });
+  warm2.observe(el);
+  retain.observe(el);
+  listen(el, "focus", show);
+  listen(el, "pointerdown", show, true);
+  clean2.push(() => {
+    warm2.unobserve(el);
+    retain.unobserve(el);
+    cards.delete(el);
+    if (!--icons) {
+      warm2.disconnect();
+      retain.disconnect();
+      warm2 = retain = null;
+    }
+  });
+  const box = el.getBoundingClientRect();
+  if (box.top <= innerHeight + 200 && box.bottom >= -200 && box.left <= innerWidth + 200 && box.right >= -200) show();
 }
 function paint(o) {
   const { ior, depth, bezel, gap, blur, saturate, amount, shine, glow: glow2, rim, shade } = o;
@@ -8682,17 +10669,18 @@ function stripRim(glass3, el, controller, o, clean2) {
   });
 }
 function mount(glass3, el, recipe, changes) {
-  var _a;
+  var _a, _b, _c;
   if (!(el instanceof HTMLElement)) throw TypeError("Expected an HTMLElement");
   const { name, values: o } = typeof recipe === "string" ? preset(recipe, changes) : parsePreset(recipe);
   const knob3 = name === "switch" || name === "slider", tabs2 = name === "tabs" || name === "strip";
   if (knob3 && !el.querySelector(name === "switch" ? "input[type=checkbox]" : "input[type=range]")) throw TypeError("Expected a native " + name + " input inside the host");
   if (name === "input" && !el.matches("input,textarea") && !el.querySelector("input,textarea")) throw TypeError("Missing input");
   if (name === "burger" && el.querySelectorAll(":scope > :not(lg-layer)").length < 2) throw TypeError("Expected a trigger and a list");
-  (_a = installed.get(el)) == null ? void 0 : _a.destroy();
-  const clean2 = [], listen = (node2, type, fn) => {
-    node2.addEventListener(type, fn);
-    clean2.push(() => node2.removeEventListener(type, fn));
+  const slot = !isMotion(name) ? "glass" : ((_a = /Press$|Tilt$|Rail$|Caret$/.exec(name)) == null ? void 0 : _a[0].toLowerCase()) || name;
+  (_c = (_b = installed.get(el)) == null ? void 0 : _b.slots.get(slot)) == null ? void 0 : _c.destroy();
+  const clean2 = [], listen = (node2, type, fn, options) => {
+    node2.addEventListener(type, fn, options);
+    clean2.push(() => node2.removeEventListener(type, fn, options));
   };
   let controller = null, actions = {}, dead = false;
   const destroy = () => {
@@ -8706,36 +10694,57 @@ function mount(glass3, el, recipe, changes) {
     controller = glass3(el, { ...options, type });
   };
   try {
-    if (tabs2 || knob3) {
+    if (isMotion(name)) actions = installMotion(el, name, o, listen, clean2);
+    else if (tabs2 || knob3) {
       clean2.push(keepStyle(el, ["--glass-accent", "--glass-pill"]));
       el.style.setProperty("--glass-accent", o.accent);
-      const { speed: speed2, damping, stretch, grow, liftSpeed, interrupt } = o;
-      const travel2 = { speed: speed2, damping, stretch, grow, liftSpeed, interrupt };
+      const { speed: speed2, damping, stretch, grow, liftSpeed, interrupt: interrupt2 } = o;
+      const travel3 = { speed: speed2, damping, stretch, grow, liftSpeed, interrupt: interrupt2 };
       if (tabs2) {
         el.style.setProperty("--glass-pill", o.pill);
-        use("tabs", { ...paint(o), drop: { ...travel2, mono23: name === "tabs", holdDelay: o.holdDelay, zoom: o.zoom } });
+        use("tabs", { ...paint(o), drop: { ...travel3, mono23: name === "tabs", holdDelay: o.holdDelay, zoom: o.zoom } });
         if (name === "strip") stripRim(glass3, el, controller, o, clean2);
       } else {
         const { ior, depth, bezel, gap, blur, saturate, shine, glow: glow2, rim, shade, glint } = o;
-        use(name, { drop: { ...travel2, ior, depth, bezel, gap, blur, saturate, shine, glow: glow2, rim, shade, glint } });
+        use(name, { drop: { ...travel3, ior, depth, bezel, gap, blur, saturate, shine, glow: glow2, rim, shade, glint } });
       }
       actions.cancel = () => controller.cancel();
     } else if (name === "burger") {
       use("menu", { ...paint(o), motion: o });
       actions = { open: () => controller.open(), close: () => controller.close(), toggle: () => controller.toggle(), cancel: () => controller.close() };
+    } else if (name.endsWith("Glass")) {
+      use("panel", paint(o));
+      if (name === "headerGlass") {
+        const mask = "linear-gradient(to top,transparent 6px,#00000008 16px,#0003 28px,#0007 40px,#000b 51px,#000e 62px,#000000fb 72px,#000 80px)";
+        controller.view.style.webkitMaskImage = mask;
+        controller.view.style.maskImage = mask;
+      }
+      actions.cancel = () => {
+      };
     } else if (name === "input") {
       actions = field(el, o, listen, clean2);
     } else if ("openMs" in o) {
       if (o.tint) use("panel", paint(o));
       actions = disclosure(el, name, o, listen, clean2, controller);
     } else {
-      use("button", { ...paint(o), motion: o });
+      const show = () => {
+        if (!dead && !controller) use("button", { ...paint(o), motion: o });
+      };
+      if (name === "cardIcon" && typeof IntersectionObserver !== "undefined") {
+        observeCard(el, show, () => {
+          if (!controller || el.matches(":focus")) return;
+          if (glass3.get(el) === controller) glass3.remove(el);
+          controller = null;
+        }, listen, clean2);
+      } else show();
       const key = (e) => e.key === " " || e.key === "Enter";
       const release = () => {
-        if (controller.id === -1) controller.lift({ pointerId: -1 });
+        if ((controller == null ? void 0 : controller.id) === -1) controller.lift({ pointerId: -1 });
       };
       listen(el, "keydown", (e) => {
-        if (!key(e) || e.repeat || e.defaultPrevented || controller.press.to) return;
+        if (!key(e) || e.repeat || e.defaultPrevented) return;
+        show();
+        if (controller.press.to) return;
         const b = el.getBoundingClientRect();
         controller.down({ pointerId: -1, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 });
       });
@@ -8744,14 +10753,17 @@ function mount(glass3, el, recipe, changes) {
       });
       listen(el, "blur", release);
       actions.cancel = () => {
-        if (controller.press.to) controller.lift({ pointerId: controller.id });
+        if (controller == null ? void 0 : controller.press.to) controller.lift({ pointerId: controller.id });
       };
     }
-    const handle = { controller, destroy };
-    for (const [key, fn] of Object.entries(actions)) handle[key] = () => {
-      if (!dead) fn();
+    const handle = { get controller() {
+      return controller;
+    }, destroy };
+    for (const [key, fn] of Object.entries(actions)) handle[key] = (...args) => {
+      if (!dead) return fn(...args);
+      if (key === "play") return Promise.resolve(false);
     };
-    watch(el, handle, clean2);
+    watch(el, handle, clean2, slot);
     return handle;
   } catch (error) {
     destroy();
@@ -8871,9 +10883,11 @@ export {
   config,
   defaults,
   glass2 as glass,
+  motionPresets,
   parsePreset,
   play,
   preset,
   presets,
-  ranges
+  ranges,
+  surfacePresets
 };

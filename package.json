@@ -1,6 +1,6 @@
 {
   "name": "@millkivey/liquid-glass",
-  "version": "1.5.0-rc.1",
+  "version": "1.5.0-rc.2",
   "description": "Nulla Glass • independent development fork of Liquid Glass 1.4.1",
   "type": "module",
   "main": "dist/liquid-glass.mjs",
@@ -35,6 +35,7 @@
     "check": "node scripts/check.mjs",
     "prepack": "npm run check",
     "bench": "node bench/server.mjs",
+    "test:motion": "node bench/motion-test.mjs",
     "test:lab": "node bench/lab-test.mjs"
   },
   "keywords": [
