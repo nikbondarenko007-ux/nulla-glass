@@ -35,6 +35,7 @@
     "check": "node scripts/check.mjs",
     "prepack": "npm run check",
     "bench": "node bench/server.mjs",
+    "test:catalog": "node bench/catalog-test.mjs",
     "test:motion": "node bench/motion-test.mjs",
     "test:lab": "node bench/lab-test.mjs"
   },

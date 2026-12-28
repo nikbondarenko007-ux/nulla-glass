@@ -2,6 +2,9 @@
 
 ## Nulla Glass · 1.5.0-rc.2 (local candidate)
 
+- Extend the existing lab to 77 interactive scenes. Add search, deep links, a mobile picker, optional binding to a specific private LAN address and catalog tests.
+- Accept a viewport point for explicit tilt previews on touch-only devices. Keep native hover and hold behaviour unchanged.
+
 - Add 55 Mono 23 motion and interaction presets for navigation, tabs, lists, overlays, chat, gestures, input and loading. Keep route selection, data and assets with the application.
 - Add nine optical profiles, including the masked header and deferred card icons. Retain the 200/700 px observation margins.
 - Compose glass and motion on the same host with independent lifetimes. Support play, cancellation, repeat input, JSON v1 and TypeScript declarations.

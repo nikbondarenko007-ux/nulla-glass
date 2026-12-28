@@ -9,7 +9,8 @@
 Если зависимости уже установлены, достаточно `npm run build` и `npm run bench`.
 После чистого клонирования используйте Node 22+, Git и `npm ci --ignore-scripts`.
 Откройте [лабораторию](http://127.0.0.1:4174/lab) или
-[стенд A/B с 1.4.1](http://127.0.0.1:4174/).
+[стенд A/B с 1.4.1](http://127.0.0.1:4174/). Все 77 пресетов доступны
+в лаборатории. [Проверка с телефона в сети Wi-Fi](bench/README.md#проверка-по-wi-fi).
 
 Для локального подключения возьмите `dist/` целиком вместе с уведомлениями
 и лицензиями. Для сборщика используйте ESM. Имена входов пакета и глобальное
@@ -164,7 +165,7 @@ await reply.play({open: false, scroller: historyPane});
 
 ## Проверка
 
-`npm test`, `npm run check -- --dry-run`, `npm run test:lab`, `npm run test:motion` и
+`npm test`, `npm run check -- --dry-run`, `npm run test:lab`, `npm run test:catalog`, `npm run test:motion` и
 `node bench/motion-frames.mjs`.
 Для браузерных тестов нужен уже установленный Playwright Core.
 [Методика](bench/README.md) · [Аудит и ограничения](AUDIT.md) · [История](CHANGELOG.md).
