@@ -308,7 +308,7 @@ export class Tabs {
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], n = this.items.length;
       const at = this.items.findIndex((t) => t.el === document.activeElement);
       const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : step && at >= 0 ? (at + step + n) % n : -1;
-      if (to >= 0) { e.preventDefault(); this.mine = e.isTrusted; this.items[to].el.focus(); this.items[to].el.click(); }
+      if (to >= 0) { e.preventDefault(); this.mine = e.isTrusted; this.items[to].el.focus({preventScroll:!!this.reveal}); this.items[to].el.click(); }
     });
     this.seen = new MutationObserver((list) => {
       if (list.every((m) => isOurs(m.target) || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every((n) => n.localName === 'lg-layer')))) return;
@@ -325,6 +325,7 @@ export class Tabs {
   pick(i) {
     const was = this.on;
     this.sent = i !== was && !!this.mine; this.mine = false;
+    this.reveal?.(this.items[i]);
     this.go(i);
     requestAnimationFrame(() => { if (!this.dead && this.on === i && this.items[i] && this.marked() !== i) this.mark(i); });
     if (i !== was) this.el.dispatchEvent(new CustomEvent('glass:change', { bubbles: true, detail: { index: i, item: this.items[i].el } }));

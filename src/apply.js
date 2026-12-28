@@ -1,4 +1,4 @@
-import {isMotion} from './motion-presets.js';
+import {isMotion,motionPresets} from './motion-presets.js';
 import {installMotion} from './effects.js';
 import {preset,parsePreset,presets} from './presets.js';
 import {keepStyle,radiusOf} from './base.js';
@@ -68,11 +68,14 @@ function paint(o) {
 }
 // Reuse the same nine-slice rim as a dark navigation button. No separate
 // filter or event listeners per item, and no dependency on a header.
-function stripRim(glass,el,controller,o,clean) {
+function setupStrip(glass,el,controller,o,listen,clean) {
   const viewport=el.parentElement;
+  let scroll;
   if(viewport?.hasAttribute('data-glass-scroll')){
     viewport.setAttribute('data-lg-strip-scroll','');
-    clean.push(()=>viewport.removeAttribute('data-lg-strip-scroll'));
+    scroll=installMotion(viewport,'stripReveal',motionPresets.tabRail,listen,clean);
+    controller.reveal=item=>scroll.play({track:el,item});
+    clean.push(()=>{delete controller.reveal;viewport.removeAttribute('data-lg-strip-scroll')});
   }
   const icon=presets.icon;
   const lighting={o:{...icon,light:0,back:.4,side:.4,scale:1,rim:o.rim,shine:o.itemShine,shade:o.itemShade}};
@@ -91,6 +94,7 @@ function stripRim(glass,el,controller,o,clean) {
   const size=new ResizeObserver(render);
   size.observe(el);render();
   clean.push(()=>{size.disconnect();el.removeAttribute('data-lg-strip');restore()});
+  return scroll;
 }
 
 export function mount(glass,el,recipe,changes) {
@@ -124,18 +128,19 @@ export function mount(glass,el,recipe,changes) {
       el.style.setProperty('--glass-accent',o.accent);
       const {speed,damping,stretch,grow,liftSpeed,interrupt}=o;
       const travel={speed,damping,stretch,grow,liftSpeed,interrupt};
+      let scroll;
       if(tabs){
         el.style.setProperty('--glass-pill',o.pill);
         // Use the same moving lens and spring. The scrolling strip has no shared pane.
         const drop={...travel,mono23:true,holdDelay:o.holdDelay,zoom:o.zoom};
         if(name==='strip')drop.surface={blur:o.blur,saturate:o.saturate};
         use('tabs',{...paint(o),bar:name!=='strip',drop});
-        if(name==='strip')stripRim(glass,el,controller,o,clean);
+        if(name==='strip')scroll=setupStrip(glass,el,controller,o,listen,clean);
       } else {
         const {ior,depth,bezel,gap,blur,saturate,shine,glow,rim,shade,glint}=o;
         use(name,{drop:{...travel,ior,depth,bezel,gap,blur,saturate,shine,glow,rim,shade,glint}});
       }
-      actions.cancel=()=>controller.cancel();
+      actions.cancel=()=>{scroll?.cancel();controller.cancel()};
     } else if(name==='burger'){
       use('menu',{...paint(o),motion:o});
       actions={open:()=>controller.open(),close:()=>controller.close(),toggle:()=>controller.toggle(),cancel:()=>controller.close()};

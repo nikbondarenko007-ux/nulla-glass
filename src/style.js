@@ -49,6 +49,7 @@ lg-layer,.lg-ink *,.lg-bent *,.lg-glint{pointer-events:none!important}
 .lg-tabs[data-lg-live=done] [data-lg-on]{color:var(--lg-accent)!important}
 .lg-pill{background:var(--glass-pill,var(--lg-pill))}
 :where([data-lg-strip-scroll]){
+  position:relative;
   --lg-strip-fade:23px;
   --lg-strip-mask:linear-gradient(90deg,transparent,#000 var(--lg-strip-fade),#000 calc(100% - var(--lg-strip-fade)),transparent);
   -webkit-mask-image:var(--lg-strip-mask);mask-image:var(--lg-strip-mask);

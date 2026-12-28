@@ -444,11 +444,26 @@ export function bindScroll(ctx){
       });
     }};
   }
-  if(!['rail','tagRail','tabRail'].includes(name))return;
+  if(!['rail','tagRail','tabRail','stripReveal'].includes(name))return;
   const tabs=name==='tabRail',limit=()=>Math.max(0,el.scrollWidth-el.clientWidth);
-  const clamp=n=>Math.max(0,Math.min(limit(),n));
+  const rtl=name==='stripReveal'&&getComputedStyle(el).direction==='rtl';
+  const clamp=n=>rtl?Math.max(-limit(),Math.min(0,n)):Math.max(0,Math.min(limit(),n));
   const inset=()=>parseFloat(getComputedStyle(el).paddingLeft)+o.fadeWidth;
   let motion,drag,suppress=false;
+  if(name==='stripReveal'){
+    // Keep native swipes. Only an actual selection starts the tab glide.
+    for(const event of ['pointerdown','wheel'])listen(el,event,cancel,{passive:true});
+    return {play({track,item}){
+      // Use resting geometry, independent of the scale spring during a press.
+      const css=getComputedStyle(el),x=el.scrollLeft;
+      const left=track.offsetLeft+track.clientLeft+item.x;
+      const padding=value=>Number.isFinite(parseFloat(value))?parseFloat(value):o.fadeWidth;
+      const start=left-padding(css.scrollPaddingLeft);
+      const end=left+item.w+padding(css.scrollPaddingRight)-el.clientWidth;
+      if(x<=start&&x>=end){cancel();return Promise.resolve(true)}
+      return glide(x>start?Math.floor(start):Math.ceil(end),'tab');
+    }};
+  }
   function edges(){
     const x=clamp(el.scrollLeft),y=limit()-x,w=o.fadeWidth;
     if(tabs){

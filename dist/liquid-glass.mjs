@@ -3097,6 +3097,7 @@ lg-layer,.lg-ink *,.lg-bent *,.lg-glint{pointer-events:none!important}
 .lg-tabs[data-lg-live=done] [data-lg-on]{color:var(--lg-accent)!important}
 .lg-pill{background:var(--glass-pill,var(--lg-pill))}
 :where([data-lg-strip-scroll]){
+  position:relative;
   --lg-strip-fade:23px;
   --lg-strip-mask:linear-gradient(90deg,transparent,#000 var(--lg-strip-fade),#000 calc(100% - var(--lg-strip-fade)),transparent);
   -webkit-mask-image:var(--lg-strip-mask);mask-image:var(--lg-strip-mask);
@@ -5599,7 +5600,7 @@ var Tabs = class {
       if (to >= 0) {
         e.preventDefault();
         this.mine = e.isTrusted;
-        this.items[to].el.focus();
+        this.items[to].el.focus({ preventScroll: !!this.reveal });
         this.items[to].el.click();
       }
     });
@@ -5619,9 +5620,11 @@ var Tabs = class {
     (_a = document.fonts) == null ? void 0 : _a.ready.then(() => this.refresh());
   }
   pick(i) {
+    var _a;
     const was = this.on;
     this.sent = i !== was && !!this.mine;
     this.mine = false;
+    (_a = this.reveal) == null ? void 0 : _a.call(this, this.items[i]);
     this.go(i);
     requestAnimationFrame(() => {
       if (!this.dead && this.on === i && this.items[i] && this.marked() !== i) this.mark(i);
@@ -9419,11 +9422,27 @@ function bindScroll(ctx) {
       });
     } };
   }
-  if (!["rail", "tagRail", "tabRail"].includes(name)) return;
+  if (!["rail", "tagRail", "tabRail", "stripReveal"].includes(name)) return;
   const tabs2 = name === "tabRail", limit = () => Math.max(0, el.scrollWidth - el.clientWidth);
-  const clamp6 = (n2) => Math.max(0, Math.min(limit(), n2));
+  const rtl = name === "stripReveal" && getComputedStyle(el).direction === "rtl";
+  const clamp6 = (n2) => rtl ? Math.max(-limit(), Math.min(0, n2)) : Math.max(0, Math.min(limit(), n2));
   const inset = () => parseFloat(getComputedStyle(el).paddingLeft) + o.fadeWidth;
   let motion2, drag, suppress = false;
+  if (name === "stripReveal") {
+    for (const event of ["pointerdown", "wheel"]) listen(el, event, cancel, { passive: true });
+    return { play({ track, item }) {
+      const css2 = getComputedStyle(el), x = el.scrollLeft;
+      const left = track.offsetLeft + track.clientLeft + item.x;
+      const padding = (value) => Number.isFinite(parseFloat(value)) ? parseFloat(value) : o.fadeWidth;
+      const start2 = left - padding(css2.scrollPaddingLeft);
+      const end2 = left + item.w + padding(css2.scrollPaddingRight) - el.clientWidth;
+      if (x <= start2 && x >= end2) {
+        cancel();
+        return Promise.resolve(true);
+      }
+      return glide(x > start2 ? Math.floor(start2) : Math.ceil(end2), "tab");
+    } };
+  }
   function edges() {
     const x = clamp6(el.scrollLeft), y = limit() - x, w = o.fadeWidth;
     if (tabs2) {
@@ -10663,11 +10682,17 @@ function paint(o) {
   const rgb = o.tint.slice(1).match(/../g).map((hex) => parseInt(hex, 16));
   return { ior, depth, bezel, gap, blur, saturate, amount, shine, glow: glow2, rim, shade, tint: "rgba(" + rgb.join(",") + "," + o.opacity + ")" };
 }
-function stripRim(glass3, el, controller, o, clean2) {
+function setupStrip(glass3, el, controller, o, listen, clean2) {
   const viewport = el.parentElement;
+  let scroll;
   if (viewport == null ? void 0 : viewport.hasAttribute("data-glass-scroll")) {
     viewport.setAttribute("data-lg-strip-scroll", "");
-    clean2.push(() => viewport.removeAttribute("data-lg-strip-scroll"));
+    scroll = installMotion(viewport, "stripReveal", motionPresets.tabRail, listen, clean2);
+    controller.reveal = (item) => scroll.play({ track: el, item });
+    clean2.push(() => {
+      delete controller.reveal;
+      viewport.removeAttribute("data-lg-strip-scroll");
+    });
   }
   const icon = presets.icon;
   const lighting = { o: { ...icon, light: 0, back: 0.4, side: 0.4, scale: 1, rim: o.rim, shine: o.itemShine, shade: o.itemShade } };
@@ -10692,6 +10717,7 @@ function stripRim(glass3, el, controller, o, clean2) {
     el.removeAttribute("data-lg-strip");
     restore();
   });
+  return scroll;
 }
 function mount(glass3, el, recipe, changes) {
   var _a, _b, _c;
@@ -10725,17 +10751,21 @@ function mount(glass3, el, recipe, changes) {
       el.style.setProperty("--glass-accent", o.accent);
       const { speed: speed2, damping, stretch, grow, liftSpeed, interrupt: interrupt2 } = o;
       const travel3 = { speed: speed2, damping, stretch, grow, liftSpeed, interrupt: interrupt2 };
+      let scroll;
       if (tabs2) {
         el.style.setProperty("--glass-pill", o.pill);
         const drop = { ...travel3, mono23: true, holdDelay: o.holdDelay, zoom: o.zoom };
         if (name === "strip") drop.surface = { blur: o.blur, saturate: o.saturate };
         use("tabs", { ...paint(o), bar: name !== "strip", drop });
-        if (name === "strip") stripRim(glass3, el, controller, o, clean2);
+        if (name === "strip") scroll = setupStrip(glass3, el, controller, o, listen, clean2);
       } else {
         const { ior, depth, bezel, gap, blur, saturate, shine, glow: glow2, rim, shade, glint } = o;
         use(name, { drop: { ...travel3, ior, depth, bezel, gap, blur, saturate, shine, glow: glow2, rim, shade, glint } });
       }
-      actions.cancel = () => controller.cancel();
+      actions.cancel = () => {
+        scroll == null ? void 0 : scroll.cancel();
+        controller.cancel();
+      };
     } else if (name === "burger") {
       use("menu", { ...paint(o), motion: o });
       actions = { open: () => controller.open(), close: () => controller.close(), toggle: () => controller.toggle(), cancel: () => controller.close() };

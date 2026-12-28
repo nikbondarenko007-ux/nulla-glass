@@ -132,6 +132,40 @@ try {
  });
  assert.deepEqual(result.slice(0,5),[true,true,true,true,true]);
  assert.match(result[5],/pan-x|auto/);
+ await viewport.scrollIntoViewIfNeeded();
+ const rail=await viewport.boundingBox();
+ const offset=()=>viewport.evaluate(e=>e.scrollLeft);
+ const setOffset=x=>viewport.evaluate((e,x)=>e.scrollLeft=x,x);
+ const waitOffset=x=>p.waitForFunction(target=>Math.abs(document.querySelector('[data-glass-scroll]').scrollLeft-target)<.5,x,{timeout:12000});
+ const hit=async x=>{
+   const point=[rail.x+x,rail.y+rail.height/2];
+   if(mobile)await p.touchscreen.tap(...point);else await p.mouse.click(...point);
+ };
+ // Leave 46 px of the fifth tab exposed. Click it without browser auto-scroll.
+ const fifth=await viewport.locator('[role=tab]').nth(4).boundingBox();
+ const right=fifth.x+fifth.width-rail.x-rail.width+await offset();
+ const goal=Math.round(right+23);
+ await setOffset(right-46);
+ const before=await offset();
+ await hit(rail.width-28);
+ await p.waitForFunction(x=>document.querySelector('[data-glass-scroll]').scrollLeft>x,before);
+ assert.ok(await offset()<goal,'smooth intermediate frame');
+ await waitOffset(goal);
+ assert.equal(await p.locator('.strip [aria-selected=true]').innerText(),'Карты');
+ // A fully exposed tab stays put, even during repeat selection.
+ const settled=await offset();
+ await hit(rail.width-60);
+ await p.waitForTimeout(150);
+ assert.equal(await offset(),settled);
+ await setOffset(46);
+ await hit(35);
+ await waitOffset(0);
+ assert.equal(await offset(),0,'clear left fade');
+ assert.equal(await p.locator('.strip [aria-selected=true]').innerText(),'Все');
+ await setOffset(46);
+ await hit(35);
+ await waitOffset(0);
+ assert.equal(await offset(),0,'reveal the already selected tab');
  if(mode==='android-ua'){
   const session=await p.context().newCDPSession(p);
   const strip=p.locator('[data-glass-scroll]');
@@ -147,6 +181,10 @@ try {
  await p.emulateMedia({reducedMotion:'reduce'});
  await p.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ assert.equal(await viewport.evaluate(el=>{
+   Array.from(el.querySelectorAll('[role=tab]')).at(-1).click();
+   return el.scrollLeft===el.scrollWidth-el.clientWidth;
+ }),true,'instant reveal with reduced motion');
  await select('sheet');await action('open');
  assert.equal(await p.locator('.sheet').evaluate(el=>el.getAnimations().length),0);
  await action('close');assert.equal(await p.locator('.sheet').isHidden(),true);
