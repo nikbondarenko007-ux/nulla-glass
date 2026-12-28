@@ -1,5 +1,8 @@
-import {applyPreset,presets,preset,parsePreset,ranges,config} from '/fork.mjs';
+import {sections,motionLabels,motionRange} from '/catalog.js';
+import {scene} from '/scenes.js';
+import {applyPreset,presets as base,motionPresets,surfacePresets,preset,parsePreset,ranges,config} from '/fork.mjs';
 const $=s=>document.querySelector(s);
+const presets={...base,...motionPresets,...surfacePresets};
 const names={button:'Кнопка',primary:'Основная кнопка',icon:'Кнопка-иконка',tabs:'Табы',strip:'Лента табов',switch:'Переключатель',slider:'Ползунок',burger:'Бургер-меню',dropdown:'Выпадающее меню',popup:'Всплывающая панель',sheet:'Нижняя шторка',notice:'Уведомление',input:'Поле ввода'};
 const paths={
  button:'M5 6H19Q22 6 22 9V15Q22 18 19 18H5Q2 18 2 15V9Q2 6 5 6Z M9 12H15',
@@ -36,15 +39,46 @@ const demo=$('#demo'), art=$('#art'), nav=$('#nav'), options=$('#options'), stat
 const drafts={},storage='nulla-glass:1:';
 let name='tabs',ref=false,handle,node,held,timers=[],toast,background=0,scheduled;
 const message=text=>{const out=$('output');out.hidden=false;out.textContent=text;clearTimeout(toast);toast=setTimeout(()=>out.hidden=true,3100)};
-for(const key of Object.keys(names)){
+Object.assign(labels,motionLabels);
+const groupOf={},choose=$('#choose'),filter=$('#filter');
+for(const [title,icon,items] of [['Основные','button',{...names}],...sections]){
+ const section=document.createElement('section');
+ const heading=document.createElement('h2');heading.textContent=title;section.append(heading);nav.append(section);
+ const group=document.createElement('optgroup');group.label=title;choose.append(group);
+ Object.assign(names,items);
+ for(const key of Object.keys(items)){
+ groupOf[key]=title;
+ group.append(new Option(names[key],key));
  const btn=document.createElement('button');
- btn.innerHTML=svg(key)+names[key];btn.dataset.name=key;btn.onclick=()=>select(key);
- if(['tabs','burger','input'].includes(key))nav.append(document.createElement('hr'));
- nav.append(btn);
+ btn.innerHTML=svg(paths[key]?key:icon)+names[key];btn.dataset.name=key;btn.onclick=()=>select(key);
+ section.append(btn);
  drafts[key]=preset(key);
  try{const raw=localStorage.getItem(storage+key);if(raw){const d=parsePreset(raw);if(d.name===key)drafts[key]=d}}
  catch{message('Не удалось прочитать сохранённый пресет')}
 }
+}
+const keys=Object.keys(names);
+function search(){
+ const query=filter.value.trim().toLowerCase();let count=0;
+ for(const section of nav.children){
+   for(const btn of section.querySelectorAll('button')){
+     const k=btn.dataset.name;
+     btn.hidden=!(names[k]+' '+k+' '+groupOf[k]).toLowerCase().includes(query);
+     if(!btn.hidden)count++;
+   }
+   section.hidden=!section.querySelector('button:not([hidden])');
+ }
+ $('#total').textContent=count;
+}
+filter.oninput=search;search();
+filter.onkeydown=e=>{
+ if(e.key==='Enter')nav.querySelector('button:not([hidden])')?.click();
+ if(e.key==='Escape'){filter.value='';search()}
+};
+choose.onchange=()=>select(choose.value);
+$('#prev').onclick=()=>select(keys[(keys.indexOf(name)+keys.length-1)%keys.length]);
+$('#next').onclick=()=>select(keys[(keys.indexOf(name)+1)%keys.length]);
+window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(keys.includes(k)&&k!==name)select(k)});
 // Static procedural test card. The same canvas supplies the copy engine.
 function draw(){
  const w=art.width=1200,h=art.height=800,c=art.getContext('2d');
@@ -79,35 +113,39 @@ const snippet=()=>{
  return "applyPreset(element, '"+name+"'"+(ref||!Object.keys(edited).length?'':', '+JSON.stringify(edited))+');';
 };
 function revealActive(){
- const active=nav.querySelector('[aria-current=true]');
- if(active && nav.scrollWidth>nav.clientWidth){
-  nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-active.offsetWidth)/2;
- }
+ const current=$('#nav [aria-current=true]');
+ if(current?.offsetWidth)current.scrollIntoView({block:'nearest'});
 }
 window.addEventListener('resize',revealActive);
 function select(key){
- name=key;
+ const changed=key!==name;
+ name=key;choose.value=key;
+ if(location.hash!=='#'+key)history.replaceState(null,'','#'+key);
+ $('#section').textContent=groupOf[key]+'  ·  '+(keys.indexOf(key)+1)+' / '+keys.length;
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.name===key));
+ if(!$('#nav [aria-current=true]:not([hidden])')){filter.value='';search()}
  revealActive();
+ if(changed&&choose.offsetWidth&&$('main').getBoundingClientRect().top<$('nav').offsetHeight)window.scrollTo(0,0);
  $('h1').textContent=names[key];settings();preview();
 }
 function settings(){
  options.replaceChildren(); options.disabled=ref;
  $('#keep').disabled=ref;$('#ref').setAttribute('aria-pressed',ref);$('#draft').setAttribute('aria-pressed',!ref);
  const values=ref?presets[name]:drafts[name].values;
- for(const [group,keys] of Object.entries(groups)){
+ const motion=name in motionPresets;
+ for(const [group,keys] of Object.entries(motion?{'Параметры эффекта':Object.keys(values).join(' ')}:groups)){
   const list=keys.split(' ').filter(k=>k in values);if(!list.length)continue;
   const section=document.createElement('details');section.open=true;
   section.innerHTML='<summary>'+group+'</summary>';options.append(section);
   for(const key of list){
    const label=document.createElement('label');label.textContent=labels[key];section.append(label);
-   const range=ranges[key], field=document.createElement(range||key!=='interrupt'?'input':'select');
+   const range=motion?motionRange(key,presets[name][key]):ranges[key], field=document.createElement(range||key!=='interrupt'?'input':'select');
    field.setAttribute('aria-label',labels[key]);field.name=key;
    let slider;
    if(range){
     slider=document.createElement('input');slider.type='range';field.type='number';
     slider.setAttribute('aria-label',labels[key]+' · шкала');
-    for(const input of [field,slider])Object.assign(input,{min:range[0],max:range[1],step:input===field?'any':range[2]});
+    for(const input of [field,slider])Object.assign(input,{min:range[0],max:input===field?(range[3]??range[1]):range[1],step:input===field?'any':range[2]});
     label.append(slider);
    }else if(key==='interrupt'){
     field.add(new Option('Продолжить','continue'));
@@ -116,7 +154,7 @@ function settings(){
    label.append(field);
    function sync(v){
     field.value=v;
-    if(slider){slider.value=v;slider.style.setProperty('--p',100*(v-range[0])/(range[1]-range[0])+'%')}
+    if(slider){slider.value=v;slider.style.setProperty('--p',Math.min(100,100*(v-range[0])/(range[1]-range[0]))+'%')}
    }
    sync(values[key]);
    label.oninput=e=>{
@@ -124,7 +162,7 @@ function settings(){
     const v=range?Number(e.target.value):e.target.value;
     drafts[name]=preset(name,{...drafts[name].values,[key]:v});
     if(e.target===field){
-     if(slider){slider.value=v;slider.style.setProperty('--p',100*(v-range[0])/(range[1]-range[0])+'%')}
+     if(slider){slider.value=v;slider.style.setProperty('--p',Math.min(100,100*(v-range[0])/(range[1]-range[0]))+'%')}
     }else sync(v);
     cancelAnimationFrame(scheduled);scheduled=requestAnimationFrame(preview);
    };
@@ -138,6 +176,13 @@ function stop(){
 const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
 function preview(){
  cancelAnimationFrame(scheduled);stop();handle?.destroy();
+ demo.replaceChildren();$('#actions').replaceChildren();
+ $('#hint').hidden=true;demo.classList.toggle('extra',!(name in base));
+ if(!(name in base)){
+   handle=scene({name,demo,svg,recipe:ref?preset(name):drafts[name],preview,state});
+   $('code').textContent=snippet();
+   return;
+ }
  const tabs=name==='tabs'||name==='strip',button=['button','primary','icon'].includes(name);
  const labels=name==='tabs'?['Steam','Stars','TF2']:['Все','Игры','Сервисы','Ключи','Карты','Другое'];
  const bar='<div class="'+name+'" role="tablist">'+labels.map((l,i)=>'<button role="tab" aria-selected="'+!i+'"><span>'+l+'</span></button>').join('')+'</div>';
@@ -217,7 +262,19 @@ $('#keep').onclick=()=>{
  try{localStorage.setItem(storage+name,JSON.stringify(drafts[name]));message('Мой пресет сохранён в браузере')}
  catch{message('Хранилище недоступно. Экспортируйте JSON')}
 };
-$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(snippet());message('Пример скопирован')}catch{message('Выделите пример вручную')}};
+$('#copy').onclick=async()=>{
+ try{
+  if(navigator.clipboard)await navigator.clipboard.writeText(snippet());
+  else{
+   const selection=window.getSelection();
+   const range=document.createRange();range.selectNodeContents($('code'));
+   selection.removeAllRanges();selection.addRange(range);
+   if(!document.execCommand('copy'))throw Error();
+   selection.removeAllRanges();
+  }
+  message('Пример скопирован');
+ }catch{message('Выделите пример и нажмите «Копировать»')}
+};
 $('#save').onclick=()=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(ref?preset(name):drafts[name],null,2)],{type:'application/json'}));
@@ -229,9 +286,9 @@ $('#file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   if(file.size>65536)throw Error('Размер больше 64 КБ');
   const data=parsePreset(await file.text());
-  if(!Object.hasOwn(names,data.name))throw Error('Этот пресет доступен через applyPreset');
+  if(!Object.hasOwn(names,data.name))throw Error('Неизвестный пресет');
   drafts[data.name]=data;ref=false;select(data.name);message('Пресет загружен');
  }catch(error){message('Ошибка JSON · '+error.message.slice(0,90))}
  finally{e.target.value=''}
 };
-select(name);
+select(keys.includes(location.hash.slice(1))?location.hash.slice(1):name);

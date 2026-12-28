@@ -5,6 +5,7 @@
 <title>Nulla Glass · Лаборатория</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/lab.css">
+<link rel="stylesheet" href="/scenes.css">
 <header>
  <div class="logo"><svg viewBox="0 0 34 34" width="34" aria-hidden="true"><defs><linearGradient id="ice" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#87bdff"/><stop offset="1" stop-color="#6054dc"/></linearGradient></defs><g fill="none" stroke="url(#ice)" stroke-width="2.3"><ellipse cx="17" cy="17" rx="9" ry="16" transform="rotate(42 17 17)"/><ellipse cx="17" cy="17" rx="9" ry="16" transform="rotate(-42 17 17)"/></g></svg>Nulla Glass</div>
  <span class="version">1.5.0-rc.2</span>
@@ -16,9 +17,13 @@
  </div>
 </header>
 <div class="layout">
- <nav><h2>Пресеты</h2><div id="nav"></div></nav>
+ <nav aria-label="Пресеты">
+   <div class="finder"><input type="search" id="filter" aria-label="Поиск по эффектам" placeholder="Найти эффект…"><span id="total"></span></div>
+   <div class="picker"><button id="prev" aria-label="Предыдущий эффект">‹</button><select id="choose" aria-label="Все эффекты"></select><button id="next" aria-label="Следующий эффект">›</button></div>
+   <div id="nav"></div>
+  </nav>
  <main>
-  <div class="title"><div><small>Лаборатория</small><h1></h1></div>
+  <div class="title"><div><small id="section">Лаборатория</small><h1></h1></div>
   <div class="segment"><button id="ref">Эталон</button><button id="draft" aria-pressed="true">Мой пресет</button></div></div>
   <div id="stage">
    <canvas id="art" aria-hidden="true"></canvas>
@@ -26,6 +31,7 @@
    <div id="demo"></div>
    <div id="engine"></div>
   </div>
+  <p id="hint" hidden></p>
   <div class="line"><h3>Сценарии</h3><span id="state" role="status">В покое</span></div>
   <div id="actions"></div>
   <div id="code"><code></code><button id="copy" data-i="copy" aria-label="Копировать пример"></button></div>
