@@ -65,4 +65,3 @@ export function parsePreset(input) {
       Object.keys(data).some(k=>!['version','name','values'].includes(k))) throw TypeError('Invalid preset schema (expected v1)');
   return preset(data.name,data.values);
 }
-

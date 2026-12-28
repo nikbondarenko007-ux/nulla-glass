@@ -234,4 +234,3 @@ $('#file').onchange=async e=>{
  finally{e.target.value=''}
 };
 select(name);
-
