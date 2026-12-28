@@ -340,7 +340,16 @@ export function bindGesture(ctx){
   },{passive:true});
   for(const type of ['pointercancel','lostpointercapture','pointerleave','pointerup'])listen(el,type,reset);
   listen(window,'blur',reset);listen(window,'scroll',reset,true);listen(media,'change',reset);
-  return {cancel:reset};
+  // A manual sample uses the same geometry as hover, even on touch-only
+  // preview devices. Native pointer and hold rules remain unchanged.
+  return {cancel:reset,play({point:sample}={}){
+    if(!sample)return Promise.resolve(true);
+    if(!Number.isFinite(sample.x)||!Number.isFinite(sample.y))throw TypeError('Expected viewport coordinates');
+    point={clientX:sample.x,clientY:sample.y};
+    cancelAnimationFrame(frame);update();
+    const jobs=face.getAnimations().filter(a=>review?a.transitionProperty==='transform':props.includes(a.transitionProperty));
+    return Promise.all(jobs.map(a=>a.finished)).then(()=>true,()=>false);
+  }};
 }
 let registered=false;
 

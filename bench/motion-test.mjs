@@ -45,6 +45,7 @@ for(const mode of modes.length?modes:['chrome','android-ua','webkit']){
         if(['list','resize'].includes(name))p={update(){el.style.height='64px'}};
         if(name==='favorite'){el.innerHTML='<img><img>';p={active:true}}
         if(name==='typing')p={labels:[from,to]};
+        if(name.endsWith('Tilt'))p={point:{x:5,y:7}};
         if(name==='quote')p={target:from};
         if(name==='contextMenu')p={anchor:root};
         if(name==='reply')el.hidden=true;

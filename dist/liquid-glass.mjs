@@ -9281,7 +9281,15 @@ function bindGesture(ctx) {
   listen(window, "blur", reset);
   listen(window, "scroll", reset, true);
   listen(media, "change", reset);
-  return { cancel: reset };
+  return { cancel: reset, play({ point: sample2 } = {}) {
+    if (!sample2) return Promise.resolve(true);
+    if (!Number.isFinite(sample2.x) || !Number.isFinite(sample2.y)) throw TypeError("Expected viewport coordinates");
+    point = { clientX: sample2.x, clientY: sample2.y };
+    cancelAnimationFrame(frame2);
+    update();
+    const jobs2 = face.getAnimations().filter((a) => review ? a.transitionProperty === "transform" : props.includes(a.transitionProperty));
+    return Promise.all(jobs2.map((a) => a.finished)).then(() => true, () => false);
+  } };
 }
 var registered = false;
 function grip({ el, o, listen, restore, start, cancel }) {
