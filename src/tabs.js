@@ -404,7 +404,15 @@ export class Tabs {
   }
 
   /** Options of the drop: from CSS, and over them the ones given in code. It is as large as its bar. */
-  dropLook(bar = this.bar?.own) { return { scale: bar?.scale ?? cssOptions(this.el).scale ?? 1, ...cssOptions(this.el, '--glass-drop-'), ...this.own }; }
+  dropLook(bar = this.bar?.own) {
+    const look = { scale: bar?.scale ?? cssOptions(this.el).scale ?? 1, ...cssOptions(this.el, '--glass-drop-'), ...this.own };
+    // Separate the neutral rim and single label ray from Android-only scheduling.
+    if (kindOf(look) === Drop) {
+      look.rainbow ??= 0;
+      look.monoInk = !look.rainbow;
+    }
+    return look;
+  }
   look() {
     const o = this.dropLook(), key = JSON.stringify(o);
     if (this.key !== undefined && this.key !== key) {

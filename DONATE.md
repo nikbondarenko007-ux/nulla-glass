@@ -23,7 +23,7 @@
 
 | Эталон | Реализация |
 | --- | --- |
-| offer-mono, offer-home-optics | `drop.js`, `print.js`. В Android live у каталога один луч, clearLens и flatPane. Только верхние табы получают flow 23. |
+| offer-mono, offer-home-optics | `drop.js`, `print.js`. В Chromium live на ПК и Android у каталога один луч, clearLens и flatPane. Только верхние табы получают flow 23. |
 | offer-press | `tabs.js`. Мгновенный подъём при касании ленты каталога. Смещение больше 5 px за первые 100 мс передаёт жест прокрутке. Отмена сбрасывает пружины и маски локально. |
 | warm, warm-print | `warm.js`, `warm-worker.js`, `raster.js`, `worker-raster.js`, `paint.js`, `print-maps.js`, `loupe.js`. Один запрос в работе, до 16 владельцев, кеш на 80 записей и 28 встроенных карт. После 500 мс покоя worker готовит карты, таймаут 15 с. Предварительный расчёт текста ограничен одним лучом. |
 | burger-peep, poster-wake | `menu.js`, `moves.js`, `bed.js`. Пропуск проб при нулевом fog и конечном неотрицательном blur. Пропуск пробуждения от opacity/filter изолированной клавиши только для единственного наблюдателя локальных подписей без уходящих панелей. Watchdog 280 мс сохранён. |

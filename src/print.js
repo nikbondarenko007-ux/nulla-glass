@@ -36,7 +36,7 @@ export class Print {
     const mix = (a, operator, b, result) => set('feComposite', { in: a, in2: b, operator, result, ...(operator === 'arithmetic' && { k1: 0, k2: 1, k3: 1, k4: 0 }) });
     this.url = `url(#${id})`; this.pictures = []; this.rim = o.bezel + inset;
     const readings = single || (this.window && safari()) ? ONCE : READINGS, split = readings.length > 1;
-    const maps = pocket && !this.window && (split || single) &&
+    const maps = !this.window && (single || (pocket && split)) &&
       printMaps(size.W,size.H,Math.max(0,R-inset),o,readings.map(([at])=>at*ALONG*scale));
     if (maps && owner && sharePrint(owner,this,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3))) return;
     if (maps && fixedTabs && !owner && copyPrint(this,id,maps,night,Math.max(SOFT*scale,0.65/dpr).toFixed(3),shelf())) return;

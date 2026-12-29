@@ -48,7 +48,7 @@ export const dpr = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
  */
 const flown = new Set();
 export function rehearse(drop, ink, night) {
-  if (drop.way !== 'live' || calm() || pocket) return;
+  if (drop.way !== 'live' || calm() || pocket || drop.optics?.single) return;
   const { o, host, pane } = drop, w = ink ? drop.w.to : 56, h = ink ? drop.h.to : 40, W = ink ? host.clientWidth : 200, H = ink ? host.clientHeight : 60;
   const kind = [o.rainbow > 0, o.glint > 0, o.blur > 0, !!ink, !!night, w * h > 9e3, pane && [pane.o.blur * o.frost > 0, pane.o.rainbow > 0, pane.o.zoom !== 1]].join();
   if (flown.has(kind)) return;
@@ -93,7 +93,7 @@ export class Drop {
   constructor(host, options, onframe, way = config.engine) {
     this.host = host; this.way = way; this.o = { ...this.constructor.defaults, ...options }; this.onframe = onframe;
     this.optics = null;
-    if (pocket && this.way === 'live') {
+    if (this.way === 'live') {
       if (this.o.mono23 || matchesRole(host,'monoTabs')) this.optics = mono23;
       else if (matchesRole(host,'monoStrip')) this.optics = monoMaterial;
     }
@@ -192,7 +192,7 @@ export class Drop {
   /** The lens for what is printed. */
   paper(s) {
     if (s.print || !this.inks.length || this.way === 'none') return;
-    s.print = new Print(s, this.o.scale * s.z, this.night, !!this.room, (this.optics?.flow & 4) ? this : null, this.optics?.single);
+    s.print = new Print(s, this.o.scale * s.z, this.night, !!this.room, (this.optics?.flow & 4) ? this : null, this.o.monoInk || this.optics?.single);
   }
 
   fit() { this.room?.fit(this.host); this.desks?.forEach((d) => d.fit(this.host)); }

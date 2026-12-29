@@ -1224,7 +1224,7 @@ var Print = class {
     this.pictures = [];
     this.rim = o.bezel + inset;
     const readings = single || this.window && safari() ? ONCE : READINGS, split = readings.length > 1;
-    const maps = pocket && !this.window && (split || single) && printMaps(size.W, size.H, Math.max(0, R - inset), o, readings.map(([at]) => at * ALONG * scale));
+    const maps = !this.window && (single || pocket && split) && printMaps(size.W, size.H, Math.max(0, R - inset), o, readings.map(([at]) => at * ALONG * scale));
     if (maps && owner && sharePrint(owner, this, maps, night, Math.max(SOFT * scale, 0.65 / dpr2).toFixed(3))) return;
     if (maps && fixedTabs && !owner && copyPrint(this, id2, maps, night, Math.max(SOFT * scale, 0.65 / dpr2).toFixed(3), shelf2())) return;
     this.el = node("filter", { id: id2, x: 0, y: 0, width: 1, height: 1, filterUnits: "objectBoundingBox", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" }, shelf2());
@@ -4255,7 +4255,8 @@ var SPARE = 1.24;
 var dpr = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
 var flown = /* @__PURE__ */ new Set();
 function rehearse(drop, ink2, night) {
-  if (drop.way !== "live" || calm() || pocket) return;
+  var _a2;
+  if (drop.way !== "live" || calm() || pocket || ((_a2 = drop.optics) == null ? void 0 : _a2.single)) return;
   const { o, host, pane } = drop, w = ink2 ? drop.w.to : 56, h = ink2 ? drop.h.to : 40, W = ink2 ? host.clientWidth : 200, H = ink2 ? host.clientHeight : 60;
   const kind2 = [o.rainbow > 0, o.glint > 0, o.blur > 0, !!ink2, !!night, w * h > 9e3, pane && [pane.o.blur * o.frost > 0, pane.o.rainbow > 0, pane.o.zoom !== 1]].join();
   if (flown.has(kind2)) return;
@@ -4312,7 +4313,7 @@ var Drop = class {
     this.o = { ...this.constructor.defaults, ...options };
     this.onframe = onframe;
     this.optics = null;
-    if (pocket && this.way === "live") {
+    if (this.way === "live") {
       if (this.o.mono23 || matchesRole(host, "monoTabs")) this.optics = mono23;
       else if (matchesRole(host, "monoStrip")) this.optics = monoMaterial;
     }
@@ -4475,7 +4476,7 @@ var Drop = class {
   paper(s) {
     var _a2, _b;
     if (s.print || !this.inks.length || this.way === "none") return;
-    s.print = new Print(s, this.o.scale * s.z, this.night, !!this.room, ((_a2 = this.optics) == null ? void 0 : _a2.flow) & 4 ? this : null, (_b = this.optics) == null ? void 0 : _b.single);
+    s.print = new Print(s, this.o.scale * s.z, this.night, !!this.room, ((_a2 = this.optics) == null ? void 0 : _a2.flow) & 4 ? this : null, this.o.monoInk || ((_b = this.optics) == null ? void 0 : _b.single));
   }
   fit() {
     var _a2, _b;
@@ -5976,7 +5977,12 @@ var Tabs = class {
   }
   /** Options of the drop: from CSS, and over them the ones given in code. It is as large as its bar. */
   dropLook(bar = ((_a2) => (_a2 = this.bar) == null ? void 0 : _a2.own)()) {
-    return { scale: (bar == null ? void 0 : bar.scale) ?? cssOptions(this.el).scale ?? 1, ...cssOptions(this.el, "--glass-drop-"), ...this.own };
+    const look3 = { scale: (bar == null ? void 0 : bar.scale) ?? cssOptions(this.el).scale ?? 1, ...cssOptions(this.el, "--glass-drop-"), ...this.own };
+    if (kindOf(look3) === Drop) {
+      look3.rainbow ??= 0;
+      look3.monoInk = !look3.rainbow;
+    }
+    return look3;
   }
   look() {
     const o = this.dropLook(), key = JSON.stringify(o);
@@ -6720,7 +6726,7 @@ var looks = {
 };
 var Button = class extends Pane {
   get monoProfile() {
-    return pocket && this.way === "live" ? mono23 : null;
+    return this.way === "live" ? mono23 : null;
   }
   box() {
     if (!this.monoProfile) return super.box();

@@ -51,11 +51,11 @@ button{font:inherit;border:none;color:inherit;padding:0;background:none}
 const android='Mozilla/5.0 (Linux; Android 16; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0 Mobile Safari/537.36';
 const engines=process.argv.slice(2).filter(x=>!x.startsWith('--'));
 const versions=check?['reference','source','build']:['source','build'];
-async function pageFor(browser,mode,version){
+async function pageFor(browser,mode,version,monoReference=false){
   const mobile=mode!=='desktop';
   const context=await browser.newContext(mode==='webkit'?{...pw.devices['iPhone 13']}:
     mobile?{viewport:{width:384,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:2.8125,userAgent:android}:
-      {viewport:{width:1200,height:800}});
+      {viewport:{width:1200,height:800},...(monoReference?{userAgent:android}:{})});
   const p=await context.newPage();
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,240))});
@@ -204,7 +204,8 @@ try{
         let expected;
         for(const version of versions){
           if(test===firstLayout&&version==='reference')continue;
-          const run=await pageFor(browser,mode,version);
+          // Desktop tabs now target the mobile Mono rendering at desktop dimensions.
+          const run=await pageFor(browser,mode,version,test===tabs && mode==='desktop' && version==='reference');
           try{
             const result=await test(run.p,mode,version);
             expected??=result;
@@ -278,7 +279,7 @@ async function tabs(p,mode,version){
     return {cold,optics:t.drop.optics,home:topTabs.drop.optics,way:t.way};
   });
   assert.deepEqual(initial.cold,[true,1,1]);
-  if(mode==='android'){
+  if(mode==='android'||mode==='desktop'){
     assert.deepEqual(initial.optics,{single:true,clearLens:true,flatPane:true});
     assert.equal(initial.home.flow,23);
   }else assert.ok(!initial.optics&&!initial.home);
@@ -325,7 +326,7 @@ async function tabs(p,mode,version){
     send(t,'pointerup');t.items[0].el.click();
     return sample;
   });
-  if(mode==='android'){
+  if(mode==='android'||mode==='desktop'){
     assert.equal(info.bends,1);assert.equal(info.lens,false);assert.equal(info.veil,'none');
     assert.equal(info.ink,'rgb(68, 130, 193)');
   }
@@ -340,6 +341,10 @@ async function tabs(p,mode,version){
     }
     return path;
   }));
+  // The old Chromium copy fallback used four rays. Compare the remaining
+  // appearance and motion unchanged and require one ray in both new builds.
+  assert.equal(info.bends,version==='reference'&&mode==='copy'?4:1);
+  delete info.bends;
   return {initial,rest,held,info,path:hash(JSON.stringify(trace))};
 }
 
@@ -440,7 +445,16 @@ async function warmer(p,mode,version){
     assert.ok(data.shapes>1&&data.ended&&data.fixed&&data.active);
     if(kind==='offer'&&mode==='android')assert.deepEqual(data.methods,['light','printMono']);
     else assert.ok(!data.methods.includes('printMono'));
-    if(kind==='category')assert.ok(data.methods.includes('bend'));
+    if(kind==='category'){
+      assert.ok(data.methods.includes('bend'));
+      // Only the legacy Android rail requested extra chromatic turn maps.
+      const legacy=mode==='android'&&version==='reference';
+      assert.equal(data.methods.includes('turn'),legacy);
+      if(legacy){
+        data.methods=data.methods.filter(name=>name!=='turn');
+        data.maps=data.maps.filter(([key])=>!key.startsWith('turn,'));
+      }
+    }
     if(kind==='loupe'&&mode==='android')assert.ok(data.methods.includes('loupe'));
     rasters.push([kind,data.methods,data.maps.length,hash(JSON.stringify(data.maps))]);
   }

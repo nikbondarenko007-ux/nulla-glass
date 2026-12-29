@@ -3,7 +3,7 @@
 // gets brighter and leans after the touch, then springs back.
 import { Pane } from './pane.js';
 import { Spring, animate, stop, calm } from './spring.js';
-import { matchesRole, rgba, isDark, make, pocket, radiusOf, mono23 } from './base.js';
+import { matchesRole, rgba, isDark, make, radiusOf, mono23 } from './base.js';
 
 const soft = (d, most) => most * Math.tanh(d / (most * 6));
 const looks = {
@@ -13,7 +13,7 @@ const looks = {
 };
 
 export class Button extends Pane {
-  get monoProfile() { return pocket && this.way === 'live' ? mono23 : null; }
+  get monoProfile() { return this.way === 'live' ? mono23 : null; }
   box() {
     if (!this.monoProfile) return super.box();
     const style = getComputedStyle(this.pane);
