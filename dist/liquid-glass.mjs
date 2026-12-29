@@ -808,12 +808,15 @@ var HAIR = 1;
 var EDGE = 9;
 function boxLight(w, h, r, o, dpr2, whole = false) {
   const edge = EDGE * Math.max(1, o.scale || 1), t = whole ? { w, h, cx: 0, cy: 0 } : tileOf(w, h, r, edge);
-  return once(["light", t.w, t.h, r, dpr2, whole, o.light, o.shine, o.glow, o.rim, o.shade, o.back, o.side, o.scale], () => {
+  return once(lightKey(t.w, t.h, r, o, dpr2, whole), () => {
     const c = canvas(Math.round((t.w + HAIR * 2) * dpr2), Math.round((t.h + HAIR * 2) * dpr2)), x = pen(c), img = x.createImageData(c.width, c.height);
     walkBox(t.w, t.h, r, edge, [-HAIR, t.w + HAIR * 2, c.width], [-HAIR, t.h + HAIR * 2, c.height], (i, d, q) => putLight(img.data, i, lightAt(d, q.x, q.y, o), shadeAt(d, o)), pocket && whole ? new Uint32Array(img.data.buffer) : null);
     x.putImageData(img, 0, 0);
     return { url: c.toDataURL(), cx: t.cx + HAIR, cy: t.cy + HAIR, out: HAIR, dpr: dpr2, whole };
   });
+}
+function lightKey(w, h, r, o, dpr2, whole) {
+  return ["light", w, h, r, dpr2, whole, o.light, o.shine, o.glow, o.rim, o.shade, o.back, o.side, o.scale];
 }
 
 // src/tiles.js
@@ -1140,9 +1143,13 @@ function copyPrint(print2, id2, maps, night, melt, store2) {
 }
 
 // src/print-maps.js
-function printMaps(w, h, r, o, offsets) {
+function printKey(w, h, r, o, offsets) {
   if (w * h > 16e3 || cutOf(w, h, r, o.bezel, 1) || !o.near || o.zoom) return null;
-  const key = ["printMaps", w, h, r, o.bezel, o.depth, o.gap, o.ior, o.profile, o.most, ...offsets];
+  return ["printMaps", w, h, r, o.bezel, o.depth, o.gap, o.ior, o.profile, o.most, ...offsets];
+}
+function printMaps(w, h, r, o, offsets) {
+  const key = printKey(w, h, r, o, offsets);
+  if (!key) return null;
   return once(key, () => {
     const m = 2, W = Math.round(w + 2 * m), H = Math.round(h + 2 * m);
     const bend = bendTable(o), band = bandOf(w, h, o);
@@ -2656,7 +2663,8 @@ var Bed = class {
   }
   /** Is there any glass that shows something of the picture? */
   get wanted() {
-    return [...this.panes].some((p) => p.now);
+    for (const p of this.panes) if (p.now) return true;
+    return false;
   }
   open() {
     const { source: s } = this;
@@ -2758,7 +2766,7 @@ var Bed = class {
   }
   /** Where is everything? Draws it, if it is not where it was. Returns whether something has moved. */
   look() {
-    var _a2, _b;
+    var _a2, _b, _c;
     const { source, panes: panes2, going } = this, now = performance.now();
     if (!panes2.size && !going.size) {
       this.close();
@@ -2788,7 +2796,7 @@ var Bed = class {
       return false;
     }
     if (fast > high / 400 && !this.area && !this.ahead) return true;
-    const cs = getComputedStyle(source), shown = cs.visibility === "visible" ? +cs.opacity : 0, fades = this.dim != null && this.dim !== shown;
+    const cs = ((_a2 = this.poster) == null ? void 0 : _a2.sourceStyle) || getComputedStyle(source), shown = cs.visibility === "visible" ? +cs.opacity : 0, fades = this.dim != null && this.dim !== shown;
     for (const [p, it] of going) {
       const now2 = shown + "/" + (p.bed ? getComputedStyle(p.bed.source).opacity : "");
       if (now2 !== it.seen) {
@@ -2800,7 +2808,7 @@ var Bed = class {
         this.order = null;
       }
     }
-    const list = this.places(s), q = Math.min(3, window.devicePixelRatio || 1);
+    const list = this.places(s, cs), q = Math.min(3, window.devicePixelRatio || 1);
     this.small = list.some((g) => g.blur * q > 1.2) || (this.texels || 0) / (s.width * q) > 1.5;
     if (!this.prepare()) return false;
     this.ahead = false;
@@ -2812,16 +2820,22 @@ var Bed = class {
     if (el.parentNode !== source.parentNode) this.attach();
     if (this.dim !== shown) el.style.opacity = this.dim = shown;
     if (this.level !== cs.zIndex) el.style.zIndex = this.level = cs.zIndex;
+    const poster = this.poster;
+    if (poster && poster.area === this.area && this.area && this.area.W === s.width && this.area.H === s.height && this.area.dpr === q && this.was && this.was === poster.key && !this.again && !this.drawn && !afloat.size && poster.filter === cs.filter && poster.fit === cs.objectFit && poster.position === cs.objectPosition) {
+      this.align(s, this.area);
+      return fades;
+    }
     const laid = this.lay(s, list, q), seen = list.filter((g) => g.seen > 0.01 && (g.k > 3e-3 || g.blur || g.contrast !== 1 || g.saturate !== 1 || g.bright !== 1));
-    const ink2 = ((_a2 = seen.find((g) => g.sight)) == null ? void 0 : _a2.sight.ink) || ((_b = [...panes2].find((p) => {
+    const ink2 = ((_b = seen.find((g) => g.sight)) == null ? void 0 : _b.sight.ink) || ((_c = [...panes2].find((p) => {
       var _a3;
       return (_a3 = p.drop) == null ? void 0 : _a3.stamp;
-    })) == null ? void 0 : _b.drop.stamp);
+    })) == null ? void 0 : _c.drop.stamp);
     if (ink2 && sheet2.eye) stamped(sheet2, ink2);
     const key = seen.map((g) => {
       var _a3;
       return [round(g.x, 50), round(g.y, 50), round(g.sx, 4e3), round(g.sy, 4e3), g.w, g.h, round(g.r, 20), round(g.k, 1e3), round(g.hue, 100), round(g.blur, 50), round(g.contrast, 500), round(g.saturate, 500), round(g.bright, 500), round(g.seen, 250), g.mate && [g.mate.x, g.mate.y, g.mate.w, g.mate.r, g.mate.soft].map((v) => round(v, 50)), g.pull, g.o.bezel, g.o.depth, g.o.gap, g.o.ior, g.o.profile, (_a3 = g.sight) == null ? void 0 : _a3.key].join();
     }).join(";") + cs.filter + cs.objectPosition + cs.objectFit;
+    if (poster) Object.assign(poster, { area: this.area, key, filter: cs.filter, fit: cs.objectFit, position: cs.objectPosition });
     for (const it of afloat) if (it.source === source) it.under(seen, s.left, s.top);
     const moved2 = key !== this.was, first = this.was == null;
     if (!moved2 && !laid && !this.again && !this.drawn) return fades;
@@ -2872,20 +2886,33 @@ var Bed = class {
     return this.in < 1;
   }
   /** All the glass on this picture, from below, in px of the window counted from the corner of the picture. */
-  places(s) {
-    const out = [];
+  places(s, sourceStyle) {
+    const prev = this.poster;
+    this.poster = null;
+    let out;
     this.order ||= [...this.panes, ...this.going.keys()].sort((a, b) => a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1);
     for (const p of this.order) {
       const { now, b, o, drop, melt } = p, r = p.pane.getBoundingClientRect();
       if (!now || !b || r.width < 1 || r.height < 1) continue;
-      let seen = getComputedStyle(p.el).visibility === "visible" ? 1 : 0;
-      for (const e of p.path) seen *= +getComputedStyle(e).opacity;
+      const local = this.order.length === 1 && !this.going.size && !drop && !melt && p.path.length === 1 && p.path[0] === p.el && p.el.parentElement === this.source.parentElement && matchesRole(this.source, "poster") && matchesRole(p.el, "caption");
+      const style = local && (prev == null ? void 0 : prev.pane) === p ? prev.style : getComputedStyle(p.el);
+      let seen = style.visibility === "visible" ? 1 : 0;
+      for (const e of p.path) seen *= +(e === p.el ? style : getComputedStyle(e)).opacity;
       if (melt) {
         const k = r.width / p.pane.offsetWidth, { a, b: m, soft: soft2 } = melt, x2 = r.left - s.left - p.area.x * k, y2 = r.top - s.top - p.area.y * k;
-        out.push({ x: x2 + a.x * k, y: y2 + a.y * k, sx: k, sy: k, w: a.w, h: a.h, r: Math.min(a.r, a.w / 2, a.h / 2), mate: m && { ...m, x: m.x - a.x, y: m.y - a.y, soft: Math.max(0.01, soft2) }, k: now.k, pull: 0, hue: 0, band: 1, blur: now.blur * k, contrast: now.contrast, saturate: now.saturate, bright: now.bright, seen, o, room: p.room.map((v, i) => (i % 2 ? y2 : x2) + v * k), el: p.el });
+        (out ||= []).push({ x: x2 + a.x * k, y: y2 + a.y * k, sx: k, sy: k, w: a.w, h: a.h, r: Math.min(a.r, a.w / 2, a.h / 2), mate: m && { ...m, x: m.x - a.x, y: m.y - a.y, soft: Math.max(0.01, soft2) }, k: now.k, pull: 0, hue: 0, band: 1, blur: now.blur * k, contrast: now.contrast, saturate: now.saturate, bright: now.bright, seen, o, room: p.room.map((v, i) => (i % 2 ? y2 : x2) + v * k), el: p.el });
         continue;
       }
       const w = p.pane.offsetWidth, h = p.pane.offsetHeight, sx = r.width / w, sy = r.height / h, x = r.left - s.left, y = r.top - s.top, half = Math.min(w, h) / 2;
+      if (local) {
+        if ((prev == null ? void 0 : prev.pane) === p && prev.b === b && prev.now === now && prev.o === o && prev.x === x && prev.y === y && prev.w === w && prev.h === h && prev.width === r.width && prev.height === r.height && prev.seen === seen) {
+          this.poster = prev;
+          return prev.list;
+        }
+        out = [];
+        this.poster = { pane: p, b, now, o, x, y, w, h, width: r.width, height: r.height, seen, style, sourceStyle, list: out };
+      }
+      out ||= [];
       const bezel = Math.min(o.bezel, half), gain = drop == null ? void 0 : drop.gain, more = { x: Math.max(12, w * 0.09) + (gain ? gain.x * 1.6 : 0), y: Math.max(12, h * 0.09) + (gain ? gain.y * 1.6 : 0) };
       out.push({ x: x + r.width / 2, y: y + r.height / 2, sx, sy, w, h, r: b.r > Math.min(b.w, b.h) / 2 - 0.5 ? half : Math.min(b.r, half), k: now.k, pull: 1 - 1 / o.zoom, hue: now.hue, band: bezel / 2, blur: now.blur * sx, contrast: now.contrast, saturate: now.saturate, bright: now.bright, seen, o: { ...o, bezel }, more, el: p.el });
       const d = drop == null ? void 0 : drop.spot;
@@ -2893,7 +2920,7 @@ var Bed = class {
       const { box, shape: f2 } = d, sight = d.sight && moved(d.sight, x, y, sx, sy);
       out.push({ sight, x: x + (box.x + box.w / 2) * sx, y: y + (box.y + box.h / 2) * sy, sx: box.w / f2.W * sx, sy: box.h / f2.H * sy, w: f2.W, h: f2.H, r: f2.R, k: d.k, pull: 0, hue: d.hue, band: f2.band, blur: d.blur * sx, contrast: d.contrast ?? 1, saturate: d.saturate, bright: d.bright, seen: seen * d.there, o: f2.o });
     }
-    return out;
+    return out || [];
   }
   /** The program is compiled and the picture is here. */
   prepare(small) {
@@ -3025,19 +3052,19 @@ var Bed = class {
   /** The canvas is as large as the glass needs, with some room to move, and no larger than the picture. Returns whether it has become another. */
   lay(s, list, dpr2) {
     const { sheet: { el, canvas: c } } = this, out = (g, m) => {
-      const [l, t, r2, b] = m ? g.room || extent(g) : extent(g), { x, y } = !g.room && m || none;
-      return [Math.max(0, l - x), Math.max(0, t - y), Math.min(s.width, r2 + x), Math.min(s.height, b + y)];
+      const [l, t, r, b] = m ? g.room || extent(g) : extent(g), { x, y } = !g.room && m || none;
+      return [Math.max(0, l - x), Math.max(0, t - y), Math.min(s.width, r + x), Math.min(s.height, b + y)];
     }, none = { x: 0, y: 0 };
     let a = this.area, fits = a && Math.abs(a.W - s.width) < 0.02 && Math.abs(a.H - s.height) < 0.02 && a.dpr === dpr2;
     if (fits && !a.whole && !list.every((g) => {
-      const [l, t, r2, d] = out(g);
-      return l >= r2 || t >= d || l > a.x - 0.5 && t > a.y - 0.5 && r2 < a.x + a.w + 0.5 && d < a.y + a.h + 0.5;
+      const [l, t, r, d] = out(g);
+      return l >= r || t >= d || l > a.x - 0.5 && t > a.y - 0.5 && r < a.x + a.w + 0.5 && d < a.y + a.h + 0.5;
     })) {
       fits = false;
       this.roams = true;
     }
     if (!fits) {
-      const whole = this.roams || !list.length, box = whole ? [0, 0, s.width, s.height] : list.filter((g) => g.more || g.room).map((g) => out(g, g.more || none)).filter(([l, t, r2, d]) => l < r2 && t < d).reduce((p, n3) => [Math.min(p[0], n3[0]), Math.min(p[1], n3[1]), Math.max(p[2], n3[2]), Math.max(p[3], n3[3])], [1e9, 1e9, 0, 0]);
+      const whole = this.roams || !list.length, box = whole ? [0, 0, s.width, s.height] : list.filter((g) => g.more || g.room).map((g) => out(g, g.more || none)).filter(([l, t, r, d]) => l < r && t < d).reduce((p, n3) => [Math.min(p[0], n3[0]), Math.min(p[1], n3[1]), Math.max(p[2], n3[2]), Math.max(p[3], n3[3])], [1e9, 1e9, 0, 0]);
       if (box[0] >= box[2]) return false;
       const { fine: n2, left, top } = grid(this.source.parentElement), X = s.left - left, Y = s.top - top, low = (v, from) => Math.floor((v + from) * n2 + 0.02) / n2 - from, up = (v, from) => Math.ceil((v + from) * n2 - 0.02) / n2 - from, x = low(box[0], X), y = low(box[1], Y), w = up(box[2], X) - x, h = up(box[3], Y) - y;
       const q = Math.min(dpr2, Math.sqrt(FINE2 / (w * h)));
@@ -3053,14 +3080,17 @@ var Bed = class {
       this.at = { x: 0, y: 0 };
       if (Math.abs(k - 1) > 1e-4) Object.assign(el.style, { width: px(w / k), height: px(h / k) });
     }
-    const r = el.getBoundingClientRect(), dx = s.left + a.x - r.left, dy = s.top + a.y - r.top;
+    this.align(s, a);
+    return !fits;
+  }
+  align(s, a) {
+    const el = this.sheet.el, r = el.getBoundingClientRect(), dx = s.left + a.x - r.left, dy = s.top + a.y - r.top;
     if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) {
       this.at.x += dx / this.k;
       this.at.y += dy / this.k;
       el.style.left = px(this.at.x);
       el.style.top = px(this.at.y);
     }
-    return !fits;
   }
   paint(s, list, cs) {
     const { source, sheet: sheet2, area: a } = this, w = source.offsetWidth || s.width, h = source.offsetHeight || s.height, kx = s.width / w, ky = s.height / h, f2 = fitted(source, w, h, this.pic);
@@ -3076,6 +3106,7 @@ var Bed = class {
   }
   /** Far away it needs no canvas, only what is in it. */
   sleep() {
+    this.poster = null;
     if (!this.area) return;
     this.sheet.hide();
     this.area = this.was = null;
@@ -4107,7 +4138,7 @@ function activity(event) {
   if (type === "pointerup" || type === "pointercancel") pointers.delete(pointerId);
   if (type === "pagehide" || type === "pageshow") hidden = type === "pagehide";
   if (type === "blur" || hidden || document.hidden) pointers.clear();
-  if (hidden || document.hidden || pending && ["pointerdown", "touchstart", "wheel", "scroll", "touchmove"].includes(type)) dispose();
+  if (hidden || document.hidden || pending && ["pointerdown", "touchstart", "keydown", "wheel", "scroll", "touchmove"].includes(type)) dispose();
   last2 = performance.now();
   schedule();
 }
@@ -4131,6 +4162,7 @@ function queueWarm(job) {
   var _a2;
   if (((_a2 = jobs2.get(job.owner)) == null ? void 0 : _a2.plan) === job.plan) return;
   cancelWarm(job.owner);
+  if (!job.build && !available()) return;
   if (jobs2.size >= 16) cancelWarm(jobs2.keys().next().value);
   job.begin();
   jobs2.set(job.owner, job);
@@ -4146,8 +4178,11 @@ function fail() {
   failed = true;
   schedule();
 }
+function available() {
+  return !failed && config.warmWorker !== false && typeof Worker === "function" && typeof OffscreenCanvas === "function";
+}
 function request(job, requests, signature) {
-  if (failed || config.warmWorker === false || typeof Worker !== "function" || typeof OffscreenCanvas !== "function") return false;
+  if (!available()) return false;
   try {
     if (!worker) {
       if (!config.warmWorker && !script) return false;
@@ -4163,7 +4198,8 @@ function request(job, requests, signature) {
         if (data.error || !Array.isArray(data.keys) || !Array.isArray(data.entries)) return fail();
         if (task.job.valid()) {
           admit(data.entries);
-          task.job.ready = { signature: task.signature, keys: data.keys };
+          if (task.job.build) task.job.ready = { signature: task.signature, keys: data.keys };
+          else advance(task.job);
         }
         schedule(0);
       };
@@ -4187,17 +4223,20 @@ function pump() {
   const job = jobs2.values().next().value;
   const requests = job.requests();
   if (requests) {
-    const signature = JSON.stringify(requests);
-    const ready = ((_a2 = job.ready) == null ? void 0 : _a2.signature) === signature && job.ready.keys.every(known);
+    const signature = job.build && JSON.stringify(requests);
+    const ready = job.ready && job.ready.signature === signature && job.ready.keys.every(known);
     job.ready = null;
     if (!ready && request(job, requests, signature)) return;
-    job.build();
+    (_a2 = job.build) == null ? void 0 : _a2.call(job);
   }
+  advance(job);
+  schedule(16);
+}
+function advance(job) {
   job.advance();
   jobs2.delete(job.owner);
   if (job.valid()) jobs2.set(job.owner, job);
   cleanup();
-  schedule(16);
 }
 
 // src/drop.js
@@ -4563,10 +4602,13 @@ var Drop = class {
     const o = { ...a, bezel: Math.min(a.bezel * q, W / 2, H / 2), depth: a.depth * q, gap: a.gap * q };
     return { o, strip: { bezel: Math.min(o.bezel, STRIP * q) }, fine: a.fine || Math.min(2, dpr()) };
   }
+  shapeKey(W, H, R) {
+    return W + "x" + H + "x" + (this.optics === mono23 ? R + "@" + dpr() : R.toFixed(1));
+  }
   shape(w, h, radius) {
     var _a2, _b;
     const copy2 = this.way === "copy", z = copy2 ? SPARE : 1;
-    const W = Math.ceil(w * z / 2) * 2, H = Math.ceil(h * z / 2) * 2, R = Math.min(radius * z, W / 2, H / 2), key = W + "x" + H + "x" + R.toFixed(1);
+    const W = Math.ceil(w * z / 2) * 2, H = Math.ceil(h * z / 2) * 2, R = Math.min(radius * z, W / 2, H / 2), key = this.shapeKey(W, H, R);
     let s = this.shapes.get(key);
     if (!s) {
       const a = this.o, { o, strip: strip2, fine: k } = this.material(W, H, z);
@@ -4600,33 +4642,39 @@ var Drop = class {
     return Math.abs(now - w) < 1 ? w : Math.ceil(now / STEP2) * STEP2;
   }
   // Same stepping, rounding, optical parameters and inset as shape() and Print.
-  warmRequests([w, h, r, now = w]) {
-    var _a2;
+  warmRequests([w, h, r, now = w], mapsOnly = false) {
+    var _a2, _b, _c;
     const { x, y } = this.gainOf(h), copy2 = this.way === "copy";
     const loupe = !!this.loupeMaterial, z = copy2 && !loupe ? SPARE : 1;
     const W = Math.ceil((this.step(w, now) + x * 2) * z / 2) * 2, H = Math.ceil((h + y * 2) * z / 2) * 2;
     const R = Math.min((r + y) * z, W / 2, H / 2);
-    if (this.shapes.has(W + "x" + H + "x" + R.toFixed(1))) return null;
+    if (this.shapes.has(this.shapeKey(W, H, R))) return null;
     const requests = [], f2 = this.o;
     if (loupe) {
       const { o, band, fine: fine2 } = this.loupeMaterial(W, H, h / this.constructor.itemHeight);
       if (this.way === "live") requests.push(["loupe", [W, H, R, o, band, fine2, BLEED]]);
-    } else if (this.way !== "none" && !this.drawn && !((_a2 = this.optics) == null ? void 0 : _a2.flatPane)) {
+    } else if (!mapsOnly && this.way !== "none" && !this.drawn && !((_a2 = this.optics) == null ? void 0 : _a2.flatPane)) {
       const { o, strip: strip2, fine: fine2 } = this.material(W, H, z);
       if (o.rainbow && !(copy2 && !this.mirror)) requests.push(["turn", [W, H, R, strip2, fine2, BLEED, !copy2]]);
       requests.push(["bend", [W, H, R, { ...o, zoom: 1 }, fine2, BLEED, !copy2]]);
     }
-    requests.push(["light", [W / z, H / z, R / z, f2, dpr(), true]]);
-    if (!loupe && this.optics === monoMaterial && !this.room && this.inks.length) {
+    const light = [W / z, H / z, R / z, f2, dpr(), true];
+    if (!mapsOnly || !known(lightKey(...light).join())) requests.push(["light", light]);
+    const single = mapsOnly ? this.o.monoInk || ((_b = this.optics) == null ? void 0 : _b.single) : ((_c = this.optics) == null ? void 0 : _c.single) && this.inks.length;
+    if (!loupe && !this.room && single) {
       const scale = f2.scale * z, inset = INSET * scale, pw = W - inset * 2, ph = H - inset * 2;
-      requests.push(["printMono", [pw, ph, Math.max(0, R - inset), printGlass(scale, Math.min(pw, ph) / 2), [0]]]);
+      const print2 = [pw, ph, Math.max(0, R - inset), printGlass(scale, Math.min(pw, ph) / 2), [0]];
+      const key = printKey(...print2);
+      if (!mapsOnly || key && !known(key.join())) requests.push(["printMono", print2]);
     }
-    return requests;
+    return requests.length ? requests : null;
   }
   /** Makes the lenses a flight will need before it starts. */
   warm(sizes) {
     var _a2;
-    if (!sizes.length || fixedTabs && (this.o.mono23 || matchesRole(this.host, "fixedTabs"))) {
+    const fixed = fixedTabs && (this.o.mono23 || matchesRole(this.host, "fixedTabs"));
+    const mapsOnly = fixed && this.way === "live" && !this.loupeMaterial;
+    if (!sizes.length || fixed && !mapsOnly) {
       cancelWarm(this);
       this.pendingShapes = null;
       if (!sizes.length) return;
@@ -4634,18 +4682,24 @@ var Drop = class {
       return;
     }
     const list = sizes.map((s) => [s.w, s.h, s.r]), all3 = sizes.map((s) => s.w), least = Math.min(...all3), most = this.widest = Math.max(...all3);
-    if (most - least > 1) for (let k = Math.ceil(least / STEP2) * STEP2; k < most + STEP2 - 1; k += STEP2) list.push([sizes[0].w, sizes[0].h, sizes[0].r, k]);
-    if (pocket && matchesRole(this.host, "warmStrip")) {
-      const plan = JSON.stringify([list, this.o, this.way, this.drawn, !!this.mirror, (_a2 = this.optics) == null ? void 0 : _a2.flatPane, dpr()]);
+    if (most - least > 1) {
+      const targets = mapsOnly ? new Map(sizes.map((s) => [[s.h, s.r].join(), s])).values() : [sizes[0]];
+      for (const { w, h, r } of targets) {
+        for (let k = Math.ceil(least / STEP2) * STEP2; k < most + STEP2 - 1; k += STEP2) list.push([mapsOnly ? k : w, h, r, k]);
+      }
+    }
+    if (mapsOnly || pocket && matchesRole(this.host, "warmStrip")) {
+      const ratio = dpr();
+      const plan = JSON.stringify([list, this.o, this.way, this.drawn, !!this.mirror, (_a2 = this.optics) == null ? void 0 : _a2.flatPane, ratio]);
       queueWarm({
         owner: this,
         plan,
         begin: () => {
           this.pendingShapes = list;
         },
-        valid: () => this.pendingShapes === list && this.host.isConnected && list.length > 0,
-        requests: () => this.warmRequests(list[0]),
-        build: () => this.lensFor(...list[0]),
+        valid: () => this.pendingShapes === list && this.host.isConnected && ratio === dpr() && list.length > 0,
+        requests: () => this.warmRequests(list[0], mapsOnly),
+        build: mapsOnly ? null : () => this.lensFor(...list[0]),
         advance: () => list.shift()
       });
       return;
@@ -4777,6 +4831,8 @@ var Drop = class {
     (_b = s.print) == null ? void 0 : _b.destroy();
   }
   forget() {
+    cancelWarm(this);
+    this.pendingShapes = null;
     this.shapes.forEach((s) => this.drown(s));
     this.shapes.clear();
     this.now = null;
@@ -4789,8 +4845,6 @@ var Drop = class {
   destroy() {
     var _a2;
     stop(this);
-    cancelWarm(this);
-    this.pendingShapes = null;
     clearTimeout(this.later);
     this.forget();
     (_a2 = this.mirror) == null ? void 0 : _a2.destroy();
@@ -8128,11 +8182,18 @@ function outline(a, b, soft2) {
 }
 var f = (v) => v.toFixed(2);
 function trace(list, ox = 0, oy = 0, wide = 0) {
-  if (wide) list = list.map(([x, y, tx, ty]) => [x + wide * ty, y, tx, ty]);
-  let path = `M${f(list[0][0] + ox)} ${f(list[0][1] + oy)}`;
+  let [x, y, tx, ty] = list[0];
+  if (wide) x += wide * ty;
+  let path = `M${f(x + ox)} ${f(y + oy)}`;
   for (let i = 0; i < list.length; i++) {
-    const [x, y, tx, ty] = list[i], [X, Y, TX, TY] = list[(i + 1) % list.length], l = Math.hypot(X - x, Y - y), turn = Math.max(-0.95, Math.min(1, tx * TX + ty * TY)), k = l * 2 / (3 * (1 + Math.sqrt((1 + turn) / 2)));
+    let [X, Y, TX, TY] = list[(i + 1) % list.length];
+    if (wide) X += wide * TY;
+    const l = Math.hypot(X - x, Y - y), turn = Math.max(-0.95, Math.min(1, tx * TX + ty * TY)), k = l * 2 / (3 * (1 + Math.sqrt((1 + turn) / 2)));
     path += `C${f(x + tx * k + ox)} ${f(y + ty * k + oy)} ${f(X - TX * k + ox)} ${f(Y - TY * k + oy)} ${f(X + ox)} ${f(Y + oy)}`;
+    x = X;
+    y = Y;
+    tx = TX;
+    ty = TY;
   }
   return path + "Z";
 }
@@ -8144,7 +8205,7 @@ function round3(g, ox = 0, oy = 0) {
 // src/menu.js
 var OUT = { speed: 21.6, damp: 0.8, hang: 0.088, after: 45 };
 var BACK = { speed: 12.75, damp: 0.83, hang: 0.07, after: 76 };
-function advance(state, motion2, dt) {
+function advance2(state, motion2, dt) {
   const { p, hang, up, turned } = state, out = p.to === 1, m = out ? OUT : BACK;
   const speed2 = (out ? motion2 == null ? void 0 : motion2.openSpeed : motion2 == null ? void 0 : motion2.closeSpeed) ?? m.speed;
   const damping = (out ? motion2 == null ? void 0 : motion2.openDamping : motion2 == null ? void 0 : motion2.closeDamping) ?? m.damp;
@@ -8165,7 +8226,20 @@ var part2 = (v) => Math.max(0, Math.min(1, v));
 var mix3 = (a, b, t) => a + (b - a) * t;
 var give = (over2) => 26 * Math.tanh(over2 / 75);
 var menuBounds = (a, points, area) => points ? span(points, area) : [a.x - a.w / 2 - area.x, a.y - a.h / 2 - area.y, a.x + a.w / 2 - area.x, a.y + a.h / 2 - area.y];
-var span = (list, o) => [Math.min, Math.max].flatMap((f2) => [f2(...list.map((p) => p[0])) - o.x, f2(...list.map((p) => p[1])) - o.y]);
+var span = (list, o) => {
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  for (const [x, y] of list) {
+    l = Math.min(l, x);
+    t = Math.min(t, y);
+    r = Math.max(r, x);
+    b = Math.max(b, y);
+  }
+  return [l - o.x, t - o.y, r - o.x, b - o.y];
+};
+var rasterKey = (w, h, step, bounds, path) => [w, h, step, ...bounds, path].join();
+var attribute = (el, name, value) => {
+  if (el.getAttribute(name) !== String(value)) el.setAttribute(name, value);
+};
 var Soft = class {
   constructor() {
     this.id = nextId();
@@ -8183,17 +8257,17 @@ var Soft = class {
   grind({ bezel, depth }) {
     this.step = bezel * 0.1875;
     this.depth = depth;
-    this.hill.setAttribute("stdDeviation", bezel * 0.31);
+    attribute(this.hill, "stdDeviation", bezel * 0.31);
   }
   strength(k) {
-    this.bend.setAttribute("scale", (1.72 * this.depth * k).toFixed(2));
+    attribute(this.bend, "scale", (1.72 * this.depth * k).toFixed(2));
   }
   size(w, h) {
     this.w = w;
     this.h = h;
     for (const e of [this.el, this.steep]) {
-      e.setAttribute("width", w);
-      e.setAttribute("height", h);
+      attribute(e, "width", w);
+      attribute(e, "height", h);
     }
   }
   /** The outline, and the box that it fills: left, top, right, bottom. */
@@ -8218,19 +8292,29 @@ var Soft = class {
     lay(0, s, "#007f00", "difference");
     const steep = c.canvas.toDataURL();
     const X = Math.max(0, Math.floor(l) - 1), Y = Math.max(0, Math.floor(t) - 1), at = { x: X, y: Y, width: Math.max(1, Math.min(W, Math.ceil(r) + 1) - X), height: Math.max(1, Math.min(H, Math.ceil(b) + 1) - Y) };
-    m.canvas.width = at.width;
-    m.canvas.height = at.height;
-    m.translate(-X, -Y);
+    const mask = m.canvas;
+    if (mask.width === at.width && mask.height === at.height) {
+      m.setTransform(1, 0, 0, 1, 0, 0);
+      m.clearRect(0, 0, at.width, at.height);
+    } else {
+      if (mask.width !== at.width) mask.width = at.width;
+      if (mask.height !== at.height) mask.height = at.height;
+    }
+    m.globalCompositeOperation = "source-over";
+    m.fillStyle = "#000";
+    m.setTransform(1, 0, 0, 1, -X, -Y);
     m.fill(shape);
     return { steep, at, mask: m.canvas.toDataURL() };
   }
-  cut(path, bounds) {
+  cut(path, bounds, closed) {
     var _a2, _b;
-    const key = ((_a2 = this.prepared) == null ? void 0 : _a2.size) && [this.w, this.h, this.step, ...bounds, path].join();
-    const { steep, at, mask } = ((_b = this.prepared) == null ? void 0 : _b.get(key)) || this.raster(path, bounds, this.w, this.h);
-    this.steep.setAttribute("href", steep);
-    for (const n2 in at) this.shape.setAttribute(n2, at[n2]);
-    this.shape.setAttribute("href", mask);
+    const key = rasterKey(this.w, this.h, this.step, bounds, path);
+    const pair = ((_a2 = this.closed) == null ? void 0 : _a2.key) === key ? this.closed.pair : ((_b = this.prepared) == null ? void 0 : _b.get(key)) || this.raster(path, bounds, this.w, this.h);
+    if (closed) this.closed = this.w <= 96 && this.h <= 96 ? { key, pair } : null;
+    const { steep, at, mask } = pair;
+    attribute(this.steep, "href", steep);
+    for (const n2 in at) attribute(this.shape, n2, at[n2]);
+    attribute(this.shape, "href", mask);
   }
   destroy() {
     this.el.remove();
@@ -8441,7 +8525,7 @@ var Menu = class extends Pane {
     const area = { x: left, y: top };
     const state = { p: new Spring(), hang: new Spring(), up: new Spring(), turned: new Spring() };
     state.p.to = 1;
-    lens.prepared = /* @__PURE__ */ new Map();
+    const prepared2 = lens.prepared ||= /* @__PURE__ */ new Map();
     let frame2 = 0, retries = 0;
     const prepare = (deadline) => {
       this.idle = null;
@@ -8453,12 +8537,16 @@ var Menu = class extends Pane {
         return;
       }
       const { p, hang, up, turned } = state;
-      if (frame2) advance(state, this.o.motion, config.speed / 60);
+      if (frame2) advance2(state, this.o.motion, config.speed / 60);
       const [a, b, soft2] = frame2 ? between(p.x, hang.x, up.x, 1.67 * turned.x, A, B) : [A];
       const points = b && outline(a, b, soft2);
       const path = points ? trace(points, -left, -top, 0) : round3(a, -left, -top);
       const bounds = menuBounds(a, points, area);
-      lens.prepared.set([W, H, lens.step, ...bounds, path].join(), lens.raster(path, bounds, W, H));
+      const key = rasterKey(W, H, lens.step, bounds, path);
+      const pair = prepared2.get(key);
+      if (pair) prepared2.delete(key);
+      else if (prepared2.size === 4) prepared2.delete(prepared2.keys().next().value);
+      prepared2.set(key, pair || lens.raster(path, bounds, W, H));
       if (++frame2 < 4) this.idle = requestIdleCallback(prepare);
     };
     this.idle = requestIdleCallback(prepare);
@@ -8562,7 +8650,7 @@ var Menu = class extends Pane {
   }
   tick(dt) {
     const { p, hang, up, turned, hold, x, y } = this;
-    advance(this, this.o.motion, dt);
+    advance2(this, this.o.motion, dt);
     hold.step(dt, 24, 0.72);
     for (const s of [x, y]) s.step(dt, 22, hold.to ? 0.9 : 0.55);
     const still = p.still(12e-4) && hang.still(3e-3) && up.still(4e-3) && turned.still(0.01) && hold.still(2e-3) && x.still() && y.still();
@@ -8601,15 +8689,16 @@ var Menu = class extends Pane {
     const list2 = b && outline(a, b, soft2), path = (down2, wide) => b ? trace(list2, -area.x, down2 - area.y, wide) : round3({ ...a, w: a.w + wide * 2, r: a.r + wide }, -area.x, down2 - area.y), d = path(0, 0);
     if (d !== this.drawn) {
       this.drawn = d;
-      (_a2 = this.lens) == null ? void 0 : _a2.cut(d, menuBounds(a, list2, area));
+      (_a2 = this.lens) == null ? void 0 : _a2.cut(d, menuBounds(a, list2, area), still && !p.x && !("lgList" in this.el.dataset));
       this.skin.style.clipPath = `path("${d}")`;
       this.lines.forEach((e, i) => e.setAttribute("d", d + path(this.rims[i], this.rims[i] * 0.8) + d + path(-this.rims[i], this.rims[i] * 0.8)));
       this.hair.setAttribute("d", d);
       this.outside.style.clipPath = `path(evenodd,"M-99-99H4999V4999H-99Z${d}")`;
       const box = { left: a.x - a.w / 2 - area.x + "px", top: a.y - a.h / 2 - area.y + "px", width: a.w + "px", height: a.h + "px", borderRadius: Math.min(a.r, a.w / 2, a.h / 2) + "px" };
       const c2 = b && p.x < 0.35 ? b : a;
-      Object.assign(this.cast.style, box, c2 === a ? null : { left: c2.x - c2.w / 2 - area.x + "px", top: c2.y - c2.h / 2 - area.y + "px", width: c2.w + "px", height: c2.h + "px", borderRadius: c2.r + "px" });
-      this.cast.style.setProperty("--lg-far", part2(p.x).toFixed(3));
+      Object.assign(this.cast.style, c2 === a ? box : { left: c2.x - c2.w / 2 - area.x + "px", top: c2.y - c2.h / 2 - area.y + "px", width: c2.w + "px", height: c2.h + "px", borderRadius: c2.r + "px" });
+      const far = part2(p.x).toFixed(3);
+      if (this.cast.style.getPropertyValue("--lg-far") !== far) this.cast.style.setProperty("--lg-far", far);
       if (!this.lens) Object.assign(this.view.style, box);
       (_b = this.bed) == null ? void 0 : _b.soon();
     }
@@ -8703,7 +8792,7 @@ var Menu = class extends Pane {
   destroy() {
     var _a2, _b;
     this.stopPreparing();
-    if (this.lens) this.lens.prepared = null;
+    if (this.lens) this.lens.prepared = this.lens.closed = null;
     (_a2 = this.clearOutside) == null ? void 0 : _a2.call(this);
     clearTimeout(this.clickTimer);
     stop(this);
