@@ -306,7 +306,8 @@ export class Drop {
     }
     const light = [W/z,H/z,R/z,f,dpr(),true];
     if (!mapsOnly || !known(lightKey(...light).join())) requests.push(['light',light]);
-    if (!loupe && !this.room && (mapsOnly ? this.o.monoInk || this.optics?.single : this.optics?.single && this.inks.length)) {
+    const single = mapsOnly ? this.o.monoInk || this.optics?.single : this.optics?.single && this.inks.length;
+    if (!loupe && !this.room && single) {
       const scale = f.scale*z, inset = INSET*scale, pw = W-inset*2, ph = H-inset*2;
       const print = [pw,ph,Math.max(0,R-inset),printGlass(scale,Math.min(pw,ph)/2),[0]];
       const key = printKey(...print);

@@ -28,7 +28,7 @@ function activity(event) {
   if (type === 'pointerup' || type === 'pointercancel') pointers.delete(pointerId);
   if (type === 'pagehide' || type === 'pageshow') hidden = type === 'pagehide';
   if (type === 'blur' || hidden || document.hidden) pointers.clear();
-  if (hidden || document.hidden || (pending && ['pointerdown','touchstart','wheel','scroll','touchmove'].includes(type))) dispose();
+  if (hidden || document.hidden || (pending && ['pointerdown','touchstart','keydown','wheel','scroll','touchmove'].includes(type))) dispose();
   last = performance.now();
   schedule();
 }
@@ -51,6 +51,7 @@ export function cancelWarm(owner) {
 export function queueWarm(job) {
   if (jobs.get(job.owner)?.plan === job.plan) return;
   cancelWarm(job.owner);
+  if (!job.build && !available()) return;
   if (jobs.size >= 16) cancelWarm(jobs.keys().next().value);
   job.begin();
   jobs.set(job.owner,job);
@@ -66,8 +67,11 @@ function fail() {
   failed = true;
   schedule();
 }
+function available() {
+  return !failed && config.warmWorker !== false && typeof Worker === 'function' && typeof OffscreenCanvas === 'function';
+}
 function request(job,requests,signature) {
-  if (failed || config.warmWorker === false || typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function') return false;
+  if (!available()) return false;
   try {
     if (!worker) {
       if (!config.warmWorker && !script) return false;
@@ -83,7 +87,8 @@ function request(job,requests,signature) {
         if (data.error || !Array.isArray(data.keys) || !Array.isArray(data.entries)) return fail();
         if (task.job.valid()) {
           admit(data.entries);
-          task.job.ready = {signature:task.signature,keys:data.keys};
+          if (task.job.build) task.job.ready = {signature:task.signature,keys:data.keys};
+          else advance(task.job);
         }
         schedule(0);
       };
@@ -101,15 +106,20 @@ function pump() {
   const job = jobs.values().next().value;
   const requests = job.requests();
   if (requests) {
-    const signature = JSON.stringify(requests);
-    const ready = job.ready?.signature === signature && job.ready.keys.every(known);
+    // Fixed tabs populate only the raster shelf. There is no second
+    // main-thread build to match against a serialized request.
+    const signature = job.build && JSON.stringify(requests);
+    const ready = job.ready && job.ready.signature === signature && job.ready.keys.every(known);
     job.ready = null;
     if (!ready && request(job,requests,signature)) return;
-    job.build?.(); // Fixed tabs only populate the raster shelf. Never touch the active SVG.
+    job.build?.();
   }
+  advance(job);
+  schedule(16);
+}
+function advance(job) {
   job.advance();
   jobs.delete(job.owner);
   if (job.valid()) jobs.set(job.owner,job);
   cleanup();
-  schedule(16);
 }

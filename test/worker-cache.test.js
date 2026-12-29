@@ -91,6 +91,17 @@ test('speculative work has one owner at a time, rejects stale replies and falls 
   advance(500);workers[2].reply('ready');advance(0);
   assert.deepEqual(built,['other']);assert.ok(known('ready'));
   assert.equal(events.size,0);
+  let left=1;
+  queueWarm({owner:'tabs',plan:'maps',begin(){},valid:()=>!!left,requests:()=>[['light',[2]]],
+    advance:()=>left--});
+  advance(500);
+  const obsolete=workers.at(-1);
+  events.get('keydown')({type:'keydown'});
+  obsolete.reply('old-tabs');
+  assert.ok(obsolete.ended&&!known('old-tabs'));
+  advance(500);workers.at(-1).reply('new-tabs');
+  assert.ok(known('new-tabs')&&workers.at(-1).ended);
+  assert.equal(left,0);assert.equal(events.size,0);assert.equal(timers.size,0);
   for(let i=0;i<17;i++)queue(i,'task'+i);
   advance(500);advance(15000);
   assert.ok(workers.at(-1).ended);
