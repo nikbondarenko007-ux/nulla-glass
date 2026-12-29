@@ -228,7 +228,7 @@ export class Bed {
     this.soon();
   }
   /** Is there any glass that shows something of the picture? */
-  get wanted() { return [...this.panes].some((p) => p.now); }
+  get wanted() { for (const p of this.panes) if (p.now) return true; return false; }
 
   open() {
     const { source: s } = this; all.add(this); stopLooking ||= onMove(lookAll); clearTimeout(this.spare);
@@ -279,12 +279,14 @@ export class Bed {
     // The page flies past it: then nobody sees whether the glass bends anything, and whoever gets ready for that now holds up the flight
     if (fast > high / 400 && !this.area && !this.ahead) return true;
 
-    const cs = getComputedStyle(source), shown = cs.visibility === 'visible' ? +cs.opacity : 0, fades = this.dim != null && this.dim !== shown;
+    // Computed style declarations are live. Read the properties on every
+    // pass, including CSS animations that never generate mutations.
+    const cs = this.poster?.sourceStyle || getComputedStyle(source), shown = cs.visibility === 'visible' ? +cs.opacity : 0, fades = this.dim != null && this.dim !== shown;
     for (const [p, it] of going) {                            // as long as one of the two pictures fades, and a moment longer
       const now2 = shown + '/' + (p.bed ? getComputedStyle(p.bed.source).opacity : ''); if (now2 !== it.seen) { it.seen = now2; it.until = now + LINGER; }
       if (now > it.until || shown < 0.01) { going.delete(p); this.order = null; }
     }
-    const list = this.places(s), q = Math.min(3, window.devicePixelRatio || 1);
+    const list = this.places(s,cs), q = Math.min(3, window.devicePixelRatio || 1);
     this.small = list.some((g) => g.blur * q > 1.2) || (this.texels || 0) / (s.width * q) > 1.5;
     if (!this.prepare()) return false;
     this.ahead = false; if (!this.near) { this.sleep(); return false; }
@@ -293,9 +295,18 @@ export class Bed {
     if (el.parentNode !== source.parentNode) this.attach();
     if (this.dim !== shown) el.style.opacity = this.dim = shown;
     if (this.level !== cs.zIndex) el.style.zIndex = this.level = cs.zIndex;
+    const poster = this.poster;
+    if (poster && poster.area === this.area && this.area &&
+        this.area.W === s.width && this.area.H === s.height && this.area.dpr === q &&
+        this.was && this.was === poster.key && !this.again && !this.drawn && !afloat.size &&
+        poster.filter === cs.filter && poster.fit === cs.objectFit && poster.position === cs.objectPosition) {
+      this.align(s,this.area);
+      return fades;
+    }
     const laid = this.lay(s, list, q), seen = list.filter((g) => g.seen > 0.01 && (g.k > 0.003 || g.blur || g.contrast !== 1 || g.saturate !== 1 || g.bright !== 1));
     const ink = seen.find((g) => g.sight)?.sight.ink || [...panes].find((p) => p.drop?.stamp)?.drop.stamp; if (ink && sheet.eye) stamped(sheet, ink);      // handed over ahead of time
     const key = seen.map((g) => [round(g.x, 50), round(g.y, 50), round(g.sx, 4e3), round(g.sy, 4e3), g.w, g.h, round(g.r, 20), round(g.k, 1e3), round(g.hue, 100), round(g.blur, 50), round(g.contrast, 500), round(g.saturate, 500), round(g.bright, 500), round(g.seen, 250), g.mate && [g.mate.x, g.mate.y, g.mate.w, g.mate.r, g.mate.soft].map((v) => round(v, 50)), g.pull, g.o.bezel, g.o.depth, g.o.gap, g.o.ior, g.o.profile, g.sight?.key].join()).join(';') + cs.filter + cs.objectPosition + cs.objectFit;
+    if (poster) Object.assign(poster,{area:this.area,key,filter:cs.filter,fit:cs.objectFit,position:cs.objectPosition});
     for (const it of afloat) if (it.source === source) it.under(seen, s.left, s.top);
     const moved = key !== this.was, first = this.was == null; if (!moved && !laid && !this.again && !this.drawn) return fades;
     if (far > 60 && !first) return false;                     // it is drawn when it comes into sight, and once ahead of that
@@ -315,24 +326,44 @@ export class Bed {
   tick(dt) { this.in = Math.min(1, this.in + dt / 0.28); this.was = ''; this.soon(); return this.in < 1; }
 
   /** All the glass on this picture, from below, in px of the window counted from the corner of the picture. */
-  places(s) {
-    const out = [];
+  places(s,sourceStyle) {
+    const prev = this.poster;
+    this.poster = null;
+    let out;
     this.order ||= [...this.panes, ...this.going.keys()].sort((a, b) => (a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1));
     for (const p of this.order) {
       const { now, b, o, drop, melt } = p, r = p.pane.getBoundingClientRect(); if (!now || !b || r.width < 1 || r.height < 1) continue;
-      let seen = getComputedStyle(p.el).visibility === 'visible' ? 1 : 0; for (const e of p.path) seen *= +getComputedStyle(e).opacity;
+      const local = this.order.length === 1 && !this.going.size && !drop && !melt &&
+        p.path.length === 1 && p.path[0] === p.el && p.el.parentElement === this.source.parentElement &&
+        matchesRole(this.source,'poster') && matchesRole(p.el,'caption');
+      const style = local && prev?.pane === p ? prev.style : getComputedStyle(p.el);
+      let seen = style.visibility === 'visible' ? 1 : 0;
+      for (const e of p.path) seen *= +(e === p.el ? style : getComputedStyle(e)).opacity;
       if (melt) {                                             // a button that turns into a menu: its canvas has room for that from the beginning
         const k = r.width / p.pane.offsetWidth, { a, b: m, soft } = melt, x = r.left - s.left - p.area.x * k, y = r.top - s.top - p.area.y * k;
-        out.push({ x: x + a.x * k, y: y + a.y * k, sx: k, sy: k, w: a.w, h: a.h, r: Math.min(a.r, a.w / 2, a.h / 2), mate: m && { ...m, x: m.x - a.x, y: m.y - a.y, soft: Math.max(0.01, soft) }, k: now.k, pull: 0, hue: 0, band: 1, blur: now.blur * k, contrast: now.contrast, saturate: now.saturate, bright: now.bright, seen, o, room: p.room.map((v, i) => (i % 2 ? y : x) + v * k), el: p.el }); continue;
+        (out ||= []).push({ x: x + a.x * k, y: y + a.y * k, sx: k, sy: k, w: a.w, h: a.h, r: Math.min(a.r, a.w / 2, a.h / 2), mate: m && { ...m, x: m.x - a.x, y: m.y - a.y, soft: Math.max(0.01, soft) }, k: now.k, pull: 0, hue: 0, band: 1, blur: now.blur * k, contrast: now.contrast, saturate: now.saturate, bright: now.bright, seen, o, room: p.room.map((v, i) => (i % 2 ? y : x) + v * k), el: p.el }); continue;
       }
       const w = p.pane.offsetWidth, h = p.pane.offsetHeight, sx = r.width / w, sy = r.height / h, x = r.left - s.left, y = r.top - s.top, half = Math.min(w, h) / 2;
+      if (local) {
+        // Pane replaces b, now and o on resize, interpolation or a new
+        // material. Check actual relative coordinates even on a fast scroll.
+        if (prev?.pane === p && prev.b === b && prev.now === now && prev.o === o &&
+            prev.x === x && prev.y === y && prev.w === w && prev.h === h &&
+            prev.width === r.width && prev.height === r.height && prev.seen === seen) {
+          this.poster = prev;
+          return prev.list;
+        }
+        out = [];
+        this.poster = {pane:p,b,now,o,x,y,w,h,width:r.width,height:r.height,seen,style,sourceStyle,list:out};
+      }
+      out ||= [];
       const bezel = Math.min(o.bezel, half), gain = drop?.gain, more = { x: Math.max(12, w * 0.09) + (gain ? gain.x * 1.6 : 0), y: Math.max(12, h * 0.09) + (gain ? gain.y * 1.6 : 0) };
       out.push({ x: x + r.width / 2, y: y + r.height / 2, sx, sy, w, h, r: b.r > Math.min(b.w, b.h) / 2 - 0.5 ? half : Math.min(b.r, half), k: now.k, pull: 1 - 1 / o.zoom, hue: now.hue, band: bezel / 2, blur: now.blur * sx, contrast: now.contrast, saturate: now.saturate, bright: now.bright, seen, o: { ...o, bezel }, more, el: p.el });
       const d = drop?.spot; if (!d) continue;
       const { box, shape: f } = d, sight = d.sight && moved(d.sight, x, y, sx, sy);
       out.push({ sight, x: x + (box.x + box.w / 2) * sx, y: y + (box.y + box.h / 2) * sy, sx: (box.w / f.W) * sx, sy: (box.h / f.H) * sy, w: f.W, h: f.H, r: f.R, k: d.k, pull: 0, hue: d.hue, band: f.band, blur: d.blur * sx, contrast: d.contrast ?? 1, saturate: d.saturate, bright: d.bright, seen: seen * d.there, o: f.o });
     }
-    return out;
+    return out || [];
   }
 
   /** The program is compiled and the picture is here. */
@@ -414,9 +445,13 @@ export class Bed {
       const k = el.getBoundingClientRect().width / w || 1; this.k = k; this.at = { x: 0, y: 0 };      // the page around it may be scaled
       if (Math.abs(k - 1) > 1e-4) Object.assign(el.style, { width: px(w / k), height: px(h / k) });
     }
-    const r = el.getBoundingClientRect(), dx = s.left + a.x - r.left, dy = s.top + a.y - r.top;
-    if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) { this.at.x += dx / this.k; this.at.y += dy / this.k; el.style.left = px(this.at.x); el.style.top = px(this.at.y); }
+    this.align(s,a);
     return !fits;
+  }
+
+  align(s,a) {
+    const el = this.sheet.el, r = el.getBoundingClientRect(), dx = s.left + a.x - r.left, dy = s.top + a.y - r.top;
+    if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) { this.at.x += dx / this.k; this.at.y += dy / this.k; el.style.left = px(this.at.x); el.style.top = px(this.at.y); }
   }
 
   paint(s, list, cs) {
@@ -429,7 +464,7 @@ export class Bed {
   }
 
   /** Far away it needs no canvas, only what is in it. */
-  sleep() { if (!this.area) return; this.sheet.hide(); this.area = this.was = null; this.roams = false; }
+  sleep() { this.poster = null; if (!this.area) return; this.sheet.hide(); this.area = this.was = null; this.roams = false; }
   /** Somebody else needs it more. */
   give() {
     const { sheet } = this; this.sleep(); this.coming?.off(); this.sheet = this.have = this.was = this.coming = null; awake.delete(this); if (!sheet) return;
