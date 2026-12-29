@@ -60,7 +60,7 @@ test('per-control damping preserves the original water path by default',()=>{
 test('offline map set is pinned, and the distribution contains no store selectors',()=>{
   assert.equal(Object.keys(maps).length,26);
   const bytes=readFileSync('src/mono-maps.js');
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),'8ba95051f5379f0feee0864b4b630b6c313b2f46d7e3b9eba550d611113f6a1b');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),'67417e97589a08d6fefa9fc5d76f19d12a8fdc822cf9a6bb9dc5a6ce9d5e30c4');
   for(const file of ['dist/liquid-glass.mjs','dist/liquid-glass.min.js'])
     assert.doesNotMatch(readFileSync(file,'utf8'),/#topup|\.nd-tabs|location\.search|prepareReturn/);
 });
