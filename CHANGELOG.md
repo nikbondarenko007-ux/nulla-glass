@@ -2,6 +2,9 @@
 
 ## Nulla Glass · 1.5.0-rc.2 (local candidate)
 
+- Add an opt-in NullaDonate classic build for 385ae30. Scope the extra cleared Android poster context, unrelated wake filtering, explicit-blur menu path and opaque card ownership through adapter selectors.
+- Restore the catalog Mono material, immediate lift with native pan arbitration and single-ray warm print. Build a same-origin worker from the shared optical formulas. Re-encode the 26 pinned PNGs losslessly.
+- Account for nested tab offsets and actual elapsed time on selection. Keep the original drag, wheel and inertia response.
 - Bring a tapped or keyboard-selected strip tab fully inside the faded edges using the existing tab rail motion. A new touch or wheel gesture interrupts the scroll.
 - Fade scrolling strip edges over 23 px and hide the native scrollbar while keeping horizontal swipes. Keep the Mono 23 tab panel at its resting brightness during a press.
 - Use the Tabs lens and motion profile for scrolling strips without painting or highlighting a shared track. Keep the strip colours, per-item rim and touch scroll delay.
