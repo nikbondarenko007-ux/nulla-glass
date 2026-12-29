@@ -4,6 +4,17 @@ import assert from 'node:assert/strict';
 import { away, between, joined, outline, round, trace } from '../src/melt.js';
 
 const A = { x: 140, y: 30, w: 42, h: 42, r: 21 }, B = { x: 80, y: 84, w: 166, h: 148, r: 24 };
+test('tracing a widened rim preserves every control point and leaves the outline untouched',()=>{
+  for (const t of [0,0.01,0.28,0.9,1]) {
+    const points = outline(...between(t,0.2,0.3,0.5,A,B));
+    const before = structuredClone(points);
+    for (const wide of [-1.6,-0.56,0.56,1.6]) {
+      const expanded = before.map(([x,y,tx,ty])=>[x+wide*ty,y,tx,ty]);
+      assert.equal(trace(points,12,-33,wide),trace(expanded,12,-33));
+    }
+    assert.deepEqual(points,before);
+  }
+});
 const close = (a, b, eps, what) => assert.ok(Math.abs(a - b) <= eps, `${what || 'value'}: ${a} is not ${b} ± ${eps}`);
 const area = (p) => Math.abs(p.reduce((s, [x, y], i) => { const [X, Y] = p[(i + 1) % p.length]; return s + x * Y - X * y; }, 0)) / 2;
 

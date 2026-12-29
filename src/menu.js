@@ -31,7 +31,13 @@ const FOG = 8;               // px of frost where something may be written under
 const part = (v) => Math.max(0, Math.min(1, v)), mix = (a, b, t) => a + (b - a) * t;
 const give = (over) => 26 * Math.tanh(over / 75);      // px it follows a finger that has left it by so many
 const menuBounds = (a, points, area) => points ? span(points, area) : [a.x - a.w / 2 - area.x, a.y - a.h / 2 - area.y, a.x + a.w / 2 - area.x, a.y + a.h / 2 - area.y];
-const span = (list, o) => [Math.min, Math.max].flatMap((f) => [f(...list.map((p) => p[0])) - o.x, f(...list.map((p) => p[1])) - o.y]);      // left, top, right, bottom of an outline
+const span = (list, o) => {
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  for (const [x,y] of list) {
+    l = Math.min(l,x); t = Math.min(t,y); r = Math.max(r,x); b = Math.max(b,y);
+  }
+  return [l-o.x,t-o.y,r-o.x,b-o.y];
+};
 
 /**
  * Chromium. A lens for an outline that is another one in every frame: no map could be drawn that fast. So the filter gets

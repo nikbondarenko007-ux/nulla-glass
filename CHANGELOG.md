@@ -3,7 +3,7 @@
 ## Nulla Glass · 1.5.0-rc.2 (local candidate)
 
 - Reuse live style declarations and unchanged relative pane geometry for single Donate poster captions. Keep movement, source, canvas alignment, context and redraw checks.
-- Reuse cleared menu mask surfaces, exact prepared entries and the compact closed button pair. Skip unchanged filter attributes.
+- Reuse cleared menu mask surfaces, exact prepared entries and the compact closed button pair. Skip unchanged filter attributes and trace widened rims without cloning the outline.
 - Warm missing Android fixed-tab light and single-ray print maps with exact runtime keys in the same-origin worker. Invalidate obsolete plans and keep input synchronous.
 - Use the mobile Mono profile on desktop live buttons, top-up tabs and offer strips. Keep default tab rims neutral and refract labels with one centred ray in copy mode too.
 - Prepare up to four exact menu map pairs during browser idle time. Preserve the synchronous path on early input, changed geometry or different frame timing.

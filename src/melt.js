@@ -57,11 +57,17 @@ export function outline(a, b, soft) {
 const f = (v) => v.toFixed(2);
 /** Such an outline as an SVG path, moved by (ox, oy), and `wide` px wider to the left and to the right. Between two points it is an arc, as nearly as a curve can be one. */
 export function trace(list, ox = 0, oy = 0, wide = 0) {
-  if (wide) list = list.map(([x, y, tx, ty]) => [x + wide * ty, y, tx, ty]);
-  let path = `M${f(list[0][0] + ox)} ${f(list[0][1] + oy)}`;
+  // Modified by Nulla Glass. Carry the widened endpoint into the next
+  // segment instead of copying all 72 points for each of the four rims.
+  let [x,y,tx,ty] = list[0];
+  if (wide) x += wide * ty;
+  let path = `M${f(x + ox)} ${f(y + oy)}`;
   for (let i = 0; i < list.length; i++) {
-    const [x, y, tx, ty] = list[i], [X, Y, TX, TY] = list[(i + 1) % list.length], l = Math.hypot(X - x, Y - y), turn = Math.max(-0.95, Math.min(1, tx * TX + ty * TY)), k = (l * 2) / (3 * (1 + Math.sqrt((1 + turn) / 2)));
+    let [X, Y, TX, TY] = list[(i + 1) % list.length];
+    if (wide) X += wide * TY;
+    const l = Math.hypot(X - x, Y - y), turn = Math.max(-0.95, Math.min(1, tx * TX + ty * TY)), k = (l * 2) / (3 * (1 + Math.sqrt((1 + turn) / 2)));
     path += `C${f(x + tx * k + ox)} ${f(y + ty * k + oy)} ${f(X - TX * k + ox)} ${f(Y - TY * k + oy)} ${f(X + ox)} ${f(Y + oy)}`;
+    x = X; y = Y; tx = TX; ty = TY;
   }
   return path + 'Z';
 }
