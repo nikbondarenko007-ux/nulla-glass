@@ -7,7 +7,7 @@ import { Button } from './button.js';
 import { Clear } from './clear.js';
 import { Liquid } from './liquid.js';
 import { Menu } from './menu.js';
-import { config } from './base.js';
+import { config, matchesRole } from './base.js';
 import { play } from './sound.js';
 
 const kinds = { panel: Pane, tabs: Tabs, switch: Switch, slider: Slider, scrubber: Scrubber, button: Button, clear: Clear, text: Liquid, menu: Menu };
@@ -46,7 +46,7 @@ const all = (n) => (n.nodeType === 1 && n.localName !== 'lg-layer' && n.namespac
 /** The page opens at once: first the glass that can be seen, in small portions, then the rest while nothing else is going on. */
 function later(list) {
   const make = (el) => {
-    if (!waiting.has(el) || !el.isConnected) return waiting.delete(el);
+    if (!waiting.has(el) || !el.isConnected || matchesRole(el,'managed')) return waiting.delete(el);
     // letters that are measured before their font is there would have to be made twice
     if (el.dataset.glass === 'text' && document.fonts && document.fonts.status !== 'loaded') return document.fonts.ready.then(() => { if (waiting.has(el)) glass(el); });
     glass(el);
@@ -64,14 +64,14 @@ function later(list) {
 
 /** Turns every [data-glass] on the page into glass, now and whenever the attribute comes, goes or changes. */
 export function auto(root = document) {
-  const add = (e) => { if (e.hasAttribute('data-glass') && !glass.get(e)) glass(e); };
+  const add = (e) => { if (e.hasAttribute('data-glass') && !matchesRole(e,'managed') && !glass.get(e)) glass(e); };
   const drop = (e) => { if ((made.has(e) || waiting.has(e)) && !e.isConnected) glass.remove(e); };
   const top = root === document ? document.documentElement : root;
-  later(all(top).filter((e) => e.hasAttribute('data-glass') && !glass.get(e)));
+  later(all(top).filter((e) => e.hasAttribute('data-glass') && !matchesRole(e,'managed') && !glass.get(e)));
   const seen = new MutationObserver((list) => list.forEach((m) => {
     if (m.type === 'attributes') {
       const e = m.target;
-      if (m.oldValue === e.getAttribute('data-glass')) return;
+      if (m.oldValue === e.getAttribute('data-glass') || matchesRole(e,'managed')) return;
       if (made.has(e) || waiting.has(e)) glass.remove(e);
       if (!e.closest('.lg-space,.lg-bent')) add(e);
       return;

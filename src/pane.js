@@ -50,7 +50,7 @@ export class Pane {
     this.el = el; this.own = clean(options); this.suit = suit; this.way = this.simple && this.own.canvas !== false ? wayOf(el, this.own.source) : config.engine; this.restore = keepStyle(el, this.touches());
     el.classList.add('lg-host'); panes.set(el, this);
     this.build();
-    this.size = new ResizeObserver(() => this.resized()); this.size.observe(el);
+    this.size = new ResizeObserver(entries => this.resized(entries[0])); this.size.observe(el);
     // frameworks that rewrite an element's content throw our layer away: put it back
     this.keep = new MutationObserver(() => { if (!this.dead && this.pane.parentNode !== el) el.appendChild(this.pane); });
     this.keep.observe(el, { childList: true });
@@ -118,7 +118,11 @@ export class Pane {
 
   // While a box is being resized the old pictures are stretched; new ones are drawn
   // when it stops. Drawing on every step would be the only slow thing in here.
-  resized() { this.measureButton?.();
+  resized(entry) {
+    const size = this.measureButton?.(entry);
+    if (size && this.b && (this.monoProfile ?
+      Math.abs(size.inlineSize - this.b.w) < .001 && Math.abs(size.blockSize - this.b.h) < .001 :
+      this.layoutW === this.b.w && this.layoutH === this.b.h)) return;
     const b = this.box();
     if (!this.b) return this.refresh();
     if (b.w === this.b.w && b.h === this.b.h) return;

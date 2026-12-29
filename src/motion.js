@@ -1,6 +1,6 @@
 // Android touch playback from Donate nd2. Use the current fork's own Button.tick
 // for sampling so changes to springs and poses also apply to the preview.
-import { pocket, config } from './base.js';
+import { pocket, config, matchesRole } from './base.js';
 import { Spring, calm, animate, stop } from './spring.js';
 import { atRest } from './rest.js';
 
@@ -30,8 +30,9 @@ function sequence(button,axes) {
 // The centered press from rest depends only on the button dimensions.
 // Never share live springs, release trajectories or interrupted presses.
 const cache = new Map();
+const motionKey = b => b.layoutW + '/' + b.layoutH + '/' + b.motionKey;
 function prepared(button) {
-  const key = button.layoutW + '/' + button.layoutH + '/' + button.motionKey;
+  const key = motionKey(button);
   if (!cache.has(key)) {
     const press = new Spring();
     press.to = 1;
@@ -42,15 +43,21 @@ function prepared(button) {
 }
 const queued = new WeakSet();
 export const motion = {
-  measureButton() {
-    this.layoutW = this.el.offsetWidth; this.layoutH = this.el.offsetHeight;
-    if (!pocket || !this.el.animate || queued.has(this) || !this.layoutW || !this.layoutH) return;
+  measureButton(entry) {
+    const box = entry?.borderBoxSize?.[0] ?? entry?.borderBoxSize;
+    const size = Number.isFinite(box?.inlineSize) && Number.isFinite(box?.blockSize) &&
+      matchesRole(this.el,'opaqueButton') ? box : null;
+    this.layoutW = size ? Math.round(size.inlineSize) : this.el.offsetWidth;
+    this.layoutH = size ? Math.round(size.blockSize) : this.el.offsetHeight;
+    if (!pocket || !this.el.animate || queued.has(this) || !this.layoutW || !this.layoutH ||
+        cache.has(motionKey(this))) return size;
     queued.add(this);
     atRest(() => {
       queued.delete(this);
       if (!this.dead && this.el.isConnected && this.way === 'live' && !this.larger && !calm() &&
           this.layoutW && this.layoutH) prepared(this);
     });
+    return size;
   },
   stopButton() {
     const active = this.buttonMotion;

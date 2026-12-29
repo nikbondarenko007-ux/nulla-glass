@@ -1,3 +1,5 @@
+// Modified by Nulla Glass: Mono 23 integration.
+// Modified by Nulla Glass: skip immaterial backdrop probes for explicit blur.
 // A button that turns into a menu, and back into a button. There are not two things of which one fades out and the other
 // in: it is one piece of glass all the time. A drop comes out of the button, hangs for a moment, grows into the menu and
 // draws the rest of the button in. It opens as soon as it is pressed, and the finger that opened it can go right on to an
@@ -8,7 +10,7 @@ import { between, outline, round, trace } from './melt.js';
 import { sheet, line } from './edge.js';
 import { CENTRE, node, nextId, shelf } from './lens.js';
 import { restsOn } from './bed.js';
-import { cssOptions, make, radiusOf, rgba, filterCss, setBackdrop, sourceOf, listener, visible } from './base.js';
+import { matchesRole, cssOptions, make, radiusOf, rgba, filterCss, setBackdrop, sourceOf, listener, visible } from './base.js';
 
 // How fast, how bouncy, how far the drop hangs behind for every turn of speed, and how quickly that goes after it
 const OUT = { speed: 21.6, damp: 0.8, hang: 0.088, after: 45 }, BACK = { speed: 12.75, damp: 0.83, hang: 0.07, after: 76 };
@@ -186,6 +188,11 @@ export class Menu extends Pane {
   }
   /** Is anything written where the menu is going to lie? If the glass is drawn on a picture, anything else on that counts as well: the canvas knows nothing of it. */
   peep() {
+    if (this.fog === 0 && Number.isFinite(this.o.blur) && this.o.blur >= 0 && matchesRole(this.el,'fixedBlur')) {
+      this.over = false;
+      this.apply(this.o);
+      return;
+    }
     const { el, B, large: k } = this, a = el.getBoundingClientRect(), source = this.bed?.source, known = new Map();
     const what = (e) => {
       const cs = getComputedStyle(e), pic = /^(img|video|canvas)$/.test(e.localName) || cs.backgroundImage !== 'none', full = rgba(cs.backgroundColor)[3];

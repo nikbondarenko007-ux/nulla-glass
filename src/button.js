@@ -3,7 +3,7 @@
 // gets brighter and leans after the touch, then springs back.
 import { Pane } from './pane.js';
 import { Spring, animate, stop, calm } from './spring.js';
-import { make, pocket, radiusOf, mono23 } from './base.js';
+import { matchesRole, rgba, isDark, make, pocket, radiusOf, mono23 } from './base.js';
 
 const soft = (d, most) => most * Math.tanh(d / (most * 6));
 const looks = {
@@ -35,9 +35,9 @@ export class Button extends Pane {
     this.motion = options.motion;
     const m = this.motion;
     this.motionKey = m && [m.gain,m.pressSpeed,m.pressDamping].join('/');
-    this.measureButton(); this.down = (e) => {
+    this.down = (e) => {
       if (e.button || el.disabled || this.quiet) return;
-      this.id = e.pointerId; this.box0 = el.getBoundingClientRect(); this.press.to = 1; this.move(e);
+      this.id = e.pointerId; this.box0 = el.getBoundingClientRect(); this.measureButton(); this.press.to = 1; this.move(e);
       addEventListener('pointermove', this.move, { passive: true }); addEventListener('pointerup', this.lift); addEventListener('pointercancel', this.lift);
     };
     this.move = (e) => {
@@ -54,7 +54,27 @@ export class Button extends Pane {
   // A coloured button is a colour first and glass second: it keeps its background whole.
   thin([r, g, b, a]) { this.solid = a > 0.5 && Math.max(r, g, b) - Math.min(r, g, b) > 45; return this.solid ? `rgba(${r},${g},${b},${a})` : super.thin([r, g, b, a]); }
   get covers() { return this.full === 1 || this.solid && this.full > 0.99; }
-  paint() { this.solid = false; super.paint(); if (!this.tint.style.background && this.tone === 'dark') this.tint.style.background = 'linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.08))'; }
+  paint() {
+    this.solid = false;
+    const el = this.el;
+    // Only a fresh explicit opaque fill can replace the two style flushes in Pane.paint.
+    if (!this.b && !this.suit && !Object.keys(this.own).length && matchesRole(el,'opaqueButton') &&
+        el.parentElement && !el.hasAttribute('data-lg-bare')) {
+      const cs = getComputedStyle(el), bg = rgba(cs.backgroundColor);
+      const tint = cs.getPropertyValue('--glass-tint').trim();
+      if (bg[3] === 1 && /^#[0-9a-f]{6}$/i.test(tint) &&
+          [0,1,2].every(i => parseInt(tint.slice(1+i*2,3+i*2),16) === bg[i]) &&
+          tint !== getComputedStyle(el.parentElement).getPropertyValue('--glass-tint').trim()) {
+        this.wear = null;
+        this.tone = cs.getPropertyValue('--glass-tone').trim() || (isDark(cs.color) ? 'light' : 'dark');
+        this.tint.style.background = tint;
+        el.dataset.lgBare = '';
+        this.full = 1;
+        this.look = this.looks(this.tone, this.full);
+        return;
+      }
+    }
+    super.paint(); if (!this.tint.style.background && this.tone === 'dark') this.tint.style.background = 'linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.08))'; }
   looks(tone, tint) { return { bezel: 12, depth: 14, gap: 6, ...looks[this.solid || (tint > 0.75 && tone === 'dark') ? 'solid' : tone] }; }
 
   unhook() { removeEventListener('pointermove', this.move); removeEventListener('pointerup', this.lift); removeEventListener('pointercancel', this.lift); }

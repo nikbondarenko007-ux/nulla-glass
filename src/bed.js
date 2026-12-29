@@ -1,3 +1,5 @@
+// Modified by Nulla Glass: Mono 23 integration.
+// Modified by Nulla Glass: bounded poster reuse, context restoration and scoped wake filtering.
 // Safari and Firefox do not let a page bend what is behind an element, but they let a shader look at a picture. So where
 // a photo or a film lies under the glass, a canvas is laid right on it, under everything else, and all the glass on this
 // picture is drawn there at once, as the picture looks through it. For a graphics card that is next to nothing. The
@@ -12,7 +14,7 @@ import { afloat } from './mirror.js';
 import { animate, stop } from './spring.js';
 import { atRest, piecesAtRest } from './rest.js';
 import { inPortions } from './portions.js';
-import { config, make, pocket, radiusOf, sourceOf } from './base.js';
+import { config, matchesRole, make, pocket, radiusOf, sourceOf } from './base.js';
 
 const TAPS = 16;           // how many places frosted glass looks at for every pixel
 const GLASS = [QUAD, `${HEAD}${LENS}uniform Glass g;
@@ -61,11 +63,16 @@ function extent({ x, y, w, h, sx, sy, mate: m }) {
 class Sheet extends Shader {
   constructor() {
     const el = make('lg-bed'), c = make('', el, 'canvas'); super(c); this.el = el; el.setAttribute('aria-hidden', 'true');
-    c.addEventListener('webglcontextlost', (e) => e.preventDefault());
+    c.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.lost = true;
+      el.bed?.coming?.off();
+      if (el.bed) el.bed.coming = null;
+    });
     c.addEventListener('webglcontextrestored', () => { this.start(); if (el.bed) { el.bed.have = el.bed.was = el.bed.coming = null; el.bed.soon(); } });
     this.start();
   }
-  start() { super.start(); this.pane = this.program(GLASS, ['A', 'T']); this.eye = null; this.empty(); if (pocket) this.blank((this.tex.N = { unit: this.units++ })); }
+  start() { super.start(); this.lost = false; this.pane = this.program(GLASS, ['A', 'T']); this.eye = null; this.empty(); if (pocket) this.blank((this.tex.N = { unit: this.units++ })); }
   /** The program for a loupe, see eyepiece.js. Most pictures never see one. */
   get sees() { return this.done(this.eye ||= this.program(EYE, EYE_TEXTURES, true)); }
   /**
@@ -98,12 +105,26 @@ const FINE = 3.2e6;        // so many pixels it has at most
 const LINGER = 800;        // ms: so long glass is still seen on the picture it has left, while the next one fades in
 const beds = new WeakMap(), barred = new WeakSet(), all = new Set(), awake = new Set(), idle = [];
 let able = true, warming = false;
+function release(sheet) {
+  sheet.gl.getExtension('WEBGL_lose_context')?.loseContext();
+}
+function trim() {
+  if (idle.length > 2) release(takeIdle());
+}
+function onVisibility() { if (document.hidden) trim(); }
+function takeIdle() {
+  if (idle.length === 3) {
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('pagehide', trim);
+  }
+  return idle.pop();
+}
 
 /** A canvas for a picture: one that lies idle, a new one, or that of a picture which is far away now. */
 function lend(bed) {
-  let s = idle.pop();
+  let s = takeIdle();
   if (!s && awake.size < MOST) s = new Sheet();
-  if (!s) { const far = [...awake].find((b) => !b.near); if (far) { far.give(); s = idle.pop(); } }
+  if (!s) { const far = [...awake].find((b) => !b.near); if (far) { far.give(); s = takeIdle(); } }
   if (s) { s.el.bed = bed; awake.add(bed); }
   return s;
 }
@@ -182,6 +203,11 @@ function warm() {
 /** Has anything moved? */
 let stopLooking;
 const lookAll = () => { let moved = false; for (const b of all) if (b.look()) moved = true; return moved; };
+
+// Only the sole bed observer can prove that this transition is unrelated.
+lookAll.ignores = target => matchesRole(target,'isolatedKey') && all.size > 0 &&
+  [...all].every(b => matchesRole(b.source,'poster') && !b.going.size &&
+    [...b.panes].every(p => p.el.parentElement === b.source.parentElement && matchesRole(p.el,'caption')));
 
 const ease = (t) => t * t * (3 - 2 * t), round = (v, k) => Math.round(v * k);
 
@@ -317,6 +343,7 @@ export class Bed {
       if (!this.sheet) { this.fail(); return false; }
       this.have = null;
     }
+    if (this.sheet.lost) return false;
     let ok; try { ok = this.sheet.ready; } catch { able = false; this.fail(); return false; }
     if (!ok) { if (all.has(this)) this.later ||= requestAnimationFrame(() => { this.later = 0; this.look(); }); return false; }
     return this.take();
@@ -407,6 +434,17 @@ export class Bed {
   give() {
     const { sheet } = this; this.sleep(); this.coming?.off(); this.sheet = this.have = this.was = this.coming = null; awake.delete(this); if (!sheet) return;
     sheet.el.remove(); sheet.el.bed = null;
-    if (idle.length < 2) { unstamp(sheet); sheet.empty(); idle.push(sheet); } else sheet.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    const extra = idle.length === 2 && pocket && !document.hidden && matchesRole(this.source,'poster') &&
+      config.selectors.posterScope && this.source.closest(config.selectors.posterScope);
+    if (idle.length >= 2 && !extra) return release(sheet);
+    unstamp(sheet);
+    if (extra) {
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('pagehide', trim);
+      if (sheet.tex.N) sheet.blank(sheet.tex.N);
+      sheet.canvas.width = sheet.canvas.height = 1;
+    }
+    sheet.empty();
+    idle.push(sheet);
   }
 }

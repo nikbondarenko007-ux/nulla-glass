@@ -11,6 +11,12 @@ export const mono23 = Object.freeze({single:true,clearLens:true,flatPane:true,fl
 export const pocket = engineOf() === 'live' && /Android/.test(navigator.userAgent);
 export const config = { engine: engineOf(), source: null, speed: 1 };      // and `sound`, see sound.js
 
+// The embedding project supplies opt-in selectors before mounting any hosts.
+export function matchesRole(el, role) {
+  const selector = config.selectors?.[role];
+  return !!selector && !!el?.matches?.(selector);
+}
+
 const numeric = ['bezel', 'depth', 'gap', 'ior', 'blur', 'contrast', 'saturate', 'rainbow', 'light', 'shine', 'glow', 'rim', 'scale', 'shade', 'back', 'side', 'radius', 'amount', 'zoom', 'bright', 'round', 'grow', 'wide', 'rush', 'glint', 'speed', 'stretch', 'bar', 'smear', 'veil', 'frost'];
 
 /** Options can also be written in CSS: --glass-blur: 6; --glass-depth: 40; ... `--glass-drop-*` are the drop's own. */
