@@ -1,3 +1,5 @@
+// Modified by Nulla Glass: Mono 23 integration.
+// Modified by Nulla Glass: share exact loupe parameters with the idle worker.
 // The other kind of drop: a loupe. It is one piece of glass over everything that lies under it, the page and the bar with its
 // edge. In a ring along its rim all that is drawn out, the labels too, what lies beside it is seen once more, and the colours
 // part. Further in only the page still gives a little, less and less, and the labels lie on it as still as if there were no glass.
@@ -62,6 +64,7 @@ let stamps = 0;
 
 export class Loupe extends Drop {
   static defaults = loupeDefaults;
+  static itemHeight = ITEM;
   static pills = ['rgba(255,255,255,.42)', 'rgba(0,0,0,.28)'];
   /** The bar it goes with: clear, so that there is something to look at. It stays as it is when it is held, so that one sees what the loupe does. */
   static bar = {
@@ -100,13 +103,16 @@ export class Loupe extends Drop {
   fit() {}
   reflect() {}
 
+  loupeMaterial(W,H,z) {
+    const a = this.o;
+    const o = { ...a, bezel: Math.min(a.bezel * z, W / 2, H / 2), depth: a.depth * z, gap: a.gap * z, rainbow: a.rainbow * z };
+    return {o,band:o.bezel*BAND,fine:a.fine || Math.max(0.75,Math.min(2,dpr())/2)};
+  }
   shape(w, h, radius, z = 1) {
     const W = Math.ceil(w / 2) * 2, H = Math.ceil(h / 2) * 2, R = Math.min(radius, W / 2, H / 2), key = W + 'x' + H + 'x' + R.toFixed(1);
     let s = this.shapes.get(key);
     if (!s) {
-      const a = this.o, o = { ...a, bezel: Math.min(a.bezel * z, W / 2, H / 2), depth: a.depth * z, gap: a.gap * z, rainbow: a.rainbow * z }, band = o.bezel * BAND, ring = o.bezel * RING;
-      // Chromium hands the maps to the graphics card in every frame. Half as fine as the screen looks the same and takes a quarter of that
-      const k = a.fine || Math.max(0.75, Math.min(2, dpr()) / 2);
+      const a = this.o, {o,band,fine:k} = this.loupeMaterial(W,H,z), ring = o.bezel*RING;
       s = { W, H, R, o, z: 1, key, pad: BLEED, band, ring, out: -bendTable(o).at(ring), lens: this.way === 'live' ? new Eye({ W, H }, boxLoupe(W, H, R, o, band, k, BLEED), Math.max(0.4, a.melt / dpr())) : null, light: boxLight(W, H, R, a, dpr(), true) };
       this.shapes.set(key, s);
       if (this.shapes.size > 40) { const [old] = this.shapes.keys(); if (old !== this.now?.key) { this.drown(this.shapes.get(old)); this.shapes.delete(old); } }

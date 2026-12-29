@@ -8,7 +8,7 @@ import { node, nextId, pictures, shelf } from './lens.js';
 /** The print has this much room around the bar, px, because the drop is larger than the bar. The same as in style.js. */
 export const SPILL = 60;
 
-const glass = (scale, most) => ({ bezel: Math.min(10.5 * scale, most), depth: 4 * scale, gap: 23.5 * scale, ior: 1.5, profile: 'round', most: 13 * scale, near: true });
+export const printGlass = (scale, most) => ({ bezel: Math.min(10.5 * scale, most), depth: 4 * scale, gap: 23.5 * scale, ior: 1.5, profile: 'round', most: 13 * scale, near: true });
 export const INSET = 0.3;                 // the print ends this much inside the rim: the very last of the glass would look right across the bar
 const PART = 0.2, ALONG = 1.4;     // how much more red and blue are bent than green, and how far they go along the rim, px
 const SOFT = 0.3;                  // where the glass stretches the print, its edges turn soft. Otherwise they would be made of steps
@@ -31,7 +31,7 @@ export class Print {
   constructor({ W, H, R, z = 1 }, scale, night, asWindow, owner, single) {
     const dpr = window.devicePixelRatio || 1; this.window = asWindow;
     const k = this.small = this.window ? Math.min(1, FINE / dpr / z) : 1; W *= k; H *= k; R *= k; scale *= k;
-    const inset = INSET * scale, size = this.size = { W: W - inset * 2, H: H - inset * 2, inset }, o = glass(scale, Math.min(size.W, size.H) / 2);
+    const inset = INSET * scale, size = this.size = { W: W - inset * 2, H: H - inset * 2, inset }, o = printGlass(scale, Math.min(size.W, size.H) / 2);
     const id = nextId(), kids = document.createDocumentFragment(), set = (tag, a) => node(tag, a, kids), matrix = (from, values, result) => set('feColorMatrix', { in: from, values, result });
     const mix = (a, operator, b, result) => set('feComposite', { in: a, in2: b, operator, result, ...(operator === 'arithmetic' && { k1: 0, k2: 1, k3: 1, k4: 0 }) });
     this.url = `url(#${id})`; this.pictures = []; this.rim = o.bezel + inset;

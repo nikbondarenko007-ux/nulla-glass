@@ -7,7 +7,7 @@ import { Lens } from './lens.js';
 import { Mirror } from './mirror.js';
 import { Spring, animate, stop, calm } from './spring.js';
 import { Glint } from './glint.js';
-import { Print, SPILL, INSET } from './print.js';
+import { Print, SPILL, INSET, printGlass } from './print.js';
 import { Edge, pullOf } from './edge.js';
 import { Water } from './water.js';
 import { atRest } from './rest.js';
@@ -84,13 +84,19 @@ class Room {
   }
 }
 
+const monoMaterial = Object.freeze({ single:mono23.single, clearLens:mono23.clearLens, flatPane:mono23.flatPane });
+
 export class Drop {
   static defaults = dropDefaults;
   static pills = ['rgba(0,0,0,.1)', 'rgba(0,0,0,.28)'];      // what it looks like lying down, on a light bar and on a dark one
   /** onframe(rect, lift) is called whenever the drop is drawn. rect: { x, y, w, h, rx, ry }, in host px. `way`: how it is drawn, the same as its pane, see bed.js. */
   constructor(host, options, onframe, way = config.engine) {
     this.host = host; this.way = way; this.o = { ...this.constructor.defaults, ...options }; this.onframe = onframe;
-    this.optics = pocket && this.way === 'live' && this.o.mono23 ? mono23 : null;
+    this.optics = null;
+    if (pocket && this.way === 'live') {
+      if (this.o.mono23 || matchesRole(host,'monoTabs')) this.optics = mono23;
+      else if (matchesRole(host,'monoStrip')) this.optics = monoMaterial;
+    }
     this.rest = make('lg-rest', host);                        // what it looks like lying down
     this.el = make('lg-drop', host);
     this.view = make('lg-view', this.el);
@@ -244,13 +250,19 @@ export class Drop {
    * Stretching is done by scaling, as water does it: the rim gets thinner where the drop is
    * flat. Items of different widths get a lens for every STEP px between them.
    */
+  material(W,H,z) {
+    const a = this.o, q = a.scale * z;
+    const o = { ...a, bezel:Math.min(a.bezel*q,W/2,H/2), depth:a.depth*q, gap:a.gap*q };
+    return { o, strip:{bezel:Math.min(o.bezel,STRIP*q)}, fine:a.fine || Math.min(2,dpr()) };
+  }
+
   shape(w, h, radius) {
     const copy = this.way === 'copy', z = copy ? SPARE : 1;
     const W = Math.ceil((w * z) / 2) * 2, H = Math.ceil((h * z) / 2) * 2, R = Math.min(radius * z, W / 2, H / 2), key = W + 'x' + H + 'x' + R.toFixed(1);
     let s = this.shapes.get(key);
     if (!s) {
-      const a = this.o, q = a.scale * z, o = { ...a, bezel: Math.min(a.bezel * q, W / 2, H / 2), depth: a.depth * q, gap: a.gap * q }, strip = { bezel: Math.min(o.bezel, STRIP * q) };
-      const lens = this.way === 'none' || this.drawn || this.optics?.flatPane ? null : new Lens(copy), k = a.fine || Math.min(2, dpr()); let pad = BLEED, shaped = false;
+      const a = this.o, {o,strip,fine:k} = this.material(W,H,z);
+      const lens = this.way === 'none' || this.drawn || this.optics?.flatPane ? null : new Lens(copy); let pad = BLEED, shaped = false;
       if (lens) {
         // a copy with see-through parts cannot be split into colours and put together again
         const turn = o.rainbow && !(copy && !this.mirror) ? boxTurn(W, H, R, strip, k, BLEED, !copy) : null, map = boxBend(W, H, R, { ...o, zoom: 1 }, k, BLEED, !copy);
@@ -271,14 +283,54 @@ export class Drop {
   }
   step(w, now) { return Math.abs(now - w) < 1 ? w : Math.ceil(now / STEP) * STEP; }
 
+  // Same stepping, rounding, optical parameters and inset as shape() and Print.
+  warmRequests([w,h,r,now=w]) {
+    const {x,y} = this.gainOf(h), copy = this.way === 'copy';
+    const loupe = !!this.loupeMaterial, z = copy && !loupe ? SPARE : 1;
+    const W = Math.ceil((this.step(w,now)+x*2)*z/2)*2, H = Math.ceil((h+y*2)*z/2)*2;
+    const R = Math.min((r+y)*z,W/2,H/2);
+    if (this.shapes.has(W+'x'+H+'x'+R.toFixed(1))) return null;
+    const requests = [], f = this.o;
+    if (loupe) {
+      const {o,band,fine} = this.loupeMaterial(W,H,h / this.constructor.itemHeight);
+      if (this.way === 'live') requests.push(['loupe',[W,H,R,o,band,fine,BLEED]]);
+    } else if (this.way !== 'none' && !this.drawn && !this.optics?.flatPane) {
+      const {o,strip,fine} = this.material(W,H,z);
+      if (o.rainbow && !(copy && !this.mirror)) requests.push(['turn',[W,H,R,strip,fine,BLEED,!copy]]);
+      requests.push(['bend',[W,H,R,{...o,zoom:1},fine,BLEED,!copy]]);
+    }
+    requests.push(['light',[W/z,H/z,R/z,f,dpr(),true]]);
+    if (!loupe && this.optics === monoMaterial && !this.room && this.inks.length) {
+      const scale = f.scale*z, inset = INSET*scale, pw = W-inset*2, ph = H-inset*2;
+      requests.push(['printMono',[pw,ph,Math.max(0,R-inset),printGlass(scale,Math.min(pw,ph)/2),[0]]]);
+    }
+    return requests;
+  }
+
   /** Makes the lenses a flight will need before it starts. */
   warm(sizes) {
-    if (fixedTabs && this.o.mono23) {
+    if (!sizes.length || (fixedTabs && (this.o.mono23 || matchesRole(this.host,'fixedTabs')))) {
+      cancelWarm(this);
+      this.pendingShapes = null;
+      if (!sizes.length) return;
       this.widest = Math.max(...sizes.map(s=>s.w));
       return;
     }
     const list = sizes.map((s) => [s.w, s.h, s.r]), all = sizes.map((s) => s.w), least = Math.min(...all), most = this.widest = Math.max(...all);
     if (most - least > 1) for (let k = Math.ceil(least / STEP) * STEP; k < most + STEP - 1; k += STEP) list.push([sizes[0].w, sizes[0].h, sizes[0].r, k]);
+    if (pocket && matchesRole(this.host,'warmStrip')) {
+      const plan = JSON.stringify([list,this.o,this.way,this.drawn,!!this.mirror,this.optics?.flatPane,dpr()]);
+      queueWarm({
+        owner:this, plan,
+        begin:()=>{ this.pendingShapes = list; },
+        valid:()=>this.pendingShapes === list && this.host.isConnected && list.length > 0,
+        requests:()=>this.warmRequests(list[0]),
+        build:()=>this.lensFor(...list[0]),
+        advance:()=>list.shift()
+      });
+      return;
+    }
+    cancelWarm(this);
     this.pendingShapes = list;
     piecesAtRest(() => {
       if (this.pendingShapes !== list || !list.length) return false;
@@ -370,7 +422,7 @@ export class Drop {
   forget() { this.shapes.forEach((s) => this.drown(s)); this.shapes.clear(); this.now = null; }
   set(o) { Object.assign(this.o, o); this.forget(); this.draw(); }
   destroy() { stop(this);
-    this.pendingShapes = null; clearTimeout(this.later); this.forget(); this.mirror?.destroy(); for (const e of [this.el, this.top, this.rest, ...this.inks, this.veil]) e?.remove(); }
+    cancelWarm(this); this.pendingShapes = null; clearTimeout(this.later); this.forget(); this.mirror?.destroy(); for (const e of [this.el, this.top, this.rest, ...this.inks, this.veil]) e?.remove(); }
 }
 
 /** SVG path of a rounded box with elliptical corners. */
@@ -395,6 +447,7 @@ export function cut(el, rect, x = 0, y = 0, w = 0, h = 0, far = 99) {
 }
 
 
+import { cancelWarm, queueWarm } from './warm.js';
 import { fixedTabs } from './paint.js';
 function matchingPull(drop,o) {
   const last=drop.pullOptions;
@@ -406,4 +459,4 @@ function matchingPull(drop,o) {
   return drop.rimPull;
 }
 
-import { mono23, pocket } from './base.js'; import { piecesAtRest } from './rest.js';
+import { matchesRole, mono23, pocket } from './base.js'; import { piecesAtRest } from './rest.js';

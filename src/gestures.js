@@ -489,7 +489,8 @@ export function bindScroll(ctx){
     t.clean.push(()=>motion=null);
     return t.frame(now=>{
       if(calm()){if(motion.mode!=='coast')el.scrollLeft=motion.target;return false}
-      const elapsed=Math.max(0,Math.min(now-motion.last,32));
+      // Tab reveal follows wall time. Input and inertia retain their bounded step.
+      const elapsed=Math.max(0,motion.mode==='tab'?now-motion.last:Math.min(now-motion.last,32));
       motion.last=Math.max(now,motion.last);
       const remaining=motion.target-motion.position,tau=o[motion.mode+'Ms'],decay=Math.exp(-elapsed/tau);
       const velocity=remaining>0?Math.min(motion.speed,remaining/tau):Math.max(motion.speed,remaining/tau);
@@ -561,7 +562,9 @@ export function bindScroll(ctx){
       return Promise.resolve(true);
     }
     if(target){
-      const left=target.offsetLeft-inset(),right=target.offsetLeft+target.offsetWidth+inset()-el.clientWidth;
+      const track=target.offsetParent;
+      const offset=target.offsetLeft+(track?.offsetParent===el?track.offsetLeft:0);
+      const gap=inset(),left=offset-gap,right=offset+target.offsetWidth+gap-el.clientWidth;
       position=Math.max(right,Math.min(left,el.scrollLeft));
     }
     if(!Number.isFinite(position))throw TypeError('Expected a scroll target or position');

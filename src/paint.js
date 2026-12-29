@@ -6,24 +6,10 @@
 import { bendTable, slopeAt } from './optics.js';
 import { boxField } from './field.js';
 
-export function canvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, w); c.height = Math.max(1, h);
-  return c;
-}
+import { canvas, once, pocket } from './raster.js';
+export { canvas, once, fixedTabs } from './raster.js';
 // These pictures are read as soon as they are drawn. In the memory of the graphics card that would mean waiting for it every time.
 const pen = (c) => c.getContext('2d', { willReadFrequently: true });
-
-/**
- * The same piece of glass is wanted again and again. Two buttons of one kind differ in their width, and that is not even
- * in these pictures. So what has been drawn once is kept; what was asked for longest ago makes room.
- */
-const shelf = new Map();
-function once(key, make) {
-  key = key.join(); const kept = shelf.get(key) || fixedTabs?.[key] || make();
-  shelf.delete(key); shelf.set(key, kept); if (shelf.size > 80) shelf.delete(shelf.keys().next().value);
-  return kept;
-}
 
 /** The smallest box with the same corners and edges as a w x h one. */
 function tileOf(w, h, r, edge) {
@@ -286,6 +272,4 @@ export function boxLight(w, h, r, o, dpr, whole = false) {
   });
 }
 
-import monoMaps from './mono-maps.js';
-export const fixedTabs = pocket ? monoMaps : null;
-export { once, walkBox, grain, pen, fade, cutOf, ALL }; import { pocket } from './base.js';
+export { walkBox, grain, pen, fade, cutOf, ALL };

@@ -111,6 +111,10 @@ for(const mode of modes.length?modes:['chrome','android-ua','webkit']){
       const rail=mount(scroll,'tabRail');
       const first=rail.play({position:600});rail.play({position:70});
       ok(await first&&scroll.scrollLeft===70,'rail retarget');
+      const nested=add('div','<div style="position:relative;width:684px"><button style="position:absolute;left:420px;width:80px;height:24px"></button></div>');
+      nested.style.cssText='position:relative;overflow:auto;width:360px;padding:0 8px;box-sizing:border-box';
+      const nestedRail=mount(nested,'tabRail');
+      ok(await nestedRail.play({target:nested.querySelector('button')})&&nested.scrollLeft===179,'nested rail inset');
       const directory=mount(scroll,'directoryScroll');
       const jump=directory.play({position:910});scroll.dispatchEvent(new Event('wheel'));
       ok(!await jump&&scroll.style.opacity==='','scroll cancel');

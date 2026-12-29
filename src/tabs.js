@@ -9,8 +9,9 @@ import { Loupe } from './loupe.js';
 import { inkOf } from './copy.js';
 import { Spring, animate, stop, calm } from './spring.js';
 import { play } from './sound.js';
-import { config, cssOptions, filterCss, make, rectIn, isOurs, isDark, sourceOf, radiusOf, onTheme, clean, keepStyle, nudge } from './base.js';
+import { config, matchesRole, cssOptions, filterCss, make, rectIn, isOurs, isDark, sourceOf, radiusOf, onTheme, clean, keepStyle, nudge } from './base.js';
 
+const disabled = el => !el || el.disabled || el.getAttribute('aria-disabled') === 'true';
 const ITEMS = '[data-glass-item],[role=tab],[role=radio],a,button,label';
 // the ways a page may say "this one is selected", most explicit first
 const MARKS = ['[aria-selected=true]', '[aria-checked=true]', '[aria-current]:not([aria-current=false])', '[aria-pressed=true]', ':has(input:checked)', '[data-state=active]', '[data-active=true]', '.active', '.is-active', '.selected', '.current'];
@@ -53,6 +54,7 @@ class Give {
 export class Tabs {
   constructor(el, options = {}) {
     const { drop, bar, ...rest } = options;
+    this.instantStrip = matchesRole(el,'monoStrip');
     this.el = el; this.on = -1; this.items = []; this.own = clean(drop);
     this.restore = keepStyle(el, ['touch-action', 'translate', 'scale', '--lg-idle', '--lg-accent', '--lg-pill']);
     const look = this.dropLook(rest);
@@ -229,6 +231,30 @@ export class Tabs {
     return { w, h, x: m.x - w / 2, y: m.y - h / 2 };
   }
 
+  // A native pan has no release animation. Reset only this track and its label copies.
+  resetPress() {
+    clearTimeout(this.lost);
+    this.lost = this.landing = 0;
+    this.thrown = this.sent = this.mine = false;
+    const {drop,give,bar} = this;
+    if (give) {
+      stop(give);
+      give.up.jump(0);
+      drop.held = 0;
+      if (bar) for (const layer of [bar.tint,...drop.washes]) layer.style.setProperty('--lg-held','0.000');
+      give.hand?.end();
+      give.hand = null;
+    }
+    drop.up.jump(0);
+    drop.rush = drop.gleam = 0;
+    if (this.on < 0) {
+      drop.busy = false;
+      drop.draw();
+      this.clear();
+      this.settle();
+    } else this.go(this.on,true);
+    stop(drop);
+  }
   grab() {
     const p = this.p; if (calm()) return;
     clearTimeout(this.lost); p.on = true;
@@ -251,7 +277,9 @@ export class Tabs {
 
   cancel() {
     const p = this.p;
-    clearTimeout(p?.timer); this.p = null; this.give?.to(false);
+    clearTimeout(p?.timer); this.p = null;
+    if (p?.touch) { if (p.on) this.resetPress(); return; }
+    this.give?.to(false);
     if (p?.on) this.on < 0 ? this.clear() : this.go(this.on);
   }
   clear() {
@@ -262,13 +290,18 @@ export class Tabs {
   }
   wire() {
     const { el } = this, on = (t, n, f, o) => { t.addEventListener(n, f, o); (this.off ||= []).push(() => t.removeEventListener(n, f, o)); };
+    const blocked = e => this.instantStrip && this.items.some(t => t.el.contains(e.target) && disabled(t.el));
     on(el, 'pointerdown', (e) => {
-      if (e.button || this.p || !this.items.length) return;
+      if (e.button || this.p || !this.items.length || blocked(e)) return;
       const at = this.point(e), i = this.nearest(at);
       if (i < 0) return;
       this.p = { id: e.pointerId, i, at, from: at, trail: [[performance.now(), at]] }; this.mine = e.isTrusted;
       const strip = el.parentElement, press = this.p;
       if (e.pointerType !== 'touch' || !strip?.hasAttribute('data-glass-scroll') || strip.scrollWidth <= strip.clientWidth) return this.grab();
+      if (this.instantStrip) {
+        press.touch = {time:e.timeStamp, x:e.clientX, y:e.clientY};
+        return this.grab();
+      }
       press.timer = setTimeout(() => {
         if (!this.dead && this.p === press && !press.moved) this.grab();
       }, this.drop.o.holdDelay ?? 100);
@@ -276,11 +309,17 @@ export class Tabs {
     on(window, 'pointermove', (e) => {
       const p = this.p; if (!p || e.pointerId !== p.id) return;
       p.at = this.point(e); p.trail.push([performance.now(), p.at]);
-      if (Math.hypot(p.at.x - p.from.x, p.at.y - p.from.y) > 5) p.moved = true;
+      const t = p.touch;
+      if ((t ? Math.hypot(e.clientX-t.x,e.clientY-t.y) : Math.hypot(p.at.x-p.from.x,p.at.y-p.from.y)) > 5) p.moved = true;
+      if (t && p.moved && !t.pan && e.timeStamp-t.time < 100) {
+        t.pan = true;
+        if (p.on) { p.on = false; this.resetPress(); }
+      }
       if (p.on) this.drag(true);
     }, { passive: true });
     on(window, 'pointerup', (e) => {
       const p = this.p; if (!p || e.pointerId !== p.id) return;
+      if (p.touch?.pan) { this.p = null; this.eat = performance.now(); return; }
       if (p.timer) { clearTimeout(p.timer); if (!p.on && !p.moved) this.grab(); }
       this.p = null; this.give?.to(false, p.moved);
       if (!p.on) return;                                       // nothing moves here: the click that follows does the rest
@@ -290,12 +329,19 @@ export class Tabs {
         const now = performance.now(), trail = p.trail.filter(([t]) => now - t < 80), [t0, a] = trail[0] || [now, p.at], t = this.items[i], k = 90 / Math.max(16, now - t0);
         i = this.nearest({ x: q.x + clamp((p.at.x - a.x) * k, -t.w * 0.7, t.w * 0.7), y: q.y + clamp((p.at.y - a.y) * k, -t.h * 0.7, t.h * 0.7) });
       }
+      if (p.touch && disabled(this.items[i]?.el)) { this.resetPress(); this.eat = performance.now(); return; }
       if (p.moved) this.eat = performance.now();
       this.release(i, p);
     });
     on(window, 'pointercancel', e => { if (this.p?.id === e.pointerId) this.cancel(); });
     // after a drag the browser still sends a click to whatever is under the finger
-    on(el, 'click', (e) => { if (!e.isTrusted) return; if (this.eat && performance.now() - this.eat < 80) { e.stopPropagation(); e.preventDefault(); } else this.mine = true; this.eat = 0; }, true);
+    on(el, 'click', (e) => {
+      if (blocked(e)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+      if (!e.isTrusted) return;
+      if (this.eat && performance.now() - this.eat < 80) { e.stopPropagation(); e.preventDefault(); }
+      else this.mine = true;
+      this.eat = 0;
+    }, true);
     on(el, 'click', (e) => {
       const i = this.items.findIndex((t) => t.el.contains(e.target));
       if (i >= 0) this.pick(i);
