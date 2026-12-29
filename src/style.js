@@ -103,7 +103,8 @@ lg-layer,.lg-ink *,.lg-bent *,.lg-glint{pointer-events:none!important}
 .lg-menu[data-lg-side=start]>.lg-list{left:0;right:auto}
 .lg-menu[data-lg-side=end]>.lg-list{left:auto;right:0}
 .lg-item{transition:background-color .16s}
-@media (hover:hover){.lg-item:hover{background-color:color-mix(in srgb,currentColor 5%,transparent)}}
+/* Nulla Glass: keep drag and keyboard feedback on Donate, without mouse fill. */
+@media (hover:hover){.lg-item:hover:where(:not(.nd-glass-menu *)){background-color:color-mix(in srgb,currentColor 5%,transparent)}}
 .lg-item[data-lg-over],.lg-item:focus-visible{background-color:color-mix(in srgb,currentColor 14%,transparent);outline:none}
 .lg-item:disabled,.lg-item[aria-disabled=true]{opacity:.4;cursor:default}
 

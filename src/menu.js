@@ -202,7 +202,7 @@ export class Menu extends Pane {
     if (shut) this.prepareOpening();
   }
 
-  // Prepare at most four exact map pairs per live menu. Never move the real
+  // Prepare bounded exact map pairs per live menu. Never move the real
   // springs or attach a speculative filter. Input always wins over idle work.
   prepareOpening() {
     this.stopPreparing();
@@ -212,6 +212,8 @@ export class Menu extends Pane {
     const area = { x: left, y: top };
     const state = { p: new Spring(), hang: new Spring(), up: new Spring(), turned: new Spring() };
     state.p.to = 1;
+    // Nulla Glass: warm more exact opening frames only for the storefront menu.
+    const limit = matchesRole(this.el, "fixedBlur") ? 10 : 4;
     const prepared = lens.prepared ||= new Map();
     let frame = 0, retries = 0;
     const prepare = deadline => {
@@ -230,9 +232,9 @@ export class Menu extends Pane {
       const key = rasterKey(W,H,lens.step,bounds,path);
       const pair = prepared.get(key);
       if (pair) prepared.delete(key);
-      else if (prepared.size === 4) prepared.delete(prepared.keys().next().value);
+      else if (prepared.size >= limit) prepared.delete(prepared.keys().next().value);
       prepared.set(key, pair || lens.raster(path, bounds, W, H));
-      if (++frame < 4) this.idle = requestIdleCallback(prepare);
+      if (++frame < limit) this.idle = requestIdleCallback(prepare);
     };
     this.idle = requestIdleCallback(prepare);
   }

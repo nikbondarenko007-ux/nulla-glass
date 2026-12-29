@@ -3240,7 +3240,8 @@ lg-layer,.lg-ink *,.lg-bent *,.lg-glint{pointer-events:none!important}
 .lg-menu[data-lg-side=start]>.lg-list{left:0;right:auto}
 .lg-menu[data-lg-side=end]>.lg-list{left:auto;right:0}
 .lg-item{transition:background-color .16s}
-@media (hover:hover){.lg-item:hover{background-color:color-mix(in srgb,currentColor 5%,transparent)}}
+/* Nulla Glass: keep drag and keyboard feedback on Donate, without mouse fill. */
+@media (hover:hover){.lg-item:hover:where(:not(.nd-glass-menu *)){background-color:color-mix(in srgb,currentColor 5%,transparent)}}
 .lg-item[data-lg-over],.lg-item:focus-visible{background-color:color-mix(in srgb,currentColor 14%,transparent);outline:none}
 .lg-item:disabled,.lg-item[aria-disabled=true]{opacity:.4;cursor:default}
 
@@ -8515,7 +8516,7 @@ var Menu = class extends Pane {
     this.frame();
     if (shut) this.prepareOpening();
   }
-  // Prepare at most four exact map pairs per live menu. Never move the real
+  // Prepare bounded exact map pairs per live menu. Never move the real
   // springs or attach a speculative filter. Input always wins over idle work.
   prepareOpening() {
     this.stopPreparing();
@@ -8525,6 +8526,7 @@ var Menu = class extends Pane {
     const area = { x: left, y: top };
     const state = { p: new Spring(), hang: new Spring(), up: new Spring(), turned: new Spring() };
     state.p.to = 1;
+    const limit = matchesRole(this.el, "fixedBlur") ? 10 : 4;
     const prepared2 = lens.prepared ||= /* @__PURE__ */ new Map();
     let frame2 = 0, retries = 0;
     const prepare = (deadline) => {
@@ -8545,9 +8547,9 @@ var Menu = class extends Pane {
       const key = rasterKey(W, H, lens.step, bounds, path);
       const pair = prepared2.get(key);
       if (pair) prepared2.delete(key);
-      else if (prepared2.size === 4) prepared2.delete(prepared2.keys().next().value);
+      else if (prepared2.size >= limit) prepared2.delete(prepared2.keys().next().value);
       prepared2.set(key, pair || lens.raster(path, bounds, W, H));
-      if (++frame2 < 4) this.idle = requestIdleCallback(prepare);
+      if (++frame2 < limit) this.idle = requestIdleCallback(prepare);
     };
     this.idle = requestIdleCallback(prepare);
   }
