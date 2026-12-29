@@ -39,10 +39,12 @@ const span = (list, o) => [Math.min, Math.max].flatMap((f) => [f(...list.map((p)
  * that is: how high it is a little further on, less how high it was a little before. The difference is in the picture
  * already, red for across and green for down, and is blurred after that, which comes to the same.
  *
- * Nothing in here is used twice, for Chromium hands over the whole filter in every frame, and a picture as often as it is
- * used. And the pictures are PNGs, although the outline could go in as it is, as an SVG: every SVG is a document of its own,
- * and after a few seconds of that the page stands still until a thousand of them are cleared away.
+ * Modified by Nulla Glass. Reuse the two private drawing surfaces. Only identical raster inputs can reuse PNGs.
+ * The live filter still gets both pictures synchronously whenever the contour changes.
  */
+const rasterKey = (w,h,step,bounds,path) => [w,h,step,...bounds,path].join();
+const attribute = (el,name,value) => { if (el.getAttribute(name) !== String(value)) el.setAttribute(name,value); };
+
 class Soft {
   constructor() {
     this.id = nextId(); this.url = `url(#${this.id})`;
@@ -55,10 +57,10 @@ class Soft {
     this.shape = set('feImage', { preserveAspectRatio: 'none', result: 'shape' }); set('feComposite', { in: 'bent', in2: 'shape', operator: 'in' });
     [this.hills, this.mask] = [0, 1].map(() => document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
   }
-  grind({ bezel, depth }) { this.step = bezel * 0.1875; this.depth = depth; this.hill.setAttribute('stdDeviation', bezel * 0.31); }
-  strength(k) { this.bend.setAttribute('scale', (1.72 * this.depth * k).toFixed(2)); }
+  grind({ bezel, depth }) { this.step = bezel * 0.1875; this.depth = depth; attribute(this.hill,'stdDeviation',bezel * 0.31); }
+  strength(k) { attribute(this.bend,'scale',(1.72 * this.depth * k).toFixed(2)); }
   size(w, h) {
-    this.w = w; this.h = h; for (const e of [this.el, this.steep]) { e.setAttribute('width', w); e.setAttribute('height', h); }
+    this.w = w; this.h = h; for (const e of [this.el, this.steep]) { attribute(e,'width',w); attribute(e,'height',h); }
   }
   /** The outline, and the box that it fills: left, top, right, bottom. */
   raster(path, [l, t, r, b], W, H) {
@@ -71,15 +73,30 @@ class Soft {
     lay(-s, 0, '#7f0000', 'lighter'); lay(0, -s, '#007f00', 'lighter'); lay(s, 0, '#7f0000', 'difference'); lay(0, s, '#007f00', 'difference');
     const steep = c.canvas.toDataURL();
     const X = Math.max(0, Math.floor(l) - 1), Y = Math.max(0, Math.floor(t) - 1), at = { x: X, y: Y, width: Math.max(1, Math.min(W, Math.ceil(r) + 1) - X), height: Math.max(1, Math.min(H, Math.ceil(b) + 1) - Y) };
-    m.canvas.width = at.width; m.canvas.height = at.height; m.translate(-X, -Y); m.fill(shape);
+    // A dimension assignment already clears pixels and state. Otherwise
+    // clear in device space, never through the preceding crop translation.
+    const mask = m.canvas;
+    if (mask.width === at.width && mask.height === at.height) {
+      m.setTransform(1,0,0,1,0,0);
+      m.clearRect(0,0,at.width,at.height);
+    } else {
+      if (mask.width !== at.width) mask.width = at.width;
+      if (mask.height !== at.height) mask.height = at.height;
+    }
+    m.globalCompositeOperation = 'source-over'; m.fillStyle = '#000';
+    m.setTransform(1,0,0,1,-X,-Y); m.fill(shape);
     return { steep, at, mask: m.canvas.toDataURL() };
   }
-  cut(path, bounds) {
-    const key = this.prepared?.size && [this.w, this.h, this.step, ...bounds, path].join();
-    const { steep, at, mask } = this.prepared?.get(key) || this.raster(path, bounds, this.w, this.h);
-    this.steep.setAttribute('href', steep);
-    for (const n in at) this.shape.setAttribute(n, at[n]);
-    this.shape.setAttribute('href', mask);
+  cut(path, bounds, closed) {
+    const key = rasterKey(this.w,this.h,this.step,bounds,path);
+    const pair = this.closed?.key === key ? this.closed.pair :
+      this.prepared?.get(key) || this.raster(path, bounds, this.w, this.h);
+    // Keep the already displayed compact button for rest(), never an animation history.
+    if (closed) this.closed = this.w <= 96 && this.h <= 96 ? {key,pair} : null;
+    const { steep, at, mask } = pair;
+    attribute(this.steep,'href',steep);
+    for (const n in at) attribute(this.shape,n,at[n]);
+    attribute(this.shape,'href',mask);
   }
   destroy() { this.el.remove(); }
 }
@@ -189,7 +206,7 @@ export class Menu extends Pane {
     const area = { x: left, y: top };
     const state = { p: new Spring(), hang: new Spring(), up: new Spring(), turned: new Spring() };
     state.p.to = 1;
-    lens.prepared = new Map();
+    const prepared = lens.prepared ||= new Map();
     let frame = 0, retries = 0;
     const prepare = deadline => {
       this.idle = null;
@@ -204,7 +221,11 @@ export class Menu extends Pane {
       const points = b && outline(a, b, soft);
       const path = points ? trace(points, -left, -top, 0) : round(a, -left, -top);
       const bounds = menuBounds(a, points, area);
-      lens.prepared.set([W, H, lens.step, ...bounds, path].join(), lens.raster(path, bounds, W, H));
+      const key = rasterKey(W,H,lens.step,bounds,path);
+      const pair = prepared.get(key);
+      if (pair) prepared.delete(key);
+      else if (prepared.size === 4) prepared.delete(prepared.keys().next().value);
+      prepared.set(key, pair || lens.raster(path, bounds, W, H));
       if (++frame < 4) this.idle = requestIdleCallback(prepare);
     };
     this.idle = requestIdleCallback(prepare);
@@ -292,12 +313,15 @@ export class Menu extends Pane {
 
     const list2 = b && outline(a, b, soft), path = (down, wide) => (b ? trace(list2, -area.x, down - area.y, wide) : round({ ...a, w: a.w + wide * 2, r: a.r + wide }, -area.x, down - area.y)), d = path(0, 0);
     if (d !== this.drawn) {
-      this.drawn = d; this.lens?.cut(d, menuBounds(a, list2, area)); this.skin.style.clipPath = `path("${d}")`;
+      this.drawn = d; this.lens?.cut(d, menuBounds(a, list2, area), still && !p.x && !('lgList' in this.el.dataset)); this.skin.style.clipPath = `path("${d}")`;
       // The light lies where the glass slopes up or down the page. Another outline, a little lower and a little wider, leaves just that out
       this.lines.forEach((e, i) => e.setAttribute('d', d + path(this.rims[i], this.rims[i] * 0.8) + d + path(-this.rims[i], this.rims[i] * 0.8)));
       this.hair.setAttribute('d', d); this.outside.style.clipPath = `path(evenodd,"M-99-99H4999V4999H-99Z${d}")`;
       const box = { left: a.x - a.w / 2 - area.x + 'px', top: a.y - a.h / 2 - area.y + 'px', width: a.w + 'px', height: a.h + 'px', borderRadius: Math.min(a.r, a.w / 2, a.h / 2) + 'px' };
-      const c = b && p.x < 0.35 ? b : a; Object.assign(this.cast.style, box, c === a ? null : { left: c.x - c.w / 2 - area.x + 'px', top: c.y - c.h / 2 - area.y + 'px', width: c.w + 'px', height: c.h + 'px', borderRadius: c.r + 'px' }); this.cast.style.setProperty('--lg-far', part(p.x).toFixed(3));
+      const c = b && p.x < 0.35 ? b : a;
+      Object.assign(this.cast.style, c === a ? box : { left: c.x - c.w / 2 - area.x + 'px', top: c.y - c.h / 2 - area.y + 'px', width: c.w + 'px', height: c.h + 'px', borderRadius: c.r + 'px' });
+      const far = part(p.x).toFixed(3);
+      if (this.cast.style.getPropertyValue('--lg-far') !== far) this.cast.style.setProperty('--lg-far', far);
       if (!this.lens) Object.assign(this.view.style, box);
       this.bed?.soon();
     }
@@ -338,7 +362,7 @@ export class Menu extends Pane {
 
   destroy() {
     this.stopPreparing();
-    if (this.lens) this.lens.prepared = null;
+    if (this.lens) this.lens.prepared = this.lens.closed = null;
     this.clearOutside?.(); clearTimeout(this.clickTimer); stop(this); this.unhook(); removeEventListener('pointerdown', this.beside, true); this.off.forEach((f) => f());
     const { el, key, list } = this; for (const e of [key, list]) { for (const n of ['transform', 'opacity', 'filter', 'willChange']) e.style[n] = ''; if (!e.getAttribute('style')) e.removeAttribute('style'); }
     const bare = (e, name) => { e.classList.remove(name); if (!e.classList.length) e.removeAttribute('class'); };
