@@ -10,7 +10,7 @@ const pkg = JSON.parse(read('package.json'));
 const base = 'b707f7e5c877f9b871b76874a35d83ed52630fe9';
 const original = file => execFileSync('git', ['show', base + ':' + file], { encoding: 'utf8' });
 const notices = ['LICENSE', 'NOTICE', 'licenses/Apache-2.0.txt'];
-const bundles = ['dist/liquid-glass.min.js', 'dist/liquid-glass.mjs'];
+const bundles = ['dist/liquid-glass.min.js', 'dist/liquid-glass.mjs', 'dist/liquid-glass.donate.min.js', 'dist/liquid-glass-warm.js'];
 assert.equal(pkg.private, true);
 assert.equal(pkg.license, 'MIT AND Apache-2.0');
 for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies', 'bundleDependencies']) assert.ok(!pkg[key], key);
@@ -39,10 +39,11 @@ for (const file of ['src/eyepiece.js', 'src/loupe.js', 'src/paint.js', 'src/opti
   if (read(file) !== original(file)) assert.match(read(file).slice(0, 400), /Modified by Nulla Glass/, file);
 }
 const sources = execFileSync('git', ['ls-tree', '-r', '--name-only', base, 'src'], { encoding: 'utf8' }).trim().split('\n');
-sources.push(...['effects','transitions','gestures','motion-presets','surfaces','chat','apply','presets','interactions','motion','tiles','render','copy-print','print-maps','mono-maps','tab-layout'].map(n=>'src/'+n+'.js'));
+sources.push(...['donate','raster','worker-raster','warm','warm-worker','effects','transitions','gestures','motion-presets','surfaces','chat','apply','presets','interactions','motion','tiles','render','copy-print','print-maps','mono-maps','tab-layout'].map(n=>'src/'+n+'.js'));
 assert.equal(read('src/types.d.ts'),read('dist/liquid-glass.d.ts'));
 for(const bundle of bundles){
-  assert.doesNotMatch(read(bundle),/#topup|\.nd-tabs|location\.search|EventSource|prepareReturn/);
+  if (!bundle.includes('.donate.')) assert.doesNotMatch(read(bundle),/#topup|\.nd-tabs|\.offer-tabs|\.nd-poster/);
+  assert.doesNotMatch(read(bundle),/location\.search|EventSource|prepareReturn/);
   assert.ok(read(bundle).startsWith('/*! Nulla Glass v'+pkg.version+' | Modified from Liquid Glass 1.4.1'));
 }
 const expected = ['package.json', 'README.md', ...sources, ...bundles, 'dist/liquid-glass.d.ts',

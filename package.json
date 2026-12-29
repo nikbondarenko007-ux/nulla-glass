@@ -37,6 +37,7 @@
     "bench": "node bench/server.mjs",
     "test:catalog": "node bench/catalog-test.mjs",
     "test:motion": "node bench/motion-test.mjs",
+    "test:vendor": "node bench/vendor-test.mjs",
     "test:lab": "node bench/lab-test.mjs"
   },
   "keywords": [

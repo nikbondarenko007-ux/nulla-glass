@@ -191,6 +191,10 @@ export const glass: GlassFunction;
 export function auto(root?: Document | Element): () => void;
 
 export const config: {
+  /** Optional host selectors. Install before mounting glass. */
+  selectors?: Partial<Record<'monoTabs'|'fixedTabs'|'monoStrip'|'warmStrip'|'opaqueButton'|'managed'|'fixedBlur'|'isolatedKey'|'poster'|'posterScope'|'caption', string>>;
+  /** Same-origin classic worker URL for speculative Android strip maps. */
+  warmWorker?: string | false;
   /** 'live' bends the page itself (Chromium), 'copy' bends a copy of it (Safari, Firefox). */
   engine: 'live' | 'copy' | 'none';
   /** The default for `source`. */
