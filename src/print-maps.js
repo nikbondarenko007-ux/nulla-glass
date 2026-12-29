@@ -4,9 +4,14 @@
 import { once, walkBox, grain, pen, fade, cutOf, ALL, canvas, bandOf } from './paint.js';
 import { bendTable } from './optics.js';
 
-export function printMaps(w,h,r,o,offsets) {
+export function printKey(w,h,r,o,offsets) {
   if (w*h>16000 || cutOf(w,h,r,o.bezel,1) || !o.near || o.zoom) return null;
-  const key=['printMaps',w,h,r,o.bezel,o.depth,o.gap,o.ior,o.profile,o.most,...offsets];
+  return ['printMaps',w,h,r,o.bezel,o.depth,o.gap,o.ior,o.profile,o.most,...offsets];
+}
+
+export function printMaps(w,h,r,o,offsets) {
+  const key=printKey(w,h,r,o,offsets);
+  if (!key) return null;
   return once(key,()=>{
     const m=2, W=Math.round(w+2*m), H=Math.round(h+2*m);
     const bend=bendTable(o), band=bandOf(w,h,o);

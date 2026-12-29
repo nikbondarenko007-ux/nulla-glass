@@ -2,7 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {queueWarm,cancelWarm} from '../src/warm.js';
 import {known,admit,once,keys} from '../src/raster.js';
-import {config} from '../src/base.js';
+import {config,mono23} from '../src/base.js';
+import {Drop} from '../src/drop.js';
+import {lightKey} from '../src/paint.js';
+import {printKey} from '../src/print-maps.js';
+
+test('fixed Mono tabs only request missing exact maps, including intermediate widths',t=>{
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'window');
+  globalThis.window={devicePixelRatio:2.8125};
+  t.after(()=>previous?Object.defineProperty(globalThis,'window',previous):delete globalThis.window);
+  const drop=Object.assign(Object.create(Drop.prototype),{
+    way:'live',optics:mono23,shapes:new Map(),inks:[],o:{scale:1,grow:0.16,wide:1.3}
+  });
+  const next=()=>drop.warmRequests([164.09375,35,8,115],true);
+  const [[,light],[,print]]=next();
+  assert.deepEqual(light.slice(0,3),[136,48,13.600000000000001]);
+  const other=light.slice();other[2]=13.692444458007813;
+  admit([[lightKey(...other).join(),{}]]);
+  assert.deepEqual(next().map(([name])=>name),['light','printMono']);
+  admit([[lightKey(...light).join(),{}]]);
+  assert.deepEqual(next(),[['printMono',print]]);
+  admit([[printKey(...print).join(),{}]]);
+  assert.equal(next(),null);
+  window.devicePixelRatio=2;
+  assert.deepEqual(next().map(([name])=>name),['light']);
+  assert.notEqual(drop.shapeKey(136,48,13.6),drop.shapeKey(136,48,13.601));
+});
 
 test('worker entries never displace newer exact hits and keep the 80-entry limit',()=>{
   const real=once(['light',42],()=>({url:'synchronous'}));

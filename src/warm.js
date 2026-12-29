@@ -1,4 +1,4 @@
-// Android strip precomputation. A single speculative shape is in flight.
+// Android strip and Mono tab precomputation. A single speculative shape is in flight.
 // A press never consults this queue. It always uses the synchronous renderer.
 import { config } from './base.js';
 import { moving } from './spring.js';
@@ -105,7 +105,7 @@ function pump() {
     const ready = job.ready?.signature === signature && job.ready.keys.every(known);
     job.ready = null;
     if (!ready && request(job,requests,signature)) return;
-    job.build();
+    job.build?.(); // Fixed tabs only populate the raster shelf. Never touch the active SVG.
   }
   job.advance();
   jobs.delete(job.owner);

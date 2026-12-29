@@ -264,12 +264,17 @@ const HAIR = 1, EDGE = 9;     // px drawn outside the box, and how far in there 
  */
 export function boxLight(w, h, r, o, dpr, whole = false) {
   const edge = EDGE * Math.max(1, o.scale || 1), t = whole ? { w, h, cx: 0, cy: 0 } : tileOf(w, h, r, edge);
-  return once(['light', t.w, t.h, r, dpr, whole, o.light, o.shine, o.glow, o.rim, o.shade, o.back, o.side, o.scale], () => {
+  return once(lightKey(t.w, t.h, r, o, dpr, whole), () => {
     const c = canvas(Math.round((t.w + HAIR * 2) * dpr), Math.round((t.h + HAIR * 2) * dpr)), x = pen(c), img = x.createImageData(c.width, c.height);
     walkBox(t.w, t.h, r, edge, [-HAIR, t.w + HAIR * 2, c.width], [-HAIR, t.h + HAIR * 2, c.height], (i, d, q) => putLight(img.data, i, lightAt(d, q.x, q.y, o), shadeAt(d, o)), pocket && whole ? new Uint32Array(img.data.buffer) : null);
     x.putImageData(img, 0, 0);
     return { url: c.toDataURL(), cx: t.cx + HAIR, cy: t.cy + HAIR, out: HAIR, dpr, whole };
   });
+}
+
+// Modified by Nulla Glass. Call with the tile dimensions, or the whole drop.
+export function lightKey(w, h, r, o, dpr, whole) {
+  return ['light', w, h, r, dpr, whole, o.light, o.shine, o.glow, o.rim, o.shade, o.back, o.side, o.scale];
 }
 
 export { walkBox, grain, pen, fade, cutOf, ALL };

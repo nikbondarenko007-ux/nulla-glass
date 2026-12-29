@@ -2,7 +2,9 @@
 // The drop: a small lens that lifts off, gives like water while it travels and settles again.
 // Tabs, the switch and the slider are all the same drop with different things under it.
 // How it moves is in water.js; here it gets its glass and is put on the page.
-import { bandOf, boxBend, boxTurn, boxLight } from './paint.js';
+import { bandOf, boxBend, boxTurn, boxLight, lightKey } from './paint.js';
+import { printKey } from './print-maps.js';
+import { known } from './raster.js';
 import { Lens } from './lens.js';
 import { Mirror } from './mirror.js';
 import { Spring, animate, stop, calm } from './spring.js';
@@ -256,9 +258,12 @@ export class Drop {
     return { o, strip:{bezel:Math.min(o.bezel,STRIP*q)}, fine:a.fine || Math.min(2,dpr()) };
   }
 
+  shapeKey(W,H,R) {
+    return W+'x'+H+'x'+(this.optics === mono23 ? R+'@'+dpr() : R.toFixed(1));
+  }
   shape(w, h, radius) {
     const copy = this.way === 'copy', z = copy ? SPARE : 1;
-    const W = Math.ceil((w * z) / 2) * 2, H = Math.ceil((h * z) / 2) * 2, R = Math.min(radius * z, W / 2, H / 2), key = W + 'x' + H + 'x' + R.toFixed(1);
+    const W = Math.ceil((w * z) / 2) * 2, H = Math.ceil((h * z) / 2) * 2, R = Math.min(radius * z, W / 2, H / 2), key = this.shapeKey(W,H,R);
     let s = this.shapes.get(key);
     if (!s) {
       const a = this.o, {o,strip,fine:k} = this.material(W,H,z);
@@ -284,32 +289,37 @@ export class Drop {
   step(w, now) { return Math.abs(now - w) < 1 ? w : Math.ceil(now / STEP) * STEP; }
 
   // Same stepping, rounding, optical parameters and inset as shape() and Print.
-  warmRequests([w,h,r,now=w]) {
+  warmRequests([w,h,r,now=w], mapsOnly = false) {
     const {x,y} = this.gainOf(h), copy = this.way === 'copy';
     const loupe = !!this.loupeMaterial, z = copy && !loupe ? SPARE : 1;
     const W = Math.ceil((this.step(w,now)+x*2)*z/2)*2, H = Math.ceil((h+y*2)*z/2)*2;
     const R = Math.min((r+y)*z,W/2,H/2);
-    if (this.shapes.has(W+'x'+H+'x'+R.toFixed(1))) return null;
+    if (this.shapes.has(this.shapeKey(W,H,R))) return null;
     const requests = [], f = this.o;
     if (loupe) {
       const {o,band,fine} = this.loupeMaterial(W,H,h / this.constructor.itemHeight);
       if (this.way === 'live') requests.push(['loupe',[W,H,R,o,band,fine,BLEED]]);
-    } else if (this.way !== 'none' && !this.drawn && !this.optics?.flatPane) {
+    } else if (!mapsOnly && this.way !== 'none' && !this.drawn && !this.optics?.flatPane) {
       const {o,strip,fine} = this.material(W,H,z);
       if (o.rainbow && !(copy && !this.mirror)) requests.push(['turn',[W,H,R,strip,fine,BLEED,!copy]]);
       requests.push(['bend',[W,H,R,{...o,zoom:1},fine,BLEED,!copy]]);
     }
-    requests.push(['light',[W/z,H/z,R/z,f,dpr(),true]]);
-    if (!loupe && this.optics === monoMaterial && !this.room && this.inks.length) {
+    const light = [W/z,H/z,R/z,f,dpr(),true];
+    if (!mapsOnly || !known(lightKey(...light).join())) requests.push(['light',light]);
+    if (!loupe && !this.room && (mapsOnly ? this.o.monoInk || this.optics?.single : this.optics?.single && this.inks.length)) {
       const scale = f.scale*z, inset = INSET*scale, pw = W-inset*2, ph = H-inset*2;
-      requests.push(['printMono',[pw,ph,Math.max(0,R-inset),printGlass(scale,Math.min(pw,ph)/2),[0]]]);
+      const print = [pw,ph,Math.max(0,R-inset),printGlass(scale,Math.min(pw,ph)/2),[0]];
+      const key = printKey(...print);
+      if (!mapsOnly || (key && !known(key.join()))) requests.push(['printMono',print]);
     }
-    return requests;
+    return requests.length ? requests : null;
   }
 
   /** Makes the lenses a flight will need before it starts. */
   warm(sizes) {
-    if (!sizes.length || (fixedTabs && (this.o.mono23 || matchesRole(this.host,'fixedTabs')))) {
+    const fixed = fixedTabs && (this.o.mono23 || matchesRole(this.host,'fixedTabs'));
+    const mapsOnly = fixed && this.way === 'live' && !this.loupeMaterial;
+    if (!sizes.length || (fixed && !mapsOnly)) {
       cancelWarm(this);
       this.pendingShapes = null;
       if (!sizes.length) return;
@@ -317,15 +327,21 @@ export class Drop {
       return;
     }
     const list = sizes.map((s) => [s.w, s.h, s.r]), all = sizes.map((s) => s.w), least = Math.min(...all), most = this.widest = Math.max(...all);
-    if (most - least > 1) for (let k = Math.ceil(least / STEP) * STEP; k < most + STEP - 1; k += STEP) list.push([sizes[0].w, sizes[0].h, sizes[0].r, k]);
-    if (pocket && matchesRole(this.host,'warmStrip')) {
-      const plan = JSON.stringify([list,this.o,this.way,this.drawn,!!this.mirror,this.optics?.flatPane,dpr()]);
+    if (most - least > 1) {
+      const targets = mapsOnly ? new Map(sizes.map(s=>[[s.h,s.r].join(),s])).values() : [sizes[0]];
+      for (const {w,h,r} of targets) {
+        for (let k = Math.ceil(least / STEP) * STEP; k < most + STEP - 1; k += STEP) list.push([mapsOnly ? k : w,h,r,k]);
+      }
+    }
+    if (mapsOnly || (pocket && matchesRole(this.host,'warmStrip'))) {
+      const ratio = dpr();
+      const plan = JSON.stringify([list,this.o,this.way,this.drawn,!!this.mirror,this.optics?.flatPane,ratio]);
       queueWarm({
         owner:this, plan,
         begin:()=>{ this.pendingShapes = list; },
-        valid:()=>this.pendingShapes === list && this.host.isConnected && list.length > 0,
-        requests:()=>this.warmRequests(list[0]),
-        build:()=>this.lensFor(...list[0]),
+        valid:()=>this.pendingShapes === list && this.host.isConnected && ratio === dpr() && list.length > 0,
+        requests:()=>this.warmRequests(list[0],mapsOnly),
+        build:mapsOnly ? null : ()=>this.lensFor(...list[0]),
         advance:()=>list.shift()
       });
       return;
@@ -419,10 +435,10 @@ export class Drop {
   }
 
   drown(s) { s.lens?.destroy(); s.print?.destroy(); }
-  forget() { this.shapes.forEach((s) => this.drown(s)); this.shapes.clear(); this.now = null; }
+  forget() { cancelWarm(this); this.pendingShapes = null; this.shapes.forEach((s) => this.drown(s)); this.shapes.clear(); this.now = null; }
   set(o) { Object.assign(this.o, o); this.forget(); this.draw(); }
   destroy() { stop(this);
-    cancelWarm(this); this.pendingShapes = null; clearTimeout(this.later); this.forget(); this.mirror?.destroy(); for (const e of [this.el, this.top, this.rest, ...this.inks, this.veil]) e?.remove(); }
+    clearTimeout(this.later); this.forget(); this.mirror?.destroy(); for (const e of [this.el, this.top, this.rest, ...this.inks, this.veil]) e?.remove(); }
 }
 
 /** SVG path of a rounded box with elliptical corners. */
