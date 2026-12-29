@@ -21,6 +21,6 @@ def encode(match):
 
 
 text, count = re.subn(r"data:image/png;base64,([A-Za-z0-9+/=]+)", encode, sys.stdin.read())
-if count != 26:
-    raise ValueError(f"expected 26 PNGs, got {count}")
+if count != 28:
+    raise ValueError(f"expected 28 PNGs, got {count}")
 sys.stdout.write(text)

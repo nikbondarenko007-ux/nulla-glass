@@ -194,6 +194,7 @@ try{
       const cases={tabs,effects,warmer};
       if(mode==='android'||mode==='webkit')cases.posters=posters;
       if(mode==='android'){
+        cases.firstLayout=firstLayout;
         cases.limits=limits;
         if(check)cases.manager=manager;
       }
@@ -201,6 +202,7 @@ try{
         if(process.env.ONLY&&!process.env.ONLY.split(',').includes(name))continue;
         let expected;
         for(const version of versions){
+          if(test===firstLayout&&version==='reference')continue;
           const run=await pageFor(browser,mode,version);
           try{
             const result=await test(run.p,mode,version);
@@ -213,6 +215,41 @@ try{
     }finally{await browser.close()}
   }
 }finally{server.close()}
+
+// Android Mono must be ready after the first measured layout, even if the
+// ordinary 160 ms fallback has not fired. Do not simulate a preparatory tap.
+async function firstLayout(p){
+  const result=await p.evaluate(async()=>{
+    await document.fonts.ready;
+    const {glass,applyPreset}=LiquidGlass;
+    const timer=window.setTimeout;
+    window.setTimeout=(fn,ms,...args)=>timer(fn,ms===160?60000:ms,...args);
+    const make=name=>{
+      const box=document.createElement('div');
+      box.innerHTML='<div><button aria-selected="true">One</button><button>Two</button></div>';
+      if(name==='strip')box.dataset.glassScroll='';
+      document.body.append(box);
+      return applyPreset(box.firstChild,name);
+    };
+    const controls=[make('tabs'),make('strip')];
+    const removed=make('tabs');
+    removed.destroy();
+    for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+    window.setTimeout=timer;
+    return [removed.controller.dead&&!removed.controller.ink,...controls.map(handle=>{
+      const c=handle.controller,ink=c.ink;
+      const ready=!!ink&&!c.stale&&!!c.drop.now?.print&&!c.p&&!c.drop.up.x;
+      const send=type=>c.items[0].el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'mouse',pointerId:1}));
+      send('pointerdown');
+      const used=c.p?.on&&c.ink===ink;
+      send('pointercancel');
+      handle.destroy();
+      return ready&&used&&!c.p;
+    })];
+  });
+  assert.deepEqual(result,[true,true,true]);
+  return result;
+}
 
 async function tabs(p,mode,version){
   const initial=await p.evaluate(()=>{
@@ -357,13 +394,13 @@ async function warmer(p,mode,version){
       window.ctrl=track(false,kind==='loupe'?'loupe':'drop');
     },kind);
     await p.waitForFunction(()=>ctrl.drop.pendingShapes?.length===0);
-    const data=await p.evaluate(()=>{
+    const data=await p.evaluate(fixedCount=>{
       const methods=log.requests.flatMap(r=>r.requests.map(([name])=>name));
       const maps=log.results.flatMap(r=>r.entries||[]).sort(([a],[b])=>a.localeCompare(b));
       const errors=log.results.filter(r=>r.error).map(r=>r.error);
       return {methods:[...new Set(methods)].sort(),maps,errors,ended:log.end,shapes:ctrl.drop.shapes.size,
-        fixed:log.requests.every(r=>r.cached.length<=106),active:!!ctrl.drop.now};
-    });
+        fixed:log.requests.every(r=>r.cached.length<=80+fixedCount),active:!!ctrl.drop.now};
+    },version==='reference'?26:28);
     assert.deepEqual(data.errors,[]);
     assert.ok(data.shapes>1&&data.ended&&data.fixed&&data.active);
     if(kind==='offer'&&mode==='android')assert.deepEqual(data.methods,['light','printMono']);

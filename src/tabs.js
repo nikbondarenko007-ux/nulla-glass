@@ -362,7 +362,18 @@ export class Tabs {
       cancelAnimationFrame(this.soon); this.soon = requestAnimationFrame(() => this.sync());
     });
     this.seen.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-selected', 'aria-checked', 'aria-current', 'aria-pressed', 'class', 'data-state', 'data-active'] });
-    this.size = new ResizeObserver(() => { cancelAnimationFrame(this.soon2); this.soon2 = requestAnimationFrame(() => this.refresh()); });
+    this.size = new ResizeObserver(() => {
+      cancelAnimationFrame(this.soon2);
+      this.soon2 = requestAnimationFrame(() => {
+        this.refresh();
+        // Android Mono: use the first measured layout, after the initial font
+        // and resize notifications. Earlier touches still print synchronously.
+        if (this.dead || this.p || this.ink || !this.drop.optics?.single || !this.items.length ||
+            !el.isConnected || document.hidden || el.dataset.lgLive === '') return;
+        clearTimeout(this.early);
+        this.print();
+      });
+    });
     this.size.observe(el);
     this.offTheme = onTheme(() => this.refresh());
     document.fonts?.ready.then(() => this.refresh());

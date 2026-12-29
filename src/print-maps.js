@@ -18,7 +18,18 @@ export function printMaps(w,h,r,o,offsets) {
       for(let i=0;i<p.length;i+=4) { p[i]=p[i+1]=128; p[i+3]=255; }
       return {image,p,aside,max:Math.hypot(bend.max,2*aside)||1};
     });
-    walkBox(w,h,r,o.bezel,[-m,w+2*m,W],[-m,h+2*m,H],(i,d,q)=>{
+    // Mono's single centred ray has no tangential displacement. Keep the
+    // same arithmetic order, grain, coverage and scale as the batched path.
+    const mono = images.length === 1 && images[0].aside === 0;
+    const {p,max} = images[0] || {};
+    walkBox(w,h,r,o.bezel,[-m,w+2*m,W],[-m,h+2*m,H],mono ? (i,d,q)=>{
+      const x=i%W, y=(i/W)|0, s=bend.at(d);
+      const u=Math.max(0,Math.min(1,(1-d/o.bezel)/.35));
+      p[i*4]=Math.floor(127.5+(127.5*(q.x*s))/max+grain(x,y));
+      p[i*4+1]=Math.floor(127.5+(127.5*(q.y*s))/max+grain(x+47,y+17));
+      p[i*4+2]=Math.round(255*(u*u*(3-2*u)));
+      p[i*4+3]=Math.round(255*Math.max(0,Math.min(1,d+.5)));
+    } : (i,d,q)=>{
       const x=i%W, y=(i/W)|0, a=grain(x,y), b=grain(x+47,y+17);
       const s=bend.at(d), falloff=fade(d,band);
       const tangent=Math.max(-2,Math.min(2,1-s/q.round));
