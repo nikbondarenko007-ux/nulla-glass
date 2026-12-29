@@ -8138,11 +8138,27 @@ function round3(g, ox = 0, oy = 0) {
 // src/menu.js
 var OUT = { speed: 21.6, damp: 0.8, hang: 0.088, after: 45 };
 var BACK = { speed: 12.75, damp: 0.83, hang: 0.07, after: 76 };
+function advance(state, motion2, dt) {
+  const { p, hang, up, turned } = state, out = p.to === 1, m = out ? OUT : BACK;
+  const speed2 = (out ? motion2 == null ? void 0 : motion2.openSpeed : motion2 == null ? void 0 : motion2.closeSpeed) ?? m.speed;
+  const damping = (out ? motion2 == null ? void 0 : motion2.openDamping : motion2 == null ? void 0 : motion2.closeDamping) ?? m.damp;
+  for (let left = dt, h; left > 1e-5; left -= h) {
+    h = Math.min(left, 9e-3);
+    p.step(h, speed2, damping);
+    turned.to = p.to;
+    turned.step(h, 42, 1);
+    hang.to = out ? m.hang * p.v : m.hang * Math.max(0, -p.v) * Math.max(0, p.x) ** 1.64;
+    hang.step(h, m.after, 1);
+    up.to = out ? 0 : 0.121 * p.v;
+    up.step(h, 25.6, 0.82);
+  }
+}
 var ROOM2 = 30;
 var FOG = 8;
 var part2 = (v) => Math.max(0, Math.min(1, v));
 var mix3 = (a, b, t) => a + (b - a) * t;
 var give = (over2) => 26 * Math.tanh(over2 / 75);
+var menuBounds = (a, points, area) => points ? span(points, area) : [a.x - a.w / 2 - area.x, a.y - a.h / 2 - area.y, a.x + a.w / 2 - area.x, a.y + a.h / 2 - area.y];
 var span = (list, o) => [Math.min, Math.max].flatMap((f2) => [f2(...list.map((p) => p[0])) - o.x, f2(...list.map((p) => p[1])) - o.y]);
 var Soft = class {
   constructor() {
@@ -8173,13 +8189,13 @@ var Soft = class {
       e.setAttribute("width", w);
       e.setAttribute("height", h);
     }
-    const { canvas: canvas2 } = this.hills;
-    canvas2.width = Math.ceil(w / 2);
-    canvas2.height = Math.ceil(h / 2);
   }
   /** The outline, and the box that it fills: left, top, right, bottom. */
-  cut(path, [l, t, r, b]) {
-    const { w: W, h: H, hills: c, mask: m, step: s } = this, { width, height } = c.canvas, kx = width / W, ky = height / H, shape = new Path2D(path);
+  raster(path, [l, t, r, b], W, H) {
+    const { hills: c, mask: m, step: s } = this;
+    if (c.canvas.width !== Math.ceil(W / 2)) c.canvas.width = Math.ceil(W / 2);
+    if (c.canvas.height !== Math.ceil(H / 2)) c.canvas.height = Math.ceil(H / 2);
+    const { width, height } = c.canvas, kx = width / W, ky = height / H, shape = new Path2D(path);
     const lay = (dx, dy, fill, how2) => {
       c.setTransform(kx, 0, 0, ky, dx * kx, dy * ky);
       c.globalCompositeOperation = how2;
@@ -8194,14 +8210,21 @@ var Soft = class {
     lay(0, -s, "#007f00", "lighter");
     lay(s, 0, "#7f0000", "difference");
     lay(0, s, "#007f00", "difference");
-    this.steep.setAttribute("href", c.canvas.toDataURL());
+    const steep = c.canvas.toDataURL();
     const X = Math.max(0, Math.floor(l) - 1), Y = Math.max(0, Math.floor(t) - 1), at = { x: X, y: Y, width: Math.max(1, Math.min(W, Math.ceil(r) + 1) - X), height: Math.max(1, Math.min(H, Math.ceil(b) + 1) - Y) };
     m.canvas.width = at.width;
     m.canvas.height = at.height;
     m.translate(-X, -Y);
     m.fill(shape);
+    return { steep, at, mask: m.canvas.toDataURL() };
+  }
+  cut(path, bounds) {
+    var _a2, _b;
+    const key = ((_a2 = this.prepared) == null ? void 0 : _a2.size) && [this.w, this.h, this.step, ...bounds, path].join();
+    const { steep, at, mask } = ((_b = this.prepared) == null ? void 0 : _b.get(key)) || this.raster(path, bounds, this.w, this.h);
+    this.steep.setAttribute("href", steep);
     for (const n2 in at) this.shape.setAttribute(n2, at[n2]);
-    this.shape.setAttribute("href", m.canvas.toDataURL());
+    this.shape.setAttribute("href", mask);
   }
   destroy() {
     this.el.remove();
@@ -8400,6 +8423,44 @@ var Menu = class extends Pane {
     const { A, B } = this, m = ROOM2 * Math.max(1, o.scale), side = (f2, s) => f2(A.x + s * A.w / 2, B.x + s * B.w / 2) + s * m, end = (f2, s) => f2(A.y + s * A.h / 2, B.y + s * B.h / 2) + s * m;
     this.room = [side(Math.min, -1), end(Math.min, -1), side(Math.max, 1), end(Math.max, 1)].map(Math.round);
     this.frame();
+    if (shut) this.prepareOpening();
+  }
+  // Prepare at most four exact map pairs per live menu. Never move the real
+  // springs or attach a speculative filter. Input always wins over idle work.
+  prepareOpening() {
+    this.stopPreparing();
+    const { lens, A, B, room: [left, top, right, bottom] } = this;
+    const W = right - left, H = bottom - top;
+    if (!lens || !window.requestIdleCallback || calm() || W <= 0 || H <= 0 || W * H > 2e5) return;
+    const area = { x: left, y: top };
+    const state = { p: new Spring(), hang: new Spring(), up: new Spring(), turned: new Spring() };
+    state.p.to = 1;
+    lens.prepared = /* @__PURE__ */ new Map();
+    let frame2 = 0, retries = 0;
+    const prepare = (deadline) => {
+      this.idle = null;
+      if (this.dead || this.opened || document.hidden || !this.el.isConnected || calm()) return;
+      if (moving() || deadline.timeRemaining() < 5) {
+        if (++retries <= 8) this.retry = setTimeout(() => {
+          this.idle = requestIdleCallback(prepare);
+        }, 100);
+        return;
+      }
+      const { p, hang, up, turned } = state;
+      if (frame2) advance(state, this.o.motion, config.speed / 60);
+      const [a, b, soft2] = frame2 ? between(p.x, hang.x, up.x, 1.67 * turned.x, A, B) : [A];
+      const points = b && outline(a, b, soft2);
+      const path = points ? trace(points, -left, -top, 0) : round3(a, -left, -top);
+      const bounds = menuBounds(a, points, area);
+      lens.prepared.set([W, H, lens.step, ...bounds, path].join(), lens.raster(path, bounds, W, H));
+      if (++frame2 < 4) this.idle = requestIdleCallback(prepare);
+    };
+    this.idle = requestIdleCallback(prepare);
+  }
+  stopPreparing() {
+    clearTimeout(this.retry);
+    if (this.idle != null) cancelIdleCallback(this.idle);
+    this.idle = null;
   }
   /** Up or to the other side, if there is no room for it where the page has put it. */
   place() {
@@ -8448,6 +8509,7 @@ var Menu = class extends Pane {
     key.setAttribute("aria-expanded", !!to);
     list.inert = !to;
     if (to) {
+      this.stopPreparing();
       el.dataset.lgList = el.dataset.lgOpen = "";
       this.measure();
       this.peep();
@@ -8493,19 +8555,8 @@ var Menu = class extends Pane {
     this.apply(this.o);
   }
   tick(dt) {
-    const { p, hang, up, turned, hold, x, y } = this, out = p.to === 1, m = out ? OUT : BACK;
-    const motion2 = this.o.motion, speed2 = (out ? motion2 == null ? void 0 : motion2.openSpeed : motion2 == null ? void 0 : motion2.closeSpeed) ?? m.speed;
-    const damping = (out ? motion2 == null ? void 0 : motion2.openDamping : motion2 == null ? void 0 : motion2.closeDamping) ?? m.damp;
-    for (let left = dt, h; left > 1e-5; left -= h) {
-      h = Math.min(left, 9e-3);
-      p.step(h, speed2, damping);
-      turned.to = p.to;
-      turned.step(h, 42, 1);
-      hang.to = out ? m.hang * p.v : m.hang * Math.max(0, -p.v) * Math.max(0, p.x) ** 1.64;
-      hang.step(h, m.after, 1);
-      up.to = out ? 0 : 0.121 * p.v;
-      up.step(h, 25.6, 0.82);
-    }
+    const { p, hang, up, turned, hold, x, y } = this;
+    advance(this, this.o.motion, dt);
     hold.step(dt, 24, 0.72);
     for (const s of [x, y]) s.step(dt, 22, hold.to ? 0.9 : 0.55);
     const still = p.still(12e-4) && hang.still(3e-3) && up.still(4e-3) && turned.still(0.01) && hold.still(2e-3) && x.still() && y.still();
@@ -8544,7 +8595,7 @@ var Menu = class extends Pane {
     const list2 = b && outline(a, b, soft2), path = (down2, wide) => b ? trace(list2, -area.x, down2 - area.y, wide) : round3({ ...a, w: a.w + wide * 2, r: a.r + wide }, -area.x, down2 - area.y), d = path(0, 0);
     if (d !== this.drawn) {
       this.drawn = d;
-      (_a2 = this.lens) == null ? void 0 : _a2.cut(d, list2 ? span(list2, area) : [a.x - a.w / 2 - area.x, a.y - a.h / 2 - area.y, a.x + a.w / 2 - area.x, a.y + a.h / 2 - area.y]);
+      (_a2 = this.lens) == null ? void 0 : _a2.cut(d, menuBounds(a, list2, area));
       this.skin.style.clipPath = `path("${d}")`;
       this.lines.forEach((e, i) => e.setAttribute("d", d + path(this.rims[i], this.rims[i] * 0.8) + d + path(-this.rims[i], this.rims[i] * 0.8)));
       this.hair.setAttribute("d", d);
@@ -8645,6 +8696,8 @@ var Menu = class extends Pane {
   }
   destroy() {
     var _a2, _b;
+    this.stopPreparing();
+    if (this.lens) this.lens.prepared = null;
     (_a2 = this.clearOutside) == null ? void 0 : _a2.call(this);
     clearTimeout(this.clickTimer);
     stop(this);

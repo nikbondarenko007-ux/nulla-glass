@@ -2,6 +2,7 @@
 
 ## Nulla Glass · 1.5.0-rc.2 (local candidate)
 
+- Prepare up to four exact menu map pairs during browser idle time. Preserve the synchronous path on early input, changed geometry or different frame timing.
 - Prepare the first Android Mono tab and strip labels on the initial resize pass. Keep immediate synchronous input and the existing swipe delay. Add an exact 138 × 48 optical map pair and skip zero tangential displacement in centred Mono rasters on both the main thread and worker.
 - Add an opt-in NullaDonate classic build for 385ae30. Scope the extra cleared Android poster context, unrelated wake filtering, explicit-blur menu path and opaque card ownership through adapter selectors.
 - Restore the catalog Mono material, immediate lift with native pan arbitration and single-ray warm print. Build a same-origin worker from the shared optical formulas. Re-encode the 26 pinned PNGs losslessly.

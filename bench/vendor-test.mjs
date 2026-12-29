@@ -192,6 +192,7 @@ try{
     const browser=mode==='webkit'?await pw.webkit.launch():await pw.chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--disable-gpu-rasterization','--disable-gpu-compositing']});
     try{
       const cases={tabs,effects,warmer};
+      if(mode==='desktop'||mode==='android')cases.burger=burger;
       if(mode==='android'||mode==='webkit')cases.posters=posters;
       if(mode==='android'){
         cases.firstLayout=firstLayout;
@@ -340,6 +341,40 @@ async function tabs(p,mode,version){
     return path;
   }));
   return {initial,rest,held,info,path:hash(JSON.stringify(trace))};
+}
+
+async function burger(p,mode,version){
+  const result=await p.evaluate(async()=>{
+    const el=document.createElement('div');
+    el.className='nd-glass-menu';
+    el.innerHTML='<button>Open</button><div style="width:232px;height:188px;border-radius:18px"><button>One</button></div>';
+    document.body.append(el);
+    const idle=new Map();
+    let id=0;
+    window.requestIdleCallback=fn=>{idle.set(++id,fn);return id};
+    window.cancelIdleCallback=i=>idle.delete(i);
+    const m=LiquidGlass.glass(el,{type:'menu'});
+    const flush=()=>{for(const [i,fn] of idle){idle.delete(i);fn({timeRemaining:()=>50})}};
+    flush();
+    let encodes=0;
+    const encode=HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL=function(){encodes++;return encode.call(this)};
+    const frames=[];
+    const frame=()=>frames.push([m.p.x,m.p.v,m.drawn,m.key.style.cssText,m.list.style.cssText,m.lens.el.outerHTML]);
+    m.open();frame();
+    for(let i=0;i<3;i++){m.tick(1/60);frame()}
+    const first=encodes;
+    for(let i=0;i<84;i++){
+      if(i===16||i===32)m.close();
+      if(i===19)m.open();
+      m.tick(1/60);frame();
+    }
+    m.list.style.width='187px';m.open();m.tick(1/120);frame();
+    LiquidGlass.glass.remove(el);
+    return {frames,first};
+  });
+  if(version!=='reference')assert.equal(result.first,0);
+  return hash(JSON.stringify(result.frames));
 }
 
 async function effects(p){

@@ -5,19 +5,32 @@
 // draws the rest of the button in. It opens as soon as it is pressed, and the finger that opened it can go right on to an
 // item and let go there.
 import { Pane } from './pane.js';
-import { Spring, animate, stop, calm } from './spring.js';
+import { Spring, animate, stop, calm, moving } from './spring.js';
 import { between, outline, round, trace } from './melt.js';
 import { sheet, line } from './edge.js';
 import { CENTRE, node, nextId, shelf } from './lens.js';
 import { restsOn } from './bed.js';
-import { matchesRole, cssOptions, make, radiusOf, rgba, filterCss, setBackdrop, sourceOf, listener, visible } from './base.js';
+import { config, matchesRole, cssOptions, make, radiusOf, rgba, filterCss, setBackdrop, sourceOf, listener, visible } from './base.js';
 
 // How fast, how bouncy, how far the drop hangs behind for every turn of speed, and how quickly that goes after it
 const OUT = { speed: 21.6, damp: 0.8, hang: 0.088, after: 45 }, BACK = { speed: 12.75, damp: 0.83, hang: 0.07, after: 76 };
+// Nulla Glass: live and idle calculations use exactly the same spring steps.
+function advance(state, motion, dt) {
+  const { p, hang, up, turned } = state, out = p.to === 1, m = out ? OUT : BACK;
+  const speed = (out ? motion?.openSpeed : motion?.closeSpeed) ?? m.speed;
+  const damping = (out ? motion?.openDamping : motion?.closeDamping) ?? m.damp;
+  for (let left = dt, h; left > 1e-5; left -= h) {
+    h = Math.min(left, 0.009); p.step(h, speed, damping); turned.to = p.to; turned.step(h, 42, 1);
+    hang.to = out ? m.hang * p.v : m.hang * Math.max(0, -p.v) * Math.max(0, p.x) ** 1.64; hang.step(h, m.after, 1);
+    up.to = out ? 0 : 0.121 * p.v; up.step(h, 25.6, 0.82);
+  }
+}
+
 const ROOM = 30;             // px around both: so far the glass goes over its place while it moves
 const FOG = 8;               // px of frost where something may be written under it
 const part = (v) => Math.max(0, Math.min(1, v)), mix = (a, b, t) => a + (b - a) * t;
 const give = (over) => 26 * Math.tanh(over / 75);      // px it follows a finger that has left it by so many
+const menuBounds = (a, points, area) => points ? span(points, area) : [a.x - a.w / 2 - area.x, a.y - a.h / 2 - area.y, a.x + a.w / 2 - area.x, a.y + a.h / 2 - area.y];
 const span = (list, o) => [Math.min, Math.max].flatMap((f) => [f(...list.map((p) => p[0])) - o.x, f(...list.map((p) => p[1])) - o.y]);      // left, top, right, bottom of an outline
 
 /**
@@ -46,18 +59,27 @@ class Soft {
   strength(k) { this.bend.setAttribute('scale', (1.72 * this.depth * k).toFixed(2)); }
   size(w, h) {
     this.w = w; this.h = h; for (const e of [this.el, this.steep]) { e.setAttribute('width', w); e.setAttribute('height', h); }
-    const { canvas } = this.hills; canvas.width = Math.ceil(w / 2); canvas.height = Math.ceil(h / 2);      // fine enough for something that is blurred
   }
   /** The outline, and the box that it fills: left, top, right, bottom. */
-  cut(path, [l, t, r, b]) {
-    const { w: W, h: H, hills: c, mask: m, step: s } = this, { width, height } = c.canvas, kx = width / W, ky = height / H, shape = new Path2D(path);
+  raster(path, [l, t, r, b], W, H) {
+    const { hills: c, mask: m, step: s } = this;
+    if (c.canvas.width !== Math.ceil(W / 2)) c.canvas.width = Math.ceil(W / 2);
+    if (c.canvas.height !== Math.ceil(H / 2)) c.canvas.height = Math.ceil(H / 2);
+    const { width, height } = c.canvas, kx = width / W, ky = height / H, shape = new Path2D(path);
     const lay = (dx, dy, fill, how) => { c.setTransform(kx, 0, 0, ky, dx * kx, dy * ky); c.globalCompositeOperation = how; c.fillStyle = fill; c.fill(shape); };
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#808000'; c.fillRect(0, 0, width, height);
     lay(-s, 0, '#7f0000', 'lighter'); lay(0, -s, '#007f00', 'lighter'); lay(s, 0, '#7f0000', 'difference'); lay(0, s, '#007f00', 'difference');
-    this.steep.setAttribute('href', c.canvas.toDataURL());
+    const steep = c.canvas.toDataURL();
     const X = Math.max(0, Math.floor(l) - 1), Y = Math.max(0, Math.floor(t) - 1), at = { x: X, y: Y, width: Math.max(1, Math.min(W, Math.ceil(r) + 1) - X), height: Math.max(1, Math.min(H, Math.ceil(b) + 1) - Y) };
     m.canvas.width = at.width; m.canvas.height = at.height; m.translate(-X, -Y); m.fill(shape);
-    for (const n in at) this.shape.setAttribute(n, at[n]); this.shape.setAttribute('href', m.canvas.toDataURL());
+    return { steep, at, mask: m.canvas.toDataURL() };
+  }
+  cut(path, bounds) {
+    const key = this.prepared?.size && [this.w, this.h, this.step, ...bounds, path].join();
+    const { steep, at, mask } = this.prepared?.get(key) || this.raster(path, bounds, this.w, this.h);
+    this.steep.setAttribute('href', steep);
+    for (const n in at) this.shape.setAttribute(n, at[n]);
+    this.shape.setAttribute('href', mask);
   }
   destroy() { this.el.remove(); }
 }
@@ -154,7 +176,46 @@ export class Menu extends Pane {
     const { A, B } = this, m = ROOM * Math.max(1, o.scale), side = (f, s) => f(A.x + (s * A.w) / 2, B.x + (s * B.w) / 2) + s * m, end = (f, s) => f(A.y + (s * A.h) / 2, B.y + (s * B.h) / 2) + s * m;
     this.room = [side(Math.min, -1), end(Math.min, -1), side(Math.max, 1), end(Math.max, 1)].map(Math.round);
     this.frame();
+    if (shut) this.prepareOpening();
   }
+
+  // Prepare at most four exact map pairs per live menu. Never move the real
+  // springs or attach a speculative filter. Input always wins over idle work.
+  prepareOpening() {
+    this.stopPreparing();
+    const { lens, A, B, room: [left, top, right, bottom] } = this;
+    const W = right - left, H = bottom - top;
+    if (!lens || !window.requestIdleCallback || calm() || W <= 0 || H <= 0 || W * H > 200000) return;
+    const area = { x: left, y: top };
+    const state = { p: new Spring(), hang: new Spring(), up: new Spring(), turned: new Spring() };
+    state.p.to = 1;
+    lens.prepared = new Map();
+    let frame = 0, retries = 0;
+    const prepare = deadline => {
+      this.idle = null;
+      if (this.dead || this.opened || document.hidden || !this.el.isConnected || calm()) return;
+      if (moving() || deadline.timeRemaining() < 5) {
+        if (++retries <= 8) this.retry = setTimeout(() => { this.idle = requestIdleCallback(prepare); }, 100);
+        return;
+      }
+      const { p, hang, up, turned } = state;
+      if (frame) advance(state, this.o.motion, config.speed / 60);
+      const [a, b, soft] = frame ? between(p.x, hang.x, up.x, 1.67 * turned.x, A, B) : [A];
+      const points = b && outline(a, b, soft);
+      const path = points ? trace(points, -left, -top, 0) : round(a, -left, -top);
+      const bounds = menuBounds(a, points, area);
+      lens.prepared.set([W, H, lens.step, ...bounds, path].join(), lens.raster(path, bounds, W, H));
+      if (++frame < 4) this.idle = requestIdleCallback(prepare);
+    };
+    this.idle = requestIdleCallback(prepare);
+  }
+
+  stopPreparing() {
+    clearTimeout(this.retry);
+    if (this.idle != null) cancelIdleCallback(this.idle);
+    this.idle = null;
+  }
+
   /** Up or to the other side, if there is no room for it where the page has put it. */
   place() {
     const { el, list } = this, d = el.dataset; delete d.lgUp; delete d.lgSide;
@@ -178,7 +239,7 @@ export class Menu extends Pane {
     if ('lgComing' in el.dataset) this.show(true);            // somebody is faster than the glass that is just forming
     if (this.o.motion?.interrupt === "stop") p.v = 0;
     p.to = to; key.setAttribute('aria-expanded', !!to); list.inert = !to;
-    if (to) { el.dataset.lgList = el.dataset.lgOpen = ''; this.measure(); this.peep(); addEventListener('pointerdown', this.beside, true); }
+    if (to) { this.stopPreparing(); el.dataset.lgList = el.dataset.lgOpen = ''; this.measure(); this.peep(); addEventListener('pointerdown', this.beside, true); }
     else { delete el.dataset.lgOpen; removeEventListener('pointerdown', this.beside, true); this.mark(null); if (list.contains(document.activeElement)) key.focus({ preventScroll: true }); }
     // Safari moves and blurs a layer of its own on the graphics card, and anything else by hand
     if (this.way === 'copy') key.style.willChange = list.style.willChange = 'transform,filter,opacity';
@@ -210,14 +271,8 @@ export class Menu extends Pane {
   }
 
   tick(dt) {
-    const { p, hang, up, turned, hold, x, y } = this, out = p.to === 1, m = out ? OUT : BACK;
-    const motion = this.o.motion, speed = (out ? motion?.openSpeed : motion?.closeSpeed) ?? m.speed;
-    const damping = (out ? motion?.openDamping : motion?.closeDamping) ?? m.damp;
-    for (let left = dt, h; left > 1e-5; left -= h) {
-      h = Math.min(left, 0.009); p.step(h, speed, damping); turned.to = p.to; turned.step(h, 42, 1);
-      hang.to = out ? m.hang * p.v : m.hang * Math.max(0, -p.v) * Math.max(0, p.x) ** 1.64; hang.step(h, m.after, 1);
-      up.to = out ? 0 : 0.121 * p.v; up.step(h, 25.6, 0.82);
-    }
+    const { p, hang, up, turned, hold, x, y } = this;
+    advance(this, this.o.motion, dt);
     hold.step(dt, 24, 0.72); for (const s of [x, y]) s.step(dt, 22, hold.to ? 0.9 : 0.55);
     const still = p.still(0.0012) && hang.still(0.003) && up.still(0.004) && turned.still(0.01) && hold.still(0.002) && x.still() && y.still();
     if (still) { for (const s of [p, turned, hold, x, y]) s.jump(s.to); hang.jump(0); up.jump(0); }
@@ -237,7 +292,7 @@ export class Menu extends Pane {
 
     const list2 = b && outline(a, b, soft), path = (down, wide) => (b ? trace(list2, -area.x, down - area.y, wide) : round({ ...a, w: a.w + wide * 2, r: a.r + wide }, -area.x, down - area.y)), d = path(0, 0);
     if (d !== this.drawn) {
-      this.drawn = d; this.lens?.cut(d, list2 ? span(list2, area) : [a.x - a.w / 2 - area.x, a.y - a.h / 2 - area.y, a.x + a.w / 2 - area.x, a.y + a.h / 2 - area.y]); this.skin.style.clipPath = `path("${d}")`;
+      this.drawn = d; this.lens?.cut(d, menuBounds(a, list2, area)); this.skin.style.clipPath = `path("${d}")`;
       // The light lies where the glass slopes up or down the page. Another outline, a little lower and a little wider, leaves just that out
       this.lines.forEach((e, i) => e.setAttribute('d', d + path(this.rims[i], this.rims[i] * 0.8) + d + path(-this.rims[i], this.rims[i] * 0.8)));
       this.hair.setAttribute('d', d); this.outside.style.clipPath = `path(evenodd,"M-99-99H4999V4999H-99Z${d}")`;
@@ -282,6 +337,8 @@ export class Menu extends Pane {
   }
 
   destroy() {
+    this.stopPreparing();
+    if (this.lens) this.lens.prepared = null;
     this.clearOutside?.(); clearTimeout(this.clickTimer); stop(this); this.unhook(); removeEventListener('pointerdown', this.beside, true); this.off.forEach((f) => f());
     const { el, key, list } = this; for (const e of [key, list]) { for (const n of ['transform', 'opacity', 'filter', 'willChange']) e.style[n] = ''; if (!e.getAttribute('style')) e.removeAttribute('style'); }
     const bare = (e, name) => { e.classList.remove(name); if (!e.classList.length) e.removeAttribute('class'); };
